@@ -11,6 +11,15 @@ node_modules
 dist
 dist-ssr
 *.local
+.firebase/
+.env
+.env.development
+.env.staging
+.env.production
+!.env.*.example
+.firebaserc
+!.firebaserc.example
+*.tsbuildinfo
 
 # Editor directories and files
 .vscode/*

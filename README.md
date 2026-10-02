@@ -1,12 +1,19 @@
-# React + Vite
+# Tarang Festival Management Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Production foundation for the recurring Tarang festival platform, built with React, TypeScript, Vite, Tailwind CSS and Firebase.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+1. Run `npm install`.
+2. Copy `.env.development.example` to `.env.development` and replace its Firebase placeholders.
+3. Copy `.firebaserc.example` to `.firebaserc` and replace project IDs when using Firebase CLI.
+4. Run `npm run emulators` (Firebase CLI required) and `npm run dev`.
 
-## Expanding the ESLint configuration
+## Validation
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `npm run lint`
+- `npm run typecheck`
+- `npm run build`
+- `npm run validate`
+
+See `docs/` for architecture and product boundaries. Firebase data access belongs in services/repositories, not UI components.

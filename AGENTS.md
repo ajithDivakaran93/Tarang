@@ -1,0 +1,39 @@
+# Tarang engineering rules
+
+These rules apply permanently to the entire repository.
+
+## Product invariants
+
+- Tarang is recurring. Every edition is a first-class entity with isolated configuration and operational data.
+- Global user identity persists across editions and remains separate from edition membership.
+- Every edition-scoped record explicitly carries `editionId`; never use one mutable "current festival" document.
+- Mobile number/OTP is primary authentication. Email is secondary. Google login is not required.
+- Every edition participant has an edition-specific Tarang ID. Its format is TBD and must be configurable.
+- Company Master is separate from edition-specific company participation. Company Portal access requires Tarang admin verification.
+- Participants may register independently even when their company has portal access.
+- Group-event entries contain participant lists. Do not require a team-name entity.
+- Planned HR capabilities include invitation links, in-app bulk registration, verification and consolidated payments. Do not prematurely finalize their rules.
+- Volunteers perform event-wise participant verification and chest-number allocation.
+- Judges see only chest number/anonymous identifier where applicable. Judging is normally on paper; an authorized judge or coordinator enters final results later.
+- Event configuration defines prize positions and points. Tied winners each receive full configured points. Group-event points apply once to the company/group entry, not per participant.
+- Certificates are HTML/UI templates rendered to PDF on demand; generated PDFs are not stored.
+- QR is optional. WhatsApp is in scope but deferred.
+
+## Architecture and security
+
+- Use React, TypeScript, Vite, Tailwind CSS, Firebase Authentication, Firestore, Cloud Functions, Storage and Emulator Suite.
+- Keep UI free of direct Firestore business logic. Use feature services/repositories.
+- Keep feature-specific code in `src/features/<feature>`; only genuinely shared code belongs in `src/shared` or `src/lib`.
+- Enforce authorization in rules/backend, never only route guards.
+- Run sensitive mutations and cross-record invariants in trusted backend code.
+- Default new Firestore/Storage resources to no access until rules and emulator tests are reviewed.
+- Never put secrets in `VITE_` variables; use managed backend secrets.
+- Avoid premature abstractions and unnecessary dependencies.
+
+## Workflow
+
+- Mark unresolved behavior `TBD`; never invent business rules.
+- Keep development, staging and production Firebase projects separate and develop against emulators where practical.
+- Add tests and security-rule tests with each implemented behavior.
+- Run `npm run lint`, `npm run typecheck` and `npm run build` before completion.
+- Do not implement authentication, payment, WhatsApp, certificate or result logic until its design/foundation is reviewed.
