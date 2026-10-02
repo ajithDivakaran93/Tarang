@@ -2,7 +2,68 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Deny access until each collection has a reviewed, emulator-tested policy.
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function hasOnlyGlobalUserFields() {
+      return request.resource.data.keys().hasOnly([
+        'uid',
+        'mobileE164',
+        'mobileVerified',
+        'fullName',
+        'email',
+        'status',
+        'profileCompleted',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function validEmail(email) {
+      return email == null || (email is string && email.size() <= 254 && email.matches('^[^@]+@[^@]+\\.[^@]+$'));
+    }
+
+    function validProfile() {
+      return request.resource.data.fullName is string
+        && request.resource.data.fullName.size() > 0
+        && request.resource.data.fullName.size() <= 100
+        && validEmail(request.resource.data.email)
+        && request.resource.data.profileCompleted == true;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && hasOnlyGlobalUserFields()
+        && request.resource.data.uid == userId
+        && request.resource.data.mobileE164 == request.auth.token.phone_number
+        && request.resource.data.mobileE164 is string
+        && request.resource.data.mobileE164.matches('^\\+[1-9][0-9]{7,14}$')
+        && request.resource.data.mobileVerified == true
+        && request.resource.data.fullName == null
+        && request.resource.data.email == null
+        && request.resource.data.status == 'ACTIVE'
+        && request.resource.data.profileCompleted == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && hasOnlyGlobalUserFields()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName',
+          'email',
+          'profileCompleted',
+          'updatedAt'
+        ])
+        && validProfile()
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // All collections other than the minimum Phase 1A global-user path remain denied.
     match /{document=**} {
       allow read, write: if false;
     }

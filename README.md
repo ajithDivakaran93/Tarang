@@ -7,13 +7,22 @@ Production foundation for the recurring Tarang festival platform, built with Rea
 1. Run `npm install`.
 2. Copy `.env.development.example` to `.env.development` and replace its Firebase placeholders.
 3. Copy `.firebaserc.example` to `.firebaserc` and replace project IDs when using Firebase CLI.
-4. Run `npm run emulators` (Firebase CLI required) and `npm run dev`.
+4. Run `npm run emulators` and `npm run dev` in separate terminals.
+
+## Local phone authentication
+
+With `VITE_USE_FIREBASE_EMULATORS=true`, the web app connects to the Auth emulator at `127.0.0.1:9099` and Firestore at `127.0.0.1:8080`. Enter any valid-format Indian test number; no real SMS is sent. Read the generated verification code from the Auth emulator UI at `http://127.0.0.1:4000` and enter it in the app. The same UI shows the created Auth user and global Firestore profile.
+
+For real Firebase projects, enable the Phone provider, configure authorized web domains, use the matching environment file, and leave `VITE_USE_FIREBASE_EMULATORS=false`. Firebase reCAPTCHA and abuse protection remain enabled.
 
 ## Validation
 
 - `npm run lint`
 - `npm run typecheck`
 - `npm run build`
+- `npm test`
+- `npm run test:rules`
+- `npm run test:all`
 - `npm run validate`
 
 See `docs/` for architecture and product boundaries. Firebase data access belongs in services/repositories, not UI components.

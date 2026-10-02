@@ -1,42 +1,37 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import { TarangLogo } from '@/shared/brand/TarangLogo'
+import { PageContainer } from '@/shared/ui/PageContainer'
 
-const navigation = [
-  ['Public', '/'],
-  ['Sign in', '/auth'],
-  ['Participant', '/participant'],
-  ['Company', '/company'],
-  ['Volunteer', '/volunteer'],
-  ['Judge / Coordinator', '/judge'],
-  ['Admin', '/admin'],
-] as const
+const immersivePaths = ['/auth', '/profile', '/account-unavailable']
 
 export function AppLayout() {
+  const { session } = useAuth()
+  const location = useLocation()
+  const isImmersive = immersivePaths.some((path) => location.pathname.startsWith(path))
+
+  if (isImmersive) return <Outlet />
+
+  const canVisitWorkspace = session.status === 'AUTHENTICATED'
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
-          <NavLink to="/" className="text-xl font-bold tracking-tight text-brand-700">
-            Tarang
+    <div className="min-h-screen bg-background text-text-primary">
+      <header className="border-b border-border bg-surface/95 backdrop-blur-sm">
+        <PageContainer className="flex min-h-20 items-center justify-between gap-5 py-3">
+          <NavLink to="/" aria-label="Tarang home" className="shrink-0 rounded-lg">
+            <TarangLogo className="w-40 sm:w-52" />
           </NavLink>
-          <nav aria-label="Primary navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            {navigation.map(([label, path]) => (
-              <NavLink
-                key={path}
-                to={path}
-                end={path === '/'}
-                className={({ isActive }) =>
-                  isActive ? 'font-semibold text-brand-700' : 'text-slate-600 hover:text-slate-950'
-                }
-              >
-                {label}
-              </NavLink>
-            ))}
+          <nav aria-label="Primary navigation" className="flex items-center gap-2 text-sm font-semibold">
+            <NavLink to="/" end className={({ isActive }) => `min-h-11 rounded-lg px-3 py-3 transition-colors ${isActive ? 'bg-primary/8 text-primary' : 'text-text-secondary hover:bg-background hover:text-text-primary'}`}>Home</NavLink>
+            {canVisitWorkspace ? (
+              <NavLink to="/participant" className={({ isActive }) => `min-h-11 rounded-lg px-3 py-3 transition-colors ${isActive ? 'bg-primary text-text-on-primary' : 'text-primary hover:bg-primary/8'}`}>Workspace</NavLink>
+            ) : (
+              <NavLink to="/auth" className="min-h-11 rounded-lg bg-primary px-4 py-3 text-text-on-primary transition-colors hover:bg-primary-hover">Sign in</NavLink>
+            )}
           </nav>
-        </div>
+        </PageContainer>
       </header>
-      <main className="mx-auto max-w-7xl px-6 py-12">
-        <Outlet />
-      </main>
+      <main><PageContainer className="py-7 sm:py-10 lg:py-12"><Outlet /></PageContainer></main>
     </div>
   )
 }

@@ -30,6 +30,17 @@ These rules apply permanently to the entire repository.
 - Never put secrets in `VITE_` variables; use managed backend secrets.
 - Avoid premature abstractions and unnecessary dependencies.
 
+## Permanent design-system rules
+
+- Tarang Blue `#08519C` is the primary brand color. Tarang Yellow `#FFCE1B` is an accent/highlight, not a large-surface or small-text color.
+- Use the semantic tokens defined in `src/index.css` and exposed through Tailwind. Do not scatter raw brand or neutral color values through components.
+- Preserve a premium, contemporary arts-and-technology character through strong hierarchy, whitespace, restrained depth and controlled blue treatments. Avoid generic admin templates, excessive gradients, shadows, rounded cards, animation or visual clutter.
+- Use the official logo only through the shared `TarangLogo`/brand asset abstraction. Never redraw, typeset, distort or invent a replacement. Edition-specific text/artwork must remain configurable rather than becoming permanent global branding.
+- Keep motion subtle, interaction-safe and based on opacity/transform where possible. Every animation must respect `prefers-reduced-motion`.
+- Maintain WCAG-conscious contrast, semantic labels, keyboard access, visible focus states and touch targets around 44px or larger.
+- Validate layouts at 375px, 768px, 1024px and 1440px. Prevent horizontal overflow, clipped branding/forms and unusable controls.
+- Apply one shared system with role-aware emphasis: participant is welcoming and engaging; company is premium/professional; admin is polished and information-dense; volunteer is fast and touch-friendly; judge/coordinator is focused and low-distraction; public pages may be most expressive.
+
 ## Workflow
 
 - Mark unresolved behavior `TBD`; never invent business rules.

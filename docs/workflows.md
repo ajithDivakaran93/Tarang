@@ -2,7 +2,19 @@
 
 ## Participant
 
-Authenticate by mobile OTP, join an edition, receive an edition-specific Tarang ID and register independently. Onboarding, verification, eligibility and payment rules are TBD.
+Phase 1A implements only global identity:
+
+1. Enter an Indian mobile number, normalized to E.164 with `+91`.
+2. Pass Firebase web reCAPTCHA and request an OTP.
+3. Verify the OTP; Firebase Auth becomes the authority for phone ownership and restores future sessions.
+4. Resolve `users/{uid}` or create the minimal global record from verified Firebase phone data.
+5. Complete required full name and optional email when `profileCompleted` is false.
+6. Enter the authenticated participant workspace placeholder, or see a neutral unavailable screen when status is suspended/deactivated.
+7. Sign out through Firebase Auth.
+
+Edition joining, Tarang ID allocation, company selection and registrations remain unimplemented.
+
+Future HR-created provisional people require a trusted backend claim/merge workflow. No current client workflow creates provisional global users.
 
 ## Company
 

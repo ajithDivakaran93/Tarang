@@ -3,11 +3,27 @@
 @tailwind utilities;
 
 :root {
+  --color-primary: 8 81 156;
+  --color-primary-hover: 6 70 129;
+  --color-primary-active: 4 56 102;
+  --color-accent: 255 206 27;
+  --color-background: 244 247 250;
+  --color-surface: 255 255 255;
+  --color-surface-elevated: 251 253 255;
+  --color-text-primary: 16 34 53;
+  --color-text-secondary: 82 100 120;
+  --color-text-on-primary: 255 255 255;
+  --color-border: 213 224 233;
+  --color-success: 19 121 95;
+  --color-warning: 138 91 0;
+  --color-error: 180 35 24;
+  --color-info: 23 105 170;
+  --color-focus-ring: 47 128 201;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #172033;
-  background: #f8fafc;
+  color: rgb(var(--color-text-primary));
+  background: rgb(var(--color-background));
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -18,4 +34,79 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(var(--color-focus-ring));
+  outline-offset: 3px;
+}
+
+::selection {
+  color: rgb(var(--color-text-primary));
+  background: rgb(var(--color-accent));
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ambient-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12px, -10px, 0) scale(1.04);
+  }
+}
+
+@keyframes indicator-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.motion-enter {
+  animation: fade-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.motion-enter-delay {
+  animation: fade-rise 520ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.motion-ambient {
+  animation: ambient-drift 12s ease-in-out infinite;
+}
+
+.loading-spin {
+  animation: indicator-spin 750ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

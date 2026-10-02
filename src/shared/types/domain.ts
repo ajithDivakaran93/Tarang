@@ -6,12 +6,6 @@ export interface EditionScoped {
   editionId: EditionId
 }
 
-export interface GlobalUserIdentity {
-  id: UserId
-  mobileNumber: string
-  email?: string
-}
-
 export interface EditionMembership extends EditionScoped {
   userId: UserId
   tarangId: string
