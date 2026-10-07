@@ -15,6 +15,12 @@ With `VITE_USE_FIREBASE_EMULATORS=true`, the web app connects to the Auth emulat
 
 For real Firebase projects, enable the Phone provider, configure authorized web domains, use the matching environment file, and leave `VITE_USE_FIREBASE_EMULATORS=false`. Firebase reCAPTCHA and abuse protection remain enabled.
 
+## Local Phase 1B admin access
+
+Admin routes and Firestore writes require a Firebase custom claim named `admin` with the boolean value `true`. For local development, first sign in through the phone flow, then use the Authentication emulator UI to edit that emulated user and set its custom claims JSON to `{ "admin": true }`. Sign out and sign in again so Firebase issues a refreshed token, then open `/admin`.
+
+This is an emulator-only bootstrap step. Never add `isAdmin` to `users/{uid}` or expose claim assignment in client code. Production claim issuance must use a trusted Admin SDK environment; the final roleAssignments and audit workflow are TBD.
+
 ## Validation
 
 - `npm run lint`

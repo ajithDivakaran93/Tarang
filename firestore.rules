@@ -6,6 +6,23 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    function nullableString(value, maxLength) {
+      return value == null || (value is string && value.size() <= maxLength);
+    }
+
+    function nullableTimestamp(value) {
+      return value == null || value is timestamp;
+    }
+
+    function nullableHttpUrl(value, maxLength) {
+      return value == null
+        || (value is string && value.size() <= maxLength && value.matches('^https?://.+$'));
+    }
+
     function hasOnlyGlobalUserFields() {
       return request.resource.data.keys().hasOnly([
         'uid',
@@ -63,7 +80,163 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // All collections other than the minimum Phase 1A global-user path remain denied.
+    function validEditionStatus(status) {
+      return status in [
+        'DRAFT',
+        'CONFIGURATION',
+        'REGISTRATION_OPEN',
+        'REGISTRATION_CLOSED',
+        'LIVE',
+        'RESULT_FINALIZATION',
+        'COMPLETED',
+        'ARCHIVED'
+      ];
+    }
+
+    function validEditionTransition(previous, next) {
+      return (previous == 'DRAFT' && next == 'CONFIGURATION')
+        || (previous == 'CONFIGURATION' && next == 'REGISTRATION_OPEN')
+        || (previous == 'REGISTRATION_OPEN' && next == 'REGISTRATION_CLOSED')
+        || (previous == 'REGISTRATION_CLOSED' && next == 'LIVE')
+        || (previous == 'LIVE' && next == 'RESULT_FINALIZATION')
+        || (previous == 'RESULT_FINALIZATION' && next == 'COMPLETED')
+        || (previous == 'COMPLETED' && next == 'ARCHIVED');
+    }
+
+    function hasOnlyEditionFields() {
+      return request.resource.data.keys().hasOnly([
+        'id', 'name', 'code', 'seasonLabel', 'status',
+        'startDate', 'endDate', 'registrationOpenAt', 'registrationCloseAt',
+        'isPublic', 'isFeatured', 'branding', 'featureFlags', 'createdAt', 'updatedAt'
+      ]);
+    }
+
+    function validEditionDates() {
+      return nullableTimestamp(request.resource.data.startDate)
+        && nullableTimestamp(request.resource.data.endDate)
+        && nullableTimestamp(request.resource.data.registrationOpenAt)
+        && nullableTimestamp(request.resource.data.registrationCloseAt)
+        && (request.resource.data.startDate == null
+          || request.resource.data.endDate == null
+          || request.resource.data.startDate <= request.resource.data.endDate)
+        && (request.resource.data.registrationOpenAt == null
+          || request.resource.data.registrationCloseAt == null
+          || request.resource.data.registrationOpenAt <= request.resource.data.registrationCloseAt);
+    }
+
+    function validEditionBranding() {
+      return request.resource.data.branding is map
+        && request.resource.data.branding.keys().hasOnly(['title', 'subtitle', 'logoUrl'])
+        && nullableString(request.resource.data.branding.title, 120)
+        && nullableString(request.resource.data.branding.subtitle, 180)
+        && nullableHttpUrl(request.resource.data.branding.logoUrl, 500);
+    }
+
+    function validEditionFeatureFlags() {
+      return request.resource.data.featureFlags is map
+        && request.resource.data.featureFlags.keys().hasOnly([
+          'companyPortal', 'submissions', 'whatsapp', 'certificates', 'publicLeaderboard', 'qr'
+        ])
+        && request.resource.data.featureFlags.companyPortal is bool
+        && request.resource.data.featureFlags.submissions is bool
+        && request.resource.data.featureFlags.whatsapp is bool
+        && request.resource.data.featureFlags.certificates is bool
+        && request.resource.data.featureFlags.publicLeaderboard is bool
+        && request.resource.data.featureFlags.qr is bool;
+    }
+
+    function validEdition(editionId) {
+      return hasOnlyEditionFields()
+        && request.resource.data.id == editionId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.code is string
+        && request.resource.data.code.size() > 0
+        && request.resource.data.code.size() <= 50
+        && request.resource.data.code.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && nullableString(request.resource.data.seasonLabel, 80)
+        && validEditionStatus(request.resource.data.status)
+        && request.resource.data.isPublic is bool
+        && request.resource.data.isFeatured is bool
+        && validEditionDates()
+        && validEditionBranding()
+        && validEditionFeatureFlags();
+    }
+
+    match /editions/{editionId} {
+      allow get, list: if isAdmin() || resource.data.isPublic == true;
+
+      allow create: if isAdmin()
+        && validEdition(editionId)
+        && request.resource.data.status == 'DRAFT'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && validEdition(editionId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.code == resource.data.code
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (
+          (
+            request.resource.data.status == resource.data.status
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'name', 'seasonLabel', 'startDate', 'endDate',
+              'registrationOpenAt', 'registrationCloseAt', 'isPublic', 'isFeatured',
+              'branding', 'featureFlags', 'updatedAt'
+            ])
+          )
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && validEditionTransition(resource.data.status, request.resource.data.status)
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    function hasOnlyCompanyFields() {
+      return request.resource.data.keys().hasOnly([
+        'id', 'name', 'normalizedName', 'shortName', 'status', 'website', 'createdAt', 'updatedAt'
+      ]);
+    }
+
+    function validCompany(companyId) {
+      return hasOnlyCompanyFields()
+        && request.resource.data.id == companyId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.normalizedName is string
+        && request.resource.data.normalizedName.size() > 0
+        && request.resource.data.normalizedName.size() <= 120
+        && nullableString(request.resource.data.shortName, 40)
+        && request.resource.data.status in ['ACTIVE', 'INACTIVE']
+        && nullableHttpUrl(request.resource.data.website, 300);
+    }
+
+    match /companies/{companyId} {
+      allow get, list: if isAdmin()
+        || (request.auth != null && resource.data.status == 'ACTIVE');
+
+      allow create: if isAdmin()
+        && validCompany(companyId)
+        && request.resource.data.status == 'ACTIVE'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && validCompany(companyId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Every collection not explicitly opened above remains denied.
     match /{document=**} {
       allow read, write: if false;
     }

@@ -7,6 +7,44 @@ This records boundaries, not a final Firestore schema. Collection names, paths, 
 - **User identity:** persistent Firebase Auth identity across editions; mobile is primary and email secondary. Phase 1A stores claimed accounts at `users/{uid}`, where the document ID is the Firebase Auth UID.
 - **Company Master:** canonical company independent of festival editions.
 
+### `editions/{editionId}`
+
+```text
+id: string
+name: string
+code: string (stable, URL-safe)
+seasonLabel: string | null
+status: DRAFT | CONFIGURATION | REGISTRATION_OPEN | REGISTRATION_CLOSED |
+        LIVE | RESULT_FINALIZATION | COMPLETED | ARCHIVED
+startDate: Timestamp | null
+endDate: Timestamp | null
+registrationOpenAt: Timestamp | null
+registrationCloseAt: Timestamp | null
+isPublic: boolean
+isFeatured: boolean
+branding: { title, subtitle, logoUrl }
+featureFlags: { companyPortal, submissions, whatsapp, certificates, publicLeaderboard, qr }
+createdAt: Timestamp
+updatedAt: Timestamp
+```
+
+Each edition is an independent first-class record. Dates do not automatically change status. Operational records are not embedded in this document, and there is no mutable singleton “current festival.” The code is immutable after creation in Phase 1B. Future edition cloning behavior is TBD.
+
+### `companies/{companyId}`
+
+```text
+id: string
+name: string
+normalizedName: string
+shortName: string | null
+status: ACTIVE | INACTIVE
+website: string | null
+createdAt: Timestamp
+updatedAt: Timestamp
+```
+
+Company Master is global: it has no `editionId`, HR users, portal approval, payment data, or participant membership. Company names are normalized by trimming, lowercasing and collapsing repeated whitespace. The Phase 1B service performs exact normalized duplicate checks before create/update. A future trusted-backend uniqueness mechanism is required to eliminate the remaining concurrent-write race; fuzzy matching is intentionally not used.
+
 ### `users/{uid}`
 
 ```text
@@ -29,7 +67,7 @@ HR-created provisional users are not implemented. A future trusted-backend claim
 
 ## Edition-scoped
 
-- **Edition:** configuration and lifecycle for one occurrence.
+- **Edition:** configuration and lifecycle for one occurrence. The edition document itself is global configuration; records owned by an edition carry `editionId` explicitly.
 - **Edition membership:** links a global user to an edition and holds its configurable-format Tarang ID.
 - **Company participation:** links Company Master to an edition and holds verification/participation state.
 - **Event configuration:** edition-owned prize positions and points.
@@ -46,4 +84,4 @@ Every edition-scoped document contains `editionId`, even if nested below an edit
 
 ## TBD
 
-Provisional-user matching/claim/merge; Tarang ID syntax/generation authority; edition lifecycle; event types/eligibility; registration states; company verification roles; invitations; chest-number uniqueness; judge assignment/anonymity; result corrections/audit; and retention.
+Provisional-user matching/claim/merge; Tarang ID syntax/generation authority; exceptional edition reopen; edition cloning; race-free edition-code and Company Master name reservation; event types/eligibility; registration states; company verification roles; invitations; chest-number uniqueness; judge assignment/anonymity; result corrections/audit; and retention.

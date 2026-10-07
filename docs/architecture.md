@@ -2,7 +2,7 @@
 
 Tarang is a React SPA backed by Firebase. The frontend is organized by product feature. Each feature may own pages, components, models, services and repositories. Shared UI/types live in `src/shared`; infrastructure adapters live in `src/lib`.
 
-The public, authentication, participant, company, volunteer, judge/coordinator and admin routes are layout shells only. They neither implement workflows nor provide authorization.
+Public, authentication, participant, company portal, volunteer and judge/coordinator routes retain their existing boundaries. Phase 1B adds an admin workspace for editions and Company Master. Its route check improves UX, while Firebase custom claims and Firestore rules provide the actual authorization boundary.
 
 ## Dependency direction
 
@@ -12,6 +12,8 @@ page/component -> feature service/use case -> repository -> Firebase SDK
 ```
 
 Firebase SDK calls do not belong in UI components. Sensitive mutations and cross-record invariants belong in trusted backend functions, protected by data-layer rules.
+
+Phase 1B uses feature services and Firestore repository adapters. Admin writes are claim-gated in rules. Normalized company duplicate checks currently run through the service/repository; a trusted-backend uniqueness reservation is still required before treating this as a race-free cross-record invariant in production.
 
 ## Edition isolation
 

@@ -1,4 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { AdminLayout } from '@/features/admin/components/AdminLayout'
+import { AdminRoute } from '@/features/admin/components/AdminRoute'
 import { AdminHomePage } from '@/features/admin/pages/AdminHomePage'
 import { AuthenticationPage } from '@/features/auth/pages/AuthenticationPage'
 import { AccountUnavailablePage } from '@/features/auth/pages/AccountUnavailablePage'
@@ -7,6 +9,12 @@ import { AuthRoute } from '@/features/auth/components/AuthRoute'
 import { ProfileRoute } from '@/features/auth/components/ProfileRoute'
 import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute'
 import { CompanyHomePage } from '@/features/company/pages/CompanyHomePage'
+import { CompanyCreatePage } from '@/features/company/pages/CompanyCreatePage'
+import { CompanyEditPage } from '@/features/company/pages/CompanyEditPage'
+import { CompanyListPage } from '@/features/company/pages/CompanyListPage'
+import { EditionCreatePage } from '@/features/editions/pages/EditionCreatePage'
+import { EditionEditPage } from '@/features/editions/pages/EditionEditPage'
+import { EditionListPage } from '@/features/editions/pages/EditionListPage'
 import { JudgeHomePage } from '@/features/judging/pages/JudgeHomePage'
 import { ParticipantHomePage } from '@/features/participant/pages/ParticipantHomePage'
 import { PublicHomePage } from '@/features/public/pages/PublicHomePage'
@@ -25,7 +33,16 @@ export function AppRoutes() {
         <Route path="company/*" element={<ProtectedRoute><CompanyHomePage /></ProtectedRoute>} />
         <Route path="volunteer/*" element={<ProtectedRoute><VolunteerHomePage /></ProtectedRoute>} />
         <Route path="judge/*" element={<ProtectedRoute><JudgeHomePage /></ProtectedRoute>} />
-        <Route path="admin/*" element={<ProtectedRoute><AdminHomePage /></ProtectedRoute>} />
+        <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminLayout /></AdminRoute></ProtectedRoute>}>
+          <Route index element={<AdminHomePage />} />
+          <Route path="editions" element={<EditionListPage />} />
+          <Route path="editions/new" element={<EditionCreatePage />} />
+          <Route path="editions/:editionId" element={<EditionEditPage />} />
+          <Route path="companies" element={<CompanyListPage />} />
+          <Route path="companies/new" element={<CompanyCreatePage />} />
+          <Route path="companies/:companyId" element={<CompanyEditPage />} />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
