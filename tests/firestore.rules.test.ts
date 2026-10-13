@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore'
+import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 const PROJECT_ID = 'demo-tarang-phase1b'
@@ -43,6 +43,16 @@ function userDocument(uid: string, overrides: Record<string, unknown> = {}) {
 async function seedOwner() {
   await environment.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'users', OWNER_UID), userDocument(OWNER_UID))
+  })
+}
+
+async function seedActiveUser(uid: string, phoneNumber: string) {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'users', uid), userDocument(uid, {
+      mobileE164: phoneNumber,
+      fullName: 'Active Participant',
+      profileCompleted: true,
+    }))
   })
 }
 
@@ -89,6 +99,66 @@ async function seedFoundationData() {
     await setDoc(doc(context.firestore(), 'editions', 'private-edition'), editionDocument('private-edition'))
     await setDoc(doc(context.firestore(), 'companies', 'active-company'), companyDocument('active-company'))
     await setDoc(doc(context.firestore(), 'companies', 'inactive-company'), companyDocument('inactive-company', { name: 'Legacy Company', normalizedName: 'legacy company', status: 'INACTIVE' }))
+  })
+}
+
+function membershipDocument(editionId: string, userId: string, overrides: Record<string, unknown> = {}) {
+  const createdAt = Timestamp.fromMillis(1_700_000_000_000)
+  return {
+    editionId,
+    userId,
+    tarangId: 'TRG26-00001',
+    companyId: 'active-company',
+    companyNameSnapshot: 'UST Global',
+    createdAt,
+    updatedAt: createdAt,
+    ...overrides,
+  }
+}
+
+function companyRequestDocument(editionId: string, userId: string, overrides: Record<string, unknown> = {}) {
+  const createdAt = Timestamp.fromMillis(1_700_000_000_000)
+  return {
+    editionId,
+    userId,
+    requestedName: 'Acme Technologies',
+    normalizedRequestedName: 'acme technologies',
+    status: 'PENDING',
+    resolvedCompanyId: null,
+    createdAt,
+    updatedAt: createdAt,
+    resolvedAt: null,
+    resolvedByUid: null,
+    ...overrides,
+  }
+}
+
+async function seedPhase1CData() {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const database = context.firestore()
+    await setDoc(doc(database, 'editions', 'edition-a', 'memberships', OWNER_UID), membershipDocument('edition-a', OWNER_UID))
+    await setDoc(doc(database, 'editions', 'edition-a', 'memberships', OTHER_UID), membershipDocument('edition-a', OTHER_UID, { tarangId: 'TRG26-00002' }))
+    await setDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'request-owner'), companyRequestDocument('edition-a', OWNER_UID))
+    await setDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'request-other'), companyRequestDocument('edition-a', OTHER_UID, { requestedName: 'Other Company', normalizedRequestedName: 'other company' }))
+    await setDoc(doc(database, 'editions', 'edition-a', 'settings', 'participantIdentity'), {
+      editionId: 'edition-a',
+      prefix: 'TRG26',
+      sequencePadding: 5,
+      startingSequence: 1,
+      createdAt: Timestamp.fromMillis(1_700_000_000_000),
+      updatedAt: Timestamp.fromMillis(1_700_000_000_000),
+    })
+    await setDoc(doc(database, 'editions', 'edition-a', 'internal', 'tarangIdAllocator'), {
+      editionId: 'edition-a',
+      nextSequence: 1,
+      updatedAt: Timestamp.fromMillis(1_700_000_000_000),
+    })
+    await setDoc(doc(database, 'editions', 'edition-a', 'companyRequestReservations', OWNER_UID), {
+      editionId: 'edition-a',
+      userId: OWNER_UID,
+      requestId: 'request-owner',
+      createdAt: Timestamp.fromMillis(1_700_000_000_000),
+    })
   })
 }
 
@@ -174,6 +244,197 @@ describe('editions security rules', () => {
   it('keeps edition codes immutable', async () => {
     await seedFoundationData()
     await assertFails(updateDoc(doc(adminDb(), 'editions', 'private-edition'), { code: 'changed-code', updatedAt: serverTimestamp() }))
+  })
+})
+
+describe('edition memberships security rules', () => {
+  it('allows an active, profile-complete owner to read their valid membership', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    await assertSucceeds(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-a', 'memberships', OWNER_UID)))
+  })
+
+  it('denies another participant and an unauthenticated user', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedActiveUser(OTHER_UID, '+919123456789')
+    await seedPhase1CData()
+    const reference = ['editions', 'edition-a', 'memberships', OWNER_UID] as const
+    await assertFails(getDoc(doc(authenticatedDb(OTHER_UID, '+919123456789'), ...reference)))
+    await assertFails(getDoc(doc(environment.unauthenticatedContext().firestore(), ...reference)))
+  })
+
+  it('denies an owner whose global account is not active and complete', async () => {
+    await seedOwner()
+    await seedPhase1CData()
+    await assertFails(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-a', 'memberships', OWNER_UID)))
+  })
+
+  it('denies participants from listing all edition memberships', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    await assertFails(getDocs(collection(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-a', 'memberships')))
+  })
+
+  it('denies a query for another participant membership', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertFails(getDocs(query(
+      collection(database, 'editions', 'edition-a', 'memberships'),
+      where('userId', '==', OTHER_UID),
+    )))
+  })
+
+  it('denies cross-user and cross-edition-wide collection-group membership queries', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertFails(getDocs(query(collectionGroup(database, 'memberships'), where('userId', '==', OTHER_UID))))
+    await assertFails(getDocs(query(collectionGroup(database, 'memberships'), where('userId', '==', OWNER_UID))))
+  })
+
+  it('allows an admin to read a valid membership', async () => {
+    await seedPhase1CData()
+    await assertSucceeds(getDoc(doc(adminDb(), 'editions', 'edition-a', 'memberships', OWNER_UID)))
+  })
+
+  it('denies participant membership create, update and delete', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertFails(setDoc(doc(database, 'editions', 'edition-b', 'memberships', OWNER_UID), membershipDocument('edition-b', OWNER_UID, { createdAt: serverTimestamp(), updatedAt: serverTimestamp() })))
+    await assertFails(updateDoc(doc(database, 'editions', 'edition-a', 'memberships', OWNER_UID), { companyId: 'other-company', updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(database, 'editions', 'edition-a', 'memberships', OWNER_UID)))
+  })
+
+  it('denies admin-client membership create, update and delete', async () => {
+    await seedPhase1CData()
+    const database = adminDb()
+    await assertFails(setDoc(doc(database, 'editions', 'edition-b', 'memberships', OWNER_UID), membershipDocument('edition-b', OWNER_UID, { createdAt: serverTimestamp(), updatedAt: serverTimestamp() })))
+    await assertFails(updateDoc(doc(database, 'editions', 'edition-a', 'memberships', OWNER_UID), { tarangId: 'TRG26-99999', updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(database, 'editions', 'edition-a', 'memberships', OWNER_UID)))
+  })
+
+  it('does not expose a membership with a mismatched stored edition ID', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await environment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'editions', 'edition-a', 'memberships', OWNER_UID), membershipDocument('edition-b', OWNER_UID))
+    })
+    await assertFails(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-a', 'memberships', OWNER_UID)))
+    await assertFails(getDoc(doc(adminDb(), 'editions', 'edition-a', 'memberships', OWNER_UID)))
+  })
+
+  it('does not expose a membership with a mismatched stored user ID', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await environment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'editions', 'edition-a', 'memberships', OWNER_UID), membershipDocument('edition-a', OTHER_UID))
+    })
+    await assertFails(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-a', 'memberships', OWNER_UID)))
+    await assertFails(getDoc(doc(adminDb(), 'editions', 'edition-a', 'memberships', OWNER_UID)))
+  })
+})
+
+describe('edition company requests security rules', () => {
+  it('allows an active owner to read and query their own historical requests', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertSucceeds(getDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'request-owner')))
+    await assertSucceeds(getDocs(query(
+      collection(database, 'editions', 'edition-a', 'companyRequests'),
+      where('editionId', '==', 'edition-a'),
+      where('userId', '==', OWNER_UID),
+    )))
+  })
+
+  it('denies another participant, unauthenticated access and broad participant lists', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedActiveUser(OTHER_UID, '+919123456789')
+    await seedPhase1CData()
+    const path = ['editions', 'edition-a', 'companyRequests', 'request-owner'] as const
+    await assertFails(getDoc(doc(authenticatedDb(OTHER_UID, '+919123456789'), ...path)))
+    await assertFails(getDoc(doc(environment.unauthenticatedContext().firestore(), ...path)))
+    await assertFails(getDocs(collection(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-a', 'companyRequests')))
+  })
+
+  it('denies cross-user and cross-edition-wide collection-group request queries', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertFails(getDocs(query(collectionGroup(database, 'companyRequests'), where('userId', '==', OTHER_UID))))
+    await assertFails(getDocs(query(collectionGroup(database, 'companyRequests'), where('userId', '==', OWNER_UID))))
+  })
+
+  it('allows an admin to read a valid request', async () => {
+    await seedPhase1CData()
+    await assertSucceeds(getDoc(doc(adminDb(), 'editions', 'edition-a', 'companyRequests', 'request-owner')))
+  })
+
+  it('does not expose a request with a mismatched stored edition ID', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await environment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'editions', 'edition-a', 'companyRequests', 'mismatched'), companyRequestDocument('edition-b', OWNER_UID))
+    })
+    await assertFails(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-a', 'companyRequests', 'mismatched')))
+    await assertFails(getDoc(doc(adminDb(), 'editions', 'edition-a', 'companyRequests', 'mismatched')))
+  })
+
+  it('denies participant direct create, update and delete', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertFails(setDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'new-request'), companyRequestDocument('edition-a', OWNER_UID, { createdAt: serverTimestamp(), updatedAt: serverTimestamp() })))
+    await assertFails(updateDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'request-owner'), { status: 'WITHDRAWN', updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'request-owner')))
+  })
+
+  it('denies admin-client create, resolution and delete', async () => {
+    await seedPhase1CData()
+    const database = adminDb()
+    await assertFails(setDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'new-request'), companyRequestDocument('edition-a', OWNER_UID, { createdAt: serverTimestamp(), updatedAt: serverTimestamp() })))
+    await assertFails(updateDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'request-owner'), { status: 'APPROVED', resolvedCompanyId: 'active-company', resolvedAt: serverTimestamp(), resolvedByUid: 'admin-user', updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'request-owner')))
+  })
+})
+
+describe('participant identity infrastructure security rules', () => {
+  it('keeps participant identity policy least-privilege and admin-read-only', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    const path = ['editions', 'edition-a', 'settings', 'participantIdentity'] as const
+    await assertFails(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), ...path)))
+    await assertFails(getDoc(doc(environment.unauthenticatedContext().firestore(), ...path)))
+    await assertSucceeds(getDoc(doc(adminDb(), ...path)))
+    await assertFails(updateDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), ...path), { prefix: 'CHANGED', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(adminDb(), ...path), { prefix: 'CHANGED', updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(adminDb(), ...path)))
+    await assertFails(setDoc(doc(adminDb(), 'editions', 'edition-b', 'settings', 'participantIdentity'), {
+      editionId: 'edition-b',
+      prefix: 'TRG27',
+      sequencePadding: 5,
+      startingSequence: 1,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }))
+  })
+
+  it('denies allocator reads and writes to participants, admins and unauthenticated users', async () => {
+    await seedPhase1CData()
+    const path = ['editions', 'edition-a', 'internal', 'tarangIdAllocator'] as const
+    const participant = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertFails(getDoc(doc(participant, ...path)))
+    await assertFails(getDoc(doc(adminDb(), ...path)))
+    await assertFails(getDoc(doc(environment.unauthenticatedContext().firestore(), ...path)))
+    await assertFails(updateDoc(doc(participant, ...path), { nextSequence: 2, updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(adminDb(), ...path), { nextSequence: 2, updatedAt: serverTimestamp() }))
+  })
+
+  it('keeps pending-request reservations backend-only', async () => {
+    await seedPhase1CData()
+    const path = ['editions', 'edition-a', 'companyRequestReservations', OWNER_UID] as const
+    await assertFails(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), ...path)))
+    await assertFails(getDoc(doc(adminDb(), ...path)))
+    await assertFails(deleteDoc(doc(adminDb(), ...path)))
   })
 })
 

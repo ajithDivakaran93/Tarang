@@ -10,6 +10,15 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.admin == true;
     }
 
+    function isActiveGlobalUser(userId) {
+      return isOwner(userId)
+        && exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == userId
+        && get(/databases/$(database)/documents/users/$(userId)).data.mobileVerified == true
+        && get(/databases/$(database)/documents/users/$(userId)).data.status == 'ACTIVE'
+        && get(/databases/$(database)/documents/users/$(userId)).data.profileCompleted == true;
+    }
+
     function nullableString(value, maxLength) {
       return value == null || (value is string && value.size() <= maxLength);
     }
@@ -195,6 +204,37 @@ service cloud.firestore {
         );
 
       allow delete: if false;
+    }
+
+    match /editions/{editionId}/memberships/{userId} {
+      allow read: if resource.data.editionId == editionId
+        && resource.data.userId == userId
+        && (isAdmin() || isActiveGlobalUser(userId));
+
+      // Membership and Tarang ID creation are trusted-backend operations.
+      allow create, update, delete: if false;
+    }
+
+    match /editions/{editionId}/companyRequests/{requestId} {
+      allow read: if resource.data.editionId == editionId
+        && resource.data.userId is string
+        && (isAdmin() || isActiveGlobalUser(resource.data.userId));
+
+      // Submission and resolution will be trusted-backend operations.
+      allow create, update, delete: if false;
+    }
+
+    match /editions/{editionId}/settings/participantIdentity {
+      allow read: if isAdmin() && resource.data.editionId == editionId;
+      allow create, update, delete: if false;
+    }
+
+    match /editions/{editionId}/internal/tarangIdAllocator {
+      allow read, write: if false;
+    }
+
+    match /editions/{editionId}/companyRequestReservations/{userId} {
+      allow read, write: if false;
     }
 
     function hasOnlyCompanyFields() {

@@ -24,4 +24,15 @@ Firebase Auth is the authority for phone ownership. Manually typed numbers are n
 
 Security rules are tested through Firestore Emulator for global-user protections, public/private edition visibility, claim-gated admin writes, forward-only lifecycle changes, active/inactive company visibility and the fallback deny policy.
 
+## Phase 1C.1 edition data foundation
+
+- A valid membership at `editions/{editionId}/memberships/{uid}` may be read by its authenticated owner only when the stored `editionId` and `userId` match the path and the owner's global user is verified, `ACTIVE` and profile-complete. The existing `admin: true` claim may read valid memberships.
+- Company requests may be read only by their active, profile-complete owner or an existing `admin: true` caller, and only when their stored `editionId` matches the path.
+- All membership and company-request creates, updates and deletes are denied to client SDKs, including admin clients. Later trusted backend operations are responsible for eligibility, schema and cross-record invariants.
+- Participant identity settings are not participant-readable. Valid settings are admin-readable for a future configuration screen, but all client writes are denied.
+- Tarang ID allocator state and pending-company-request reservations are backend-only. The admin custom claim does not grant client access.
+- Default deny remains in force for every other path. Phase 1C.1 introduces no Cloud Functions and no operational write path.
+
+Admin SDK code bypasses Firestore rules. Later backend implementation must repeat authentication, active-profile, edition status/public visibility, active-company, path/data scope, duplicate-membership, pending-request reservation and Tarang ID uniqueness checks inside transactions.
+
 TBD: final roleAssignments schema and claim synchronization, production admin bootstrap, admin mutation audit schema, App Check, PII retention/deletion, consent, rate limits, OTP abuse controls, field visibility and recovery procedures.

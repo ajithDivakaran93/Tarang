@@ -6,11 +6,6 @@ export interface EditionScoped {
   editionId: EditionId
 }
 
-export interface EditionMembership extends EditionScoped {
-  userId: UserId
-  tarangId: string
-}
-
 export interface CompanyMaster {
   id: CompanyId
   name: string

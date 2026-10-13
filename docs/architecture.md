@@ -15,9 +15,15 @@ Firebase SDK calls do not belong in UI components. Sensitive mutations and cross
 
 Phase 1B uses feature services and Firestore repository adapters. Admin writes are claim-gated in rules. Normalized company duplicate checks currently run through the service/repository; a trusted-backend uniqueness reservation is still required before treating this as a race-free cross-record invariant in production.
 
+Phase 1C.1 adds contracts and security boundaries only. Edition membership, company-request submission/resolution and Tarang ID allocation have no client write path. Their future cross-record mutations must run in trusted backend transactions.
+
 ## Edition isolation
 
 An edition is a durable first-class entity. Operational records carry `editionId` explicitly. Never infer scope from a mutable singleton. Global identity and Company Master remain outside edition membership/participation.
+
+Edition-owned operational records use edition subcollections while retaining an explicit `editionId` field. For example, membership lives at `editions/{editionId}/memberships/{uid}`. This makes one membership per user/edition structural, keeps ordinary queries edition-scoped and allows authorized collection-group reporting later without creating a second source of truth. Every backend write must verify that the stored `editionId` matches its path. Cross-edition client reads are not implied by collection-group support.
+
+Feature-owned production membership contracts live in `src/features/membership`. Shared domain types retain only genuinely shared identifiers and boundaries.
 
 ## Environments
 
