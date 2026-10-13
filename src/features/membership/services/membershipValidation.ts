@@ -1,4 +1,4 @@
-import { normalizeCompanyName } from '@/features/company/services/companyValidation'
+import { normalizeCompanyName } from '../../company/services/companyValidation'
 import {
   COMPANY_REQUEST_STATUSES,
   type CompanyRequestContract,
@@ -21,7 +21,7 @@ const TARANG_ID_PREFIX_PATTERN = /^[A-Z0-9]+$/
 
 export type ValidationErrors = Record<string, string>
 
-function validateIdentifier(value: string, label: string) {
+export function validateFirebaseIdentifier(value: string, label: string) {
   const trimmed = value.trim()
   if (!trimmed) return `${label} is required.`
   if (value !== trimmed || !FIREBASE_IDENTIFIER_PATTERN.test(value)) {
@@ -46,9 +46,9 @@ export function normalizeRequestedCompanyName(value: string) {
 
 export function validateEditionMembership(input: EditionMembershipContract) {
   const errors: ValidationErrors = {}
-  const editionIdError = validateIdentifier(input.editionId, 'Edition ID')
-  const userIdError = validateIdentifier(input.userId, 'User ID')
-  const companyIdError = validateIdentifier(input.companyId, 'Company ID')
+  const editionIdError = validateFirebaseIdentifier(input.editionId, 'Edition ID')
+  const userIdError = validateFirebaseIdentifier(input.userId, 'User ID')
+  const companyIdError = validateFirebaseIdentifier(input.companyId, 'Company ID')
   const tarangIdError = validateRequiredText(input.tarangId, 'Tarang ID', MAX_TARANG_ID_LENGTH)
   const companyNameError = validateRequiredText(
     input.companyNameSnapshot,
@@ -66,8 +66,8 @@ export function validateEditionMembership(input: EditionMembershipContract) {
 
 export function validateCompanyRequest(input: CompanyRequestContract) {
   const errors: ValidationErrors = {}
-  const editionIdError = validateIdentifier(input.editionId, 'Edition ID')
-  const userIdError = validateIdentifier(input.userId, 'User ID')
+  const editionIdError = validateFirebaseIdentifier(input.editionId, 'Edition ID')
+  const userIdError = validateFirebaseIdentifier(input.userId, 'User ID')
   const requestedNameError = validateRequiredText(
     input.requestedName,
     'Requested company name',
@@ -100,13 +100,13 @@ export function validateCompanyRequest(input: CompanyRequestContract) {
   }
   const resolverError = input.resolvedByUid === null
     ? 'Terminal company requests require a resolving user.'
-    : validateIdentifier(input.resolvedByUid, 'Resolving user ID')
+    : validateFirebaseIdentifier(input.resolvedByUid, 'Resolving user ID')
   if (resolverError) errors.resolvedByUid = resolverError
 
   if (input.status === 'APPROVED') {
     const companyIdError = input.resolvedCompanyId === null
       ? 'Approved company requests require a resolved company.'
-      : validateIdentifier(input.resolvedCompanyId, 'Resolved company ID')
+      : validateFirebaseIdentifier(input.resolvedCompanyId, 'Resolved company ID')
     if (companyIdError) errors.resolvedCompanyId = companyIdError
   } else if (input.resolvedCompanyId !== null) {
     errors.resolvedCompanyId = 'Rejected or withdrawn requests cannot reference a resolved company.'
@@ -124,7 +124,7 @@ export function isValidCompanyRequestTransition(
 
 export function validateTarangIdPolicy(input: ParticipantIdentityPolicyContract) {
   const errors: ValidationErrors = {}
-  const editionIdError = validateIdentifier(input.editionId, 'Edition ID')
+  const editionIdError = validateFirebaseIdentifier(input.editionId, 'Edition ID')
   if (editionIdError) errors.editionId = editionIdError
 
   if (

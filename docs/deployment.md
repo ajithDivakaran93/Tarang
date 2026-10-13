@@ -71,3 +71,25 @@ For an approved production site, use Firebase Console → Hosting → Release hi
 5. Verify HTTPS, root navigation, direct SPA route refreshes, authentication, admin claim enforcement and cache headers.
 
 DNS ownership, canonical host redirects, go-live timing and the final production project/site remain approval decisions.
+
+## Cloud Functions local development
+
+Install the root and Functions dependencies, then run the full Functions validation from the repository root:
+
+```powershell
+npm install
+npm --prefix functions install
+npm run functions:validate
+```
+
+`npm run test:functions` starts only the local Firestore Emulator with the demo project ID `demo-tarang-phase1c2a` and runs the `joinEdition` integration suite through the production transaction handler. Demo project IDs prevent fallback to non-emulated Firebase services. No real users or production access are required.
+
+For interactive local callable testing, start the configured Emulator Suite:
+
+```powershell
+npm run emulators
+```
+
+The SPA already connects to the Functions emulator at `127.0.0.1:5001` only when the development-only emulator flag is enabled. Phase 1C.2A adds no client caller or UI.
+
+Functions deployment is not part of Hosting preview or live scripts. A future reviewed deployment must explicitly select the approved Firebase project and use a Functions-only command such as `firebase deploy --only functions`; it must not be combined with Hosting, Firestore, or Storage deployment by accident. Phase 1C.2A is not deployed as part of this milestone.

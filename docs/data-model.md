@@ -89,7 +89,7 @@ createdAt: Timestamp
 updatedAt: Timestamp
 ```
 
-The membership document ID is the Firebase Auth UID. The stored `userId` matches that document ID, and the stored `editionId` matches the edition path. This structurally permits one successful membership per user per edition. Membership has no pending/rejected/withdrawn lifecycle. It exists only after a later trusted backend operation successfully validates joining and allocates the Tarang ID.
+The membership document ID is the Firebase Auth UID. The stored `userId` matches that document ID, and the stored `editionId` matches the edition path. This structurally permits one successful membership per user per edition. Membership has no pending/rejected/withdrawn lifecycle. Phase 1C.2A creates it only through the trusted `joinEdition` backend transaction after validating an existing active Company Master selection.
 
 `editionId`, `userId` and `companyId` are constrained to 1-128 non-whitespace, non-slash characters. `tarangId` is non-empty and at most 80 characters. `companyNameSnapshot` is non-empty and at most 120 characters. The snapshot records the Company Master name at membership creation and is not rewritten automatically after a company rename or deactivation. Participants cannot change membership company in Phase 1C.
 
@@ -131,11 +131,15 @@ updatedAt: Timestamp
 
 The approved format concept is `{prefix}-{zeroPaddedSequence}`. Prefix is explicitly configured, never derived from year, edition name or edition code. Phase 1C.1 constrains it to 2-24 uppercase ASCII letters/numbers. Padding is an integer from 1-12. Starting sequence is a positive safe integer that initially fits the padding; the default contract value is `1`.
 
-Issued Tarang IDs are immutable, unique within their edition and never reused. Gaps are acceptable. Policy changes never rewrite issued IDs. Phase 1C.1 defines and validates the policy contract but does not configure editions or allocate IDs.
+Issued Tarang IDs are immutable, unique within their edition and never reused. Gaps are acceptable. Policy changes never rewrite issued IDs. Once allocation begins, `startingSequence` no longer resets or advances the allocator. Prefix and padding changes affect only later IDs while the numeric sequence remains monotonic; returning to an earlier prefix or padding cannot reuse an earlier sequence. A padding reduction that cannot represent `nextSequence` fails closed. Phase 1C.2A reads this policy but does not provide a policy-configuration workflow.
 
 ### Backend-only support documents
 
-`editions/{editionId}/internal/tarangIdAllocator` reserves the future transactional allocator state (`editionId`, `nextSequence`, `updatedAt`). `editions/{editionId}/companyRequestReservations/{uid}` reserves one pending company request (`editionId`, `userId`, `requestId`, `createdAt`). Both paths are inaccessible to all client SDK callers, including admins.
+`editions/{editionId}/internal/tarangIdAllocator` stores (`editionId`, `nextSequence`, `updatedAt`). `nextSequence` is the next number that may be issued. If the document is absent for a genuinely unused edition, `joinEdition` issues `startingSequence` and atomically stores `startingSequence + 1`. If memberships already exist while the allocator is missing, joining fails closed rather than risking reuse. An existing allocator is authoritative and is never reset from later policy changes.
+
+Allocator update and membership creation occur in one Firestore transaction. A committed transaction permanently consumes its sequence even if trusted operations later remove a membership; normal membership deletion is not implemented. An aborted transaction does not issue or consume a number. Firestore transaction retries serialize concurrent allocator updates, producing unique edition-scoped IDs. When `nextSequence` no longer fits `sequencePadding`, joining fails closed rather than expanding the configured format.
+
+`editions/{editionId}/companyRequestReservations/{uid}` reserves one pending company request (`editionId`, `userId`, `requestId`, `createdAt`) for later Phase 1C.2B work. Both backend-support paths are inaccessible to all client SDK callers, including admins.
 
 No Phase 1C.1 production query requires a composite index, so `firestore.indexes.json` remains empty. Future participant discovery, active-company search and cross-edition reporting indexes must be added only with their implementing queries.
 

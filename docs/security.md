@@ -31,8 +31,12 @@ Security rules are tested through Firestore Emulator for global-user protections
 - All membership and company-request creates, updates and deletes are denied to client SDKs, including admin clients. Later trusted backend operations are responsible for eligibility, schema and cross-record invariants.
 - Participant identity settings are not participant-readable. Valid settings are admin-readable for a future configuration screen, but all client writes are denied.
 - Tarang ID allocator state and pending-company-request reservations are backend-only. The admin custom claim does not grant client access.
-- Default deny remains in force for every other path. Phase 1C.1 introduces no Cloud Functions and no operational write path.
+- Default deny remains in force for every other path. Phase 1C.1 itself introduced no Cloud Functions or operational write path; Phase 1C.2A adds only the trusted existing-company join described below.
 
-Admin SDK code bypasses Firestore rules. Later backend implementation must repeat authentication, active-profile, edition status/public visibility, active-company, path/data scope, duplicate-membership, pending-request reservation and Tarang ID uniqueness checks inside transactions.
+Admin SDK code bypasses Firestore rules. Phase 1C.2A's `joinEdition` callable therefore authenticates from callable context and repeats global-user, active/profile-complete, public-registration-open edition, active-company, participant-identity policy, path/data scope, duplicate-membership and allocator checks inside one transaction. The caller cannot provide a UID, Tarang ID, sequence, company snapshot or timestamps.
+
+Same-company retries still require the current caller's global user to be valid, `ACTIVE` and profile-complete. They return an internally valid existing membership without allocating again, even if registration has since closed or the historical company/policy is no longer join-eligible. A different-company retry is rejected because participant company changes are not permitted. Malformed existing membership or allocator data fails closed. Expected failures use stable callable error codes; unexpected Admin/Firestore failures are translated to a generic `internal` response without exposing diagnostic details. The callable returns only membership identity fields and never allocator state or sensitive user data.
+
+The Admin SDK remains the only membership/allocator write authority. Phase 1C.1 rules are unchanged: direct membership writes and every allocator client read/write remain denied, including for `admin: true` clients. Phase 1C.2A adds no company-request write path and no broader role/claim behavior.
 
 TBD: final roleAssignments schema and claim synchronization, production admin bootstrap, admin mutation audit schema, App Check, PII retention/deletion, consent, rate limits, OTP abuse controls, field visibility and recovery procedures.

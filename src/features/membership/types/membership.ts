@@ -72,7 +72,7 @@ export interface ParticipantIdentityPolicyDocument extends ParticipantIdentityPo
   updatedAt: Timestamp
 }
 
-/** Backend-only state reserved for the future transactional Tarang ID allocator. */
+/** Backend-only state used by the trusted transactional Tarang ID allocator. */
 export interface TarangIdAllocatorDocument {
   editionId: string
   nextSequence: number
