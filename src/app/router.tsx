@@ -26,6 +26,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<PublicHomePage />} />
+        <Route path="login" element={<Navigate to="/auth" replace />} />
         <Route path="auth/*" element={<AuthRoute><AuthenticationPage /></AuthRoute>} />
         <Route path="profile" element={<ProfileRoute><ProfileCompletionPage /></ProfileRoute>} />
         <Route path="account-unavailable" element={<AccountUnavailablePage />} />

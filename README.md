@@ -31,4 +31,8 @@ This is an emulator-only bootstrap step. Never add `isAdmin` to `users/{uid}` or
 - `npm run test:all`
 - `npm run validate`
 
+## Deployment
+
+Firebase Hosting build, emulator, preview-channel, live-approval, rollback and custom-domain procedures are documented in [`docs/deployment.md`](docs/deployment.md). Hosting preview and live scripts always rebuild with an explicitly validated environment before deployment.
+
 See `docs/` for architecture and product boundaries. Firebase data access belongs in services/repositories, not UI components.

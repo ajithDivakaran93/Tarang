@@ -22,3 +22,5 @@ An edition is a durable first-class entity. Operational records carry `editionId
 ## Environments
 
 Development, staging and production use separate Firebase projects and environment files. Local SDKs may connect to Emulator Suite. Backend source will be introduced with the first reviewed backend use case rather than speculatively.
+
+The React SPA is delivered through standard Firebase Hosting. Hosting serves the Vite `dist` output and rewrites unknown URL paths to `/index.html`; React Router still owns navigation and route guards. Preview and live workflows rebuild from explicit Vite modes and may deploy Hosting only. Hosting configuration must never imply approval of a Firebase project as the production environment.

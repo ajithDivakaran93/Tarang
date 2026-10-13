@@ -6,6 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
+    "hosting:build": "npm run hosting:build:preview",
+    "hosting:build:preview": "node scripts/validate-hosting-env.mjs preview tarang-83a37 && npm run typecheck && vite build --mode preview && node scripts/verify-hosting-build.mjs preview tarang-83a37",
+    "hosting:build:production": "node scripts/validate-hosting-env.mjs production && npm run typecheck && vite build --mode production && node scripts/verify-hosting-build.mjs production",
+    "hosting:emulate": "npm run hosting:build:preview && firebase emulators:start --only hosting --project tarang-83a37",
+    "hosting:deploy:preview": "npm run hosting:build:preview && firebase hosting:channel:deploy phase-1b-1 --expires 7d --project tarang-83a37",
+    "hosting:deploy:live": "node scripts/deploy-live-hosting.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
