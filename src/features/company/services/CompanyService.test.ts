@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { CompanyRepository } from '../repositories/CompanyRepository'
+import {
+  CompanyNameConflictRepositoryError,
+  type CompanyRepository,
+} from '../repositories/CompanyRepository'
 import type { Company, CompanyInput, CompanyStatus } from '../types/company'
 import { CompanyService, CompanyValidationError, DuplicateCompanyError } from './CompanyService'
 import { normalizeCompanyName } from './companyValidation'
@@ -45,6 +48,13 @@ describe('CompanyService', () => {
     const service = new CompanyService(new MemoryCompanyRepository())
     await service.create(validInput())
     await expect(service.create(validInput(' ust   global '))).rejects.toBeInstanceOf(DuplicateCompanyError)
+  })
+
+  it('maps an authoritative backend name conflict to the existing service error', async () => {
+    const repository = new MemoryCompanyRepository()
+    repository.create = async () => { throw new CompanyNameConflictRepositoryError() }
+    const service = new CompanyService(repository)
+    await expect(service.create(validInput())).rejects.toBeInstanceOf(DuplicateCompanyError)
   })
 
   it('edits a company and rejects a conflicting rename', async () => {

@@ -24,13 +24,15 @@ Future HR-created provisional people require a trusted backend claim/merge workf
 
 An HR user is associated with Company Master and requires edition-relevant admin verification. Invitation links, in-app bulk registration, verification and consolidated payments are planned but not implemented.
 
-Phase 1B implements only admin-managed Company Master. Admins list/search, create, edit and activate/deactivate global company records. Deactivation replaces deletion. Normalized names prevent obvious duplicates in the application service.
+Admins list/search, create, edit and activate/deactivate global Company Master records. Deactivation replaces deletion. Phase 1C.2B.2 keeps those screens but routes mutations through trusted admin-claim callables, where normalized-name reservations enforce uniqueness transactionally. Inactive companies continue to reserve their name; rename releases the previous name atomically.
 
 When an eligible participant cannot find an active company, Phase 1C.2B.1 allows a trusted `submitCompanyRequest` call with only `editionId` and `requestedName`. The request starts `PENDING`; the backend supplies UID, normalized name, status and timestamps. An identical retry returns the active request, while a different name is rejected until the active request becomes terminal. The participant may call `withdrawCompanyRequest` for their own pending request, producing `PENDING -> WITHDRAWN` and preserving its history.
 
 Request creation/withdrawal and reservation creation/release are atomic. A deterministic reservation serializes supported writers, and a bounded pending-only query detects missing, orphaned or duplicate pending state without making request cost grow with terminal history. Inconsistent state fails closed rather than being repaired. Withdrawal remains available after registration closes because it changes only the participant's pending history; submission and same-request submission retries require the edition to remain public and `REGISTRATION_OPEN`.
 
-While the request is pending, no membership is created and no Tarang ID is issued. `joinEdition` rejects active or orphaned pending Other Company state, and submission rejects an existing membership, including under concurrent calls. A later admin backend workflow may map an approved request to an existing Company Master record or create a new master record safely, then create membership and allocate its ID. Participants never write Company Master, company requests, reservations or memberships directly.
+While the request is pending, no membership is created and no Tarang ID is issued. `joinEdition` rejects active or orphaned pending Other Company state, and submission rejects an existing membership, including under concurrent calls. An authorized admin may call `resolveCompanyRequest` with `APPROVE_EXISTING`, `APPROVE_NEW` or `REJECT`. Approval requires the participant and edition still to be join-eligible and creates Company Master state when needed, membership, allocator update, request resolution and reservation release atomically. Rejection remains available after registration closes and never allocates an ID. Participants and admin clients never write Company Master, company requests, reservations or memberships directly.
+
+Repeated identical resolutions return validated terminal history without changing its resolver or consuming another sequence. A conflicting decision or company mapping fails. Approval, withdrawal, rejection and direct joining coordinate on the request, reservation, membership and allocator documents, so concurrent operations cannot partially resolve a request or issue duplicate IDs.
 
 Existing-company join eligibility requires an authenticated, active, profile-complete global user; a public edition in `REGISTRATION_OPEN`; no existing membership; an active selected company; and a valid participant-identity policy. Phase 1C.2A implements this trusted backend operation only. Its participant UI/repository integration is later work.
 
@@ -56,5 +58,7 @@ DRAFT -> CONFIGURATION -> REGISTRATION_OPEN -> REGISTRATION_CLOSED -> LIVE
 Configured dates never trigger status automatically. Ordinary UI provides no backward transition or archive reopen. Exceptional reopen authority, validation and audit are TBD.
 
 Admin routing and Firestore writes require a trusted `admin: true` Firebase custom claim as a temporary bridge. Final role assignment infrastructure is not implemented; claims must never be self-assigned or stored as mutable user-profile fields.
+
+Phase 1C.2B.2's request and Company Master mutations validate the same claim in Functions because Admin SDK access bypasses Firestore rules. No request-resolution UI is included in this phase.
 
 Certificates (on-demand PDF, no stored PDF), optional QR and WhatsApp are in scope but deferred.

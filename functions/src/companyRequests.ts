@@ -179,6 +179,7 @@ export function createSubmitCompanyRequestHandler(database: Firestore) {
           requestedName: input.requestedName,
           normalizedRequestedName: input.normalizedRequestedName,
           status: 'PENDING',
+          resolutionDecision: null,
           resolvedCompanyId: null,
           resolvedAt: null,
           resolvedByUid: null,
@@ -263,6 +264,7 @@ export function createWithdrawCompanyRequestHandler(database: Firestore) {
 
         transaction.update(requestRef, {
           status: 'WITHDRAWN',
+          resolutionDecision: 'WITHDRAW',
           updatedAt: FieldValue.serverTimestamp(),
           resolvedAt: FieldValue.serverTimestamp(),
           resolvedByUid: uid,

@@ -136,6 +136,13 @@ function companyRequestDocument(
       requestedName,
       normalizedRequestedName: requestedName.trim().toLowerCase().replace(/\s+/g, ' '),
       status,
+      resolutionDecision: status === 'APPROVED'
+        ? 'APPROVE_EXISTING'
+        : status === 'REJECTED'
+          ? 'REJECT'
+          : status === 'WITHDRAWN'
+            ? 'WITHDRAW'
+            : null,
       resolvedCompanyId: status === 'APPROVED' ? COMPANY_ID : null,
       createdAt: timestamp,
       updatedAt: timestamp,

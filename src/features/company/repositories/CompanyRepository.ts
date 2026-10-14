@@ -1,5 +1,7 @@
 import type { Company, CompanyInput, CompanyStatus } from '../types/company'
 
+export class CompanyNameConflictRepositoryError extends Error {}
+
 export interface CompanyRepository {
   list(): Promise<Company[]>
   getById(id: string): Promise<Company | null>

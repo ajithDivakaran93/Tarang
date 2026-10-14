@@ -90,6 +90,20 @@ For interactive local callable testing, start the configured Emulator Suite:
 npm run emulators
 ```
 
-The SPA already connects to the Functions emulator at `127.0.0.1:5001` only when the development-only emulator flag is enabled. Phase 1C.2A adds no client caller or UI.
+The SPA connects to the Functions emulator at `127.0.0.1:5001` only when the development-only emulator flag is enabled. Company Master mutation clients use the same configured Functions instance and explicit region as the other callable clients.
 
-Functions deployment is not part of Hosting preview or live scripts. A future reviewed deployment must explicitly select the approved Firebase project and use a Functions-only command such as `firebase deploy --only functions`; it must not be combined with Hosting, Firestore, or Storage deployment by accident. Phase 1C.2A is not deployed as part of this milestone.
+Functions deployment is not part of Hosting preview or live scripts. A reviewed deployment must explicitly select the approved Firebase project and use a Functions-only command such as `firebase deploy --only functions`; it must not be combined with Hosting, Firestore, or Storage deployment by accident. No Functions deployment is performed by this code milestone.
+
+## Phase 1C.2B.2 Company Master migration
+
+The callable exports and the web client explicitly target `us-central1`. Treat any future region change as a coordinated endpoint migration. Before the first Company Master callable release, audit production Company Master records for duplicate `normalizedName` values and resolve any duplicates deliberately; the backend will fail closed rather than guess which legacy record owns a name.
+
+Use this reviewed rollout order for the first migration:
+
+1. Deploy only the reviewed `us-central1` Functions and verify their health while the existing client remains live.
+2. Begin a short announced Company Master administration maintenance window so no legacy writer is active during the boundary change.
+3. Deploy the reviewed Firestore rules that deny direct Company Master writes.
+4. Immediately deploy the callable-enabled Hosting client and verify create, rename and status changes plus mutation refresh behavior.
+5. Confirm a cached legacy client receives `permission-denied` for direct writes, then end the maintenance window.
+
+Do not deploy the callable-enabled client first while direct writes remain open: cached older clients could still bypass normalized-name reservations. The rules-first boundary intentionally makes old clients fail closed for the brief interval before Hosting is updated. Each deployment must use an explicit `--only functions`, `--only firestore:rules`, or `--only hosting` target; do not combine resources into one broad Firebase deployment. Roll back the client and Functions only together with a reviewed data/rules plan—loosening Company Master rules to restore legacy writes would reintroduce the uniqueness defect.

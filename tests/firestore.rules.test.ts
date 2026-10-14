@@ -457,14 +457,23 @@ describe('companies security rules', () => {
     await assertSucceeds(getDoc(doc(adminDb(), 'companies', 'inactive-company')))
   })
 
-  it('denies non-admin company writes and allows constrained admin writes', async () => {
+  it('denies direct company writes to participants and admin clients', async () => {
     const participantDatabase = authenticatedDb(OWNER_UID, OWNER_PHONE)
     await assertFails(setDoc(doc(participantDatabase, 'companies', 'company-a'), companyDocument('company-a', { createdAt: serverTimestamp(), updatedAt: serverTimestamp() })))
-    await assertSucceeds(setDoc(doc(adminDb(), 'companies', 'company-a'), companyDocument('company-a', { createdAt: serverTimestamp(), updatedAt: serverTimestamp() })))
+    await assertFails(setDoc(doc(adminDb(), 'companies', 'company-a'), companyDocument('company-a', { createdAt: serverTimestamp(), updatedAt: serverTimestamp() })))
+    await seedFoundationData()
+    await assertFails(updateDoc(doc(adminDb(), 'companies', 'active-company'), { status: 'INACTIVE', updatedAt: serverTimestamp() }))
   })
 
   it('denies company deletion even to admins', async () => {
     await seedFoundationData()
     await assertFails(deleteDoc(doc(adminDb(), 'companies', 'active-company')))
+  })
+
+  it('keeps normalized company-name reservations backend-only', async () => {
+    const reference = doc(adminDb(), 'companyNameReservations', 'hashed-name')
+    await assertFails(getDoc(reference))
+    await assertFails(setDoc(reference, { companyId: 'company-a' }))
+    await assertFails(deleteDoc(reference))
   })
 })

@@ -1,4 +1,5 @@
 import type { CompanyRepository } from '../repositories/CompanyRepository'
+import { CompanyNameConflictRepositoryError } from '../repositories/CompanyRepository'
 import type { CompanyInput, CompanyStatus } from '../types/company'
 import { hasCompanyValidationErrors, normalizeCompanyName, validateCompanyInput } from './companyValidation'
 
@@ -30,7 +31,12 @@ export class CompanyService {
     if (hasCompanyValidationErrors(errors)) throw new CompanyValidationError(errors)
     const normalizedName = normalizeCompanyName(input.name)
     if (await this.repository.findByNormalizedName(normalizedName)) throw new DuplicateCompanyError()
-    return this.repository.create({ ...input, normalizedName })
+    try {
+      return await this.repository.create({ ...input, normalizedName })
+    } catch (error) {
+      if (error instanceof CompanyNameConflictRepositoryError) throw new DuplicateCompanyError()
+      throw error
+    }
   }
 
   async update(id: string, input: CompanyInput) {
@@ -39,7 +45,12 @@ export class CompanyService {
     const normalizedName = normalizeCompanyName(input.name)
     const duplicate = await this.repository.findByNormalizedName(normalizedName)
     if (duplicate && duplicate.id !== id) throw new DuplicateCompanyError()
-    return this.repository.update(id, { ...input, normalizedName })
+    try {
+      return await this.repository.update(id, { ...input, normalizedName })
+    } catch (error) {
+      if (error instanceof CompanyNameConflictRepositoryError) throw new DuplicateCompanyError()
+      throw error
+    }
   }
 
   setStatus(id: string, status: CompanyStatus) {

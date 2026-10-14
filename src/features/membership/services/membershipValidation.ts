@@ -1,5 +1,6 @@
 import { normalizeCompanyName } from '../../company/services/companyValidation'
 import {
+  COMPANY_REQUEST_RESOLUTION_DECISIONS,
   COMPANY_REQUEST_STATUSES,
   type CompanyRequestContract,
   type CompanyRequestStatus,
@@ -89,7 +90,12 @@ export function validateCompanyRequest(input: CompanyRequestContract) {
   }
 
   if (input.status === 'PENDING') {
-    if (input.resolvedCompanyId !== null || input.resolvedAt !== null || input.resolvedByUid !== null) {
+    if (
+      input.resolutionDecision !== null
+      || input.resolvedCompanyId !== null
+      || input.resolvedAt !== null
+      || input.resolvedByUid !== null
+    ) {
       errors.resolution = 'Pending company requests cannot contain resolution details.'
     }
     return errors
@@ -103,13 +109,35 @@ export function validateCompanyRequest(input: CompanyRequestContract) {
     : validateFirebaseIdentifier(input.resolvedByUid, 'Resolving user ID')
   if (resolverError) errors.resolvedByUid = resolverError
 
+  if (
+    input.resolutionDecision !== null
+    && !COMPANY_REQUEST_RESOLUTION_DECISIONS.includes(input.resolutionDecision)
+  ) {
+    errors.resolutionDecision = 'Company request resolution decision is invalid.'
+  }
+
   if (input.status === 'APPROVED') {
+    if (
+      input.resolutionDecision !== 'APPROVE_EXISTING'
+      && input.resolutionDecision !== 'APPROVE_NEW'
+    ) {
+      errors.resolutionDecision = 'Approved requests require an approval decision.'
+    }
     const companyIdError = input.resolvedCompanyId === null
       ? 'Approved company requests require a resolved company.'
       : validateFirebaseIdentifier(input.resolvedCompanyId, 'Resolved company ID')
     if (companyIdError) errors.resolvedCompanyId = companyIdError
-  } else if (input.resolvedCompanyId !== null) {
-    errors.resolvedCompanyId = 'Rejected or withdrawn requests cannot reference a resolved company.'
+  } else {
+    const expectedDecision = input.status === 'REJECTED' ? 'REJECT' : 'WITHDRAW'
+    // Legacy withdrawn history predates this audit field and remains readable.
+    if (input.resolutionDecision !== expectedDecision && !(
+      input.status === 'WITHDRAWN' && input.resolutionDecision === null
+    )) {
+      errors.resolutionDecision = `${input.status} requests require the matching resolution decision.`
+    }
+    if (input.resolvedCompanyId !== null) {
+      errors.resolvedCompanyId = 'Rejected or withdrawn requests cannot reference a resolved company.'
+    }
   }
 
   return errors

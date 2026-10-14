@@ -237,43 +237,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    function hasOnlyCompanyFields() {
-      return request.resource.data.keys().hasOnly([
-        'id', 'name', 'normalizedName', 'shortName', 'status', 'website', 'createdAt', 'updatedAt'
-      ]);
-    }
-
-    function validCompany(companyId) {
-      return hasOnlyCompanyFields()
-        && request.resource.data.id == companyId
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 120
-        && request.resource.data.normalizedName is string
-        && request.resource.data.normalizedName.size() > 0
-        && request.resource.data.normalizedName.size() <= 120
-        && nullableString(request.resource.data.shortName, 40)
-        && request.resource.data.status in ['ACTIVE', 'INACTIVE']
-        && nullableHttpUrl(request.resource.data.website, 300);
-    }
-
     match /companies/{companyId} {
       allow get, list: if isAdmin()
         || (request.auth != null && resource.data.status == 'ACTIVE');
 
-      allow create: if isAdmin()
-        && validCompany(companyId)
-        && request.resource.data.status == 'ACTIVE'
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+      // Company Master mutations are trusted-backend operations so every writer
+      // participates in the normalized-name reservation protocol.
+      allow create, update, delete: if false;
+    }
 
-      allow update: if isAdmin()
-        && validCompany(companyId)
-        && request.resource.data.id == resource.data.id
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.updatedAt == request.time;
-
-      allow delete: if false;
+    match /companyNameReservations/{reservationId} {
+      allow read, write: if false;
     }
 
     // Every collection not explicitly opened above remains denied.

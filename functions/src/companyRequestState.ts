@@ -13,6 +13,7 @@ import {
 } from '../../src/features/membership/services/membershipValidation'
 import type {
   CompanyRequestContract,
+  CompanyRequestResolutionDecision,
   CompanyRequestStatus,
 } from '../../src/features/membership/types/membership'
 import { hasExactFields } from './backendValidation'
@@ -44,25 +45,31 @@ export function parseCompanyRequest(
 ): CompanyRequestRecord {
   const data = requireCompanyRequestSnapshot(snapshot)
   const requestIdError = validateFirebaseIdentifier(snapshot.id, 'Company request ID')
+  const fields = [
+    'editionId',
+    'userId',
+    'requestedName',
+    'normalizedRequestedName',
+    'status',
+    'resolvedCompanyId',
+    'createdAt',
+    'updatedAt',
+    'resolvedAt',
+    'resolvedByUid',
+  ]
+  const hasLegacyFields = hasExactFields(data, fields)
+  const hasDecisionFields = hasExactFields(data, [...fields, 'resolutionDecision'])
   if (
     requestIdError
-    || !hasExactFields(data, [
-      'editionId',
-      'userId',
-      'requestedName',
-      'normalizedRequestedName',
-      'status',
-      'resolvedCompanyId',
-      'createdAt',
-      'updatedAt',
-      'resolvedAt',
-      'resolvedByUid',
-    ])
+    || (!hasLegacyFields && !hasDecisionFields)
     || typeof data.editionId !== 'string'
     || typeof data.userId !== 'string'
     || typeof data.requestedName !== 'string'
     || typeof data.normalizedRequestedName !== 'string'
     || typeof data.status !== 'string'
+    || (data.resolutionDecision !== undefined
+      && data.resolutionDecision !== null
+      && typeof data.resolutionDecision !== 'string')
     || (data.resolvedCompanyId !== null && typeof data.resolvedCompanyId !== 'string')
     || (data.resolvedByUid !== null && typeof data.resolvedByUid !== 'string')
     || !(data.createdAt instanceof Timestamp)
@@ -78,6 +85,7 @@ export function parseCompanyRequest(
     requestedName: data.requestedName,
     normalizedRequestedName: data.normalizedRequestedName,
     status: data.status as CompanyRequestStatus,
+    resolutionDecision: (data.resolutionDecision ?? null) as CompanyRequestResolutionDecision | null,
     resolvedCompanyId: data.resolvedCompanyId,
     resolvedAt: data.resolvedAt === null ? null : data.resolvedAt.toDate(),
     resolvedByUid: data.resolvedByUid,

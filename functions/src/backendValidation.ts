@@ -61,6 +61,14 @@ export function requireAuthenticatedUid(request: CallableRequest<unknown>) {
   return uid
 }
 
+export function requireAdminUid(request: CallableRequest<unknown>) {
+  const uid = requireAuthenticatedUid(request)
+  if (request.auth?.token.admin !== true) {
+    throw new HttpsError('permission-denied', 'Administrator authorization is required.')
+  }
+  return uid
+}
+
 export function requireEligibleGlobalUser(snapshot: DocumentSnapshot, uid: string) {
   if (!snapshot.exists) throw new HttpsError('not-found', 'Global user profile was not found.')
 

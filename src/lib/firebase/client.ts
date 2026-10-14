@@ -5,10 +5,12 @@ import { connectFunctionsEmulator, getFunctions } from 'firebase/functions'
 import { connectStorageEmulator, getStorage } from 'firebase/storage'
 import { firebaseConfig, shouldUseFirebaseEmulators } from './config'
 
+export const firebaseFunctionsRegion = 'us-central1'
+
 export const firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig)
 export const auth = getAuth(firebaseApp)
 export const firestore = getFirestore(firebaseApp)
-export const functions = getFunctions(firebaseApp)
+export const functions = getFunctions(firebaseApp, firebaseFunctionsRegion)
 export const storage = getStorage(firebaseApp)
 
 let emulatorsConnected = false

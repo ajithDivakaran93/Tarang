@@ -9,6 +9,16 @@ export const COMPANY_REQUEST_STATUSES = [
 
 export type CompanyRequestStatus = (typeof COMPANY_REQUEST_STATUSES)[number]
 
+export const COMPANY_REQUEST_RESOLUTION_DECISIONS = [
+  'APPROVE_EXISTING',
+  'APPROVE_NEW',
+  'REJECT',
+  'WITHDRAW',
+] as const
+
+export type CompanyRequestResolutionDecision =
+  (typeof COMPANY_REQUEST_RESOLUTION_DECISIONS)[number]
+
 export interface EditionMembershipContract {
   editionId: string
   userId: string
@@ -33,6 +43,7 @@ export interface CompanyRequestContract {
   requestedName: string
   normalizedRequestedName: string
   status: CompanyRequestStatus
+  resolutionDecision: CompanyRequestResolutionDecision | null
   resolvedCompanyId: string | null
   resolvedAt: Date | null
   resolvedByUid: string | null

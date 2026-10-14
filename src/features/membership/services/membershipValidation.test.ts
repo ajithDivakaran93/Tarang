@@ -30,6 +30,7 @@ const companyRequest = (overrides: Partial<CompanyRequestContract> = {}): Compan
   requestedName: 'Acme Technologies',
   normalizedRequestedName: 'acme technologies',
   status: 'PENDING',
+  resolutionDecision: null,
   resolvedCompanyId: null,
   resolvedAt: null,
   resolvedByUid: null,
@@ -107,6 +108,7 @@ describe('company request validation', () => {
     })
     expect(validateCompanyRequest(companyRequest({
       status: 'APPROVED',
+      resolutionDecision: 'APPROVE_EXISTING',
       resolvedAt: new Date(),
       resolvedByUid: 'admin-user',
       resolvedCompanyId: 'company-a',
@@ -119,8 +121,9 @@ describe('company request validation', () => {
 
   it('keeps rejected and withdrawn requests unassociated with a company', () => {
     for (const status of ['REJECTED', 'WITHDRAWN'] as const) {
-      expect(validateCompanyRequest(companyRequest({ status, resolvedAt: new Date(), resolvedByUid: 'actor-user' }))).toEqual({})
-      expect(validateCompanyRequest(companyRequest({ status, resolvedAt: new Date(), resolvedByUid: 'actor-user', resolvedCompanyId: 'company-a' }))).toHaveProperty('resolvedCompanyId')
+      const resolutionDecision = status === 'REJECTED' ? 'REJECT' : 'WITHDRAW'
+      expect(validateCompanyRequest(companyRequest({ status, resolutionDecision, resolvedAt: new Date(), resolvedByUid: 'actor-user' }))).toEqual({})
+      expect(validateCompanyRequest(companyRequest({ status, resolutionDecision, resolvedAt: new Date(), resolvedByUid: 'actor-user', resolvedCompanyId: 'company-a' }))).toHaveProperty('resolvedCompanyId')
     }
   })
 

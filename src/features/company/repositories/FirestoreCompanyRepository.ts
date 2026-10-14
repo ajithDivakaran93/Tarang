@@ -6,21 +6,18 @@ import {
   limit,
   orderBy,
   query,
-  serverTimestamp,
-  setDoc,
   Timestamp,
-  updateDoc,
   where,
   type DocumentData,
 } from 'firebase/firestore'
-import { firestore } from '@/lib/firebase'
-import type { CompanyRepository } from './CompanyRepository'
+import { httpsCallable } from 'firebase/functions'
+import { FirebaseError } from 'firebase/app'
+import { firestore, functions } from '@/lib/firebase'
+import {
+  CompanyNameConflictRepositoryError,
+  type CompanyRepository,
+} from './CompanyRepository'
 import type { Company, CompanyInput, CompanyStatus } from '../types/company'
-
-function nullable(value: string) {
-  const trimmed = value.trim()
-  return trimmed || null
-}
 
 function mapCompany(data: DocumentData): Company {
   return {
@@ -30,13 +27,11 @@ function mapCompany(data: DocumentData): Company {
   } as Company
 }
 
-function editableData(input: CompanyInput & { normalizedName: string }) {
-  return {
-    name: input.name.trim(),
-    normalizedName: input.normalizedName,
-    shortName: nullable(input.shortName),
-    website: nullable(input.website),
+function throwCallableError(error: unknown): never {
+  if (error instanceof FirebaseError && error.code === 'functions/already-exists') {
+    throw new CompanyNameConflictRepositoryError()
   }
+  throw error
 }
 
 export class FirestoreCompanyRepository implements CompanyRepository {
@@ -58,24 +53,43 @@ export class FirestoreCompanyRepository implements CompanyRepository {
   }
 
   async create(input: CompanyInput & { normalizedName: string }) {
-    const reference = doc(this.collection)
-    await setDoc(reference, {
-      id: reference.id,
-      ...editableData(input),
-      status: 'ACTIVE',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    })
-    return (await this.getById(reference.id)) as Company
+    try {
+      const call = httpsCallable<CompanyInput, { companyId: string }>(functions, 'createCompanyMaster')
+      const response = await call({
+        name: input.name,
+        shortName: input.shortName,
+        website: input.website,
+      })
+      return (await this.getById(response.data.companyId)) as Company
+    } catch (error) {
+      throwCallableError(error)
+    }
   }
 
   async update(id: string, input: CompanyInput & { normalizedName: string }) {
-    await updateDoc(doc(this.collection, id), { ...editableData(input), updatedAt: serverTimestamp() })
-    return (await this.getById(id)) as Company
+    try {
+      const call = httpsCallable<CompanyInput & { companyId: string }, { companyId: string }>(
+        functions,
+        'updateCompanyMaster',
+      )
+      const response = await call({
+        companyId: id,
+        name: input.name,
+        shortName: input.shortName,
+        website: input.website,
+      })
+      return (await this.getById(response.data.companyId)) as Company
+    } catch (error) {
+      throwCallableError(error)
+    }
   }
 
   async setStatus(id: string, status: CompanyStatus) {
-    await updateDoc(doc(this.collection, id), { status, updatedAt: serverTimestamp() })
-    return (await this.getById(id)) as Company
+    const call = httpsCallable<{ companyId: string; status: CompanyStatus }, { companyId: string }>(
+      functions,
+      'setCompanyMasterStatus',
+    )
+    const response = await call({ companyId: id, status })
+    return (await this.getById(response.data.companyId)) as Company
   }
 }

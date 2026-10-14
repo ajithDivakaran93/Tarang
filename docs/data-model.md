@@ -103,6 +103,7 @@ userId: string
 requestedName: string
 normalizedRequestedName: string
 status: PENDING | APPROVED | REJECTED | WITHDRAWN
+resolutionDecision: APPROVE_EXISTING | APPROVE_NEW | REJECT | WITHDRAW | null
 resolvedCompanyId: string | null
 createdAt: Timestamp
 updatedAt: Timestamp
@@ -112,11 +113,11 @@ resolvedByUid: string | null
 
 Requested names are non-empty and at most 120 characters. They are normalized using the Company Master rule: trim, lowercase and collapse repeated whitespace. Normalization supports deterministic comparison but is not a uniqueness guarantee.
 
-`PENDING` requests have null resolution fields. `APPROVED`, `REJECTED` and `WITHDRAWN` are terminal and record `resolvedAt` plus the acting `resolvedByUid`; only `APPROVED` records a `resolvedCompanyId`. Allowed transitions are `PENDING -> APPROVED`, `PENDING -> REJECTED` and `PENDING -> WITHDRAWN`.
+`PENDING` requests have null resolution fields. `APPROVED`, `REJECTED` and `WITHDRAWN` are terminal and record immutable `resolutionDecision`, `resolvedAt` and acting `resolvedByUid`; only `APPROVED` records a `resolvedCompanyId`. Allowed transitions are `PENDING -> APPROVED`, `PENDING -> REJECTED` and `PENDING -> WITHDRAWN`. Legacy withdrawn records created before `resolutionDecision` remain readable with a null decision; new terminal writes always record it.
 
 Historical terminal requests remain stored. Phase 1C.2B.1 enforces one active `PENDING` request per user/edition using the backend-only deterministic reservation path `editions/{editionId}/companyRequestReservations/{uid}`. The reservation points to the active request and is released atomically when its owner withdraws that request; it is not a user-visible source of history.
 
-An Other-company request does not create membership or issue a Tarang ID while pending. Phase 1C.2B.1 implements trusted submission and `PENDING -> WITHDRAWN` only. Approval, rejection, Company Master creation/mapping, membership creation and Tarang ID allocation from a request remain later trusted admin work.
+An Other-company request does not create membership or issue a Tarang ID while pending. Phase 1C.2B.2's trusted `resolveCompanyRequest` maps approval to an existing active company or creates a new active Company Master, then allocates the membership and Tarang ID in the same transaction. Rejection records history and releases the pending reservation without company, membership or allocator writes.
 
 ### `editions/{editionId}/settings/participantIdentity`
 
@@ -137,7 +138,7 @@ Issued Tarang IDs are immutable, unique within their edition and never reused. G
 
 `editions/{editionId}/internal/tarangIdAllocator` stores (`editionId`, `nextSequence`, `updatedAt`). `nextSequence` is the next number that may be issued. If the document is absent for a genuinely unused edition, `joinEdition` issues `startingSequence` and atomically stores `startingSequence + 1`. If memberships already exist while the allocator is missing, joining fails closed rather than risking reuse. An existing allocator is authoritative and is never reset from later policy changes.
 
-Allocator update and membership creation occur in one Firestore transaction. A committed transaction permanently consumes its sequence even if trusted operations later remove a membership; normal membership deletion is not implemented. An aborted transaction does not issue or consume a number. Firestore transaction retries serialize concurrent allocator updates, producing unique edition-scoped IDs. When `nextSequence` no longer fits `sequencePadding`, joining fails closed rather than expanding the configured format.
+Allocator update and membership creation occur in one Firestore transaction through the shared trusted allocation helper. A committed transaction permanently consumes its sequence even if trusted operations later remove a membership; normal membership deletion is not implemented. An aborted transaction does not issue or consume a number. Firestore transaction retries serialize direct joins and approvals against the same allocator, producing unique edition-scoped IDs. When `nextSequence` no longer fits `sequencePadding`, allocation fails closed rather than expanding the configured format.
 
 `editions/{editionId}/companyRequestReservations/{uid}` contains:
 
@@ -154,6 +155,17 @@ The deterministic document is a backend-only concurrency lock, not history. Its 
 
 Both backend-support paths are inaccessible to all client SDK callers, including admins. Phase 1C.2B.1 checks pending state with an edition-scoped query filtered by `userId == uid` and `status == PENDING`, capped at two results so duplicate state can be detected without reading terminal history. Firestore can merge the automatic single-field indexes for these equality filters, so no composite index is added. Company Master matching remains an equality query on `normalizedName`.
 
+`companyNameReservations/{sha256(normalizedName)}` contains:
+
+```text
+normalizedName: string
+companyId: string
+createdAt: Timestamp
+updatedAt: Timestamp
+```
+
+This global backend-only document is the serialization point for canonical Company Master names. The SHA-256 hex key is path-safe and collision-resistant; storing and verifying the full normalized value makes a mismatch fail closed. Inactive companies retain ownership. A rename creates/claims the target and releases the old reservation in the same transaction, allowing the old name to be reused only after commit. Existing unreserved companies are backfilled only when a bounded exact-name query proves exactly one owner. Existing duplicates are not repaired automatically.
+
 No Phase 1C.1 production query requires a composite index, so `firestore.indexes.json` remains empty. Future participant discovery, active-company search and cross-edition reporting indexes must be added only with their implementing queries.
 
 ## Scoring invariants
@@ -163,4 +175,4 @@ No Phase 1C.1 production query requires a composite index, so `firestore.indexes
 
 ## TBD
 
-Provisional-user matching/claim/merge; participant-identity policy administration; allocator deployment/recovery; audited company-request reservation recovery/migration; exceptional edition reopen; edition cloning; race-free edition-code and Company Master name reservation; event types/eligibility; registration states; company verification roles; invitations; chest-number uniqueness; judge assignment/anonymity; result corrections/audit; and retention.
+Provisional-user matching/claim/merge; participant-identity policy administration; allocator deployment/recovery; audited company-request reservation recovery/migration; legacy duplicate Company Master remediation and production reservation rollout audit; exceptional edition reopen; edition cloning; race-free edition-code reservation; event types/eligibility; registration states; company verification roles; invitations; chest-number uniqueness; judge assignment/anonymity; result corrections/audit; and retention.
