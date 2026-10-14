@@ -44,6 +44,10 @@ export function normalizeRequestedCompanyName(value: string) {
   return normalizeCompanyName(value)
 }
 
+export function validateRequestedCompanyName(value: string) {
+  return validateRequiredText(value, 'Requested company name', MAX_COMPANY_NAME_LENGTH)
+}
+
 export function validateEditionMembership(input: EditionMembershipContract) {
   const errors: ValidationErrors = {}
   const editionIdError = validateFirebaseIdentifier(input.editionId, 'Edition ID')
@@ -68,11 +72,7 @@ export function validateCompanyRequest(input: CompanyRequestContract) {
   const errors: ValidationErrors = {}
   const editionIdError = validateFirebaseIdentifier(input.editionId, 'Edition ID')
   const userIdError = validateFirebaseIdentifier(input.userId, 'User ID')
-  const requestedNameError = validateRequiredText(
-    input.requestedName,
-    'Requested company name',
-    MAX_COMPANY_NAME_LENGTH,
-  )
+  const requestedNameError = validateRequestedCompanyName(input.requestedName)
 
   if (editionIdError) errors.editionId = editionIdError
   if (userIdError) errors.userId = userIdError

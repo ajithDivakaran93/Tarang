@@ -11,6 +11,7 @@ import {
   normalizeRequestedCompanyName,
   validateCompanyRequest,
   validateEditionMembership,
+  validateRequestedCompanyName,
   validateTarangIdPolicy,
 } from './membershipValidation'
 
@@ -72,6 +73,12 @@ describe('edition membership validation', () => {
 describe('company request validation', () => {
   it('normalizes whitespace and casing consistently with Company Master', () => {
     expect(normalizeRequestedCompanyName('  UST   GLOBAL  ')).toBe('ust global')
+  })
+
+  it('validates requested-name boundaries independently for trusted callables', () => {
+    expect(validateRequestedCompanyName('Acme Technologies')).toBeNull()
+    expect(validateRequestedCompanyName('   ')).toEqual(expect.any(String))
+    expect(validateRequestedCompanyName('x'.repeat(121))).toEqual(expect.any(String))
   })
 
   it('accepts a pending request with no resolution fields', () => {

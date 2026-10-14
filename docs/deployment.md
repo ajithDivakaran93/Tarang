@@ -82,7 +82,7 @@ npm --prefix functions install
 npm run functions:validate
 ```
 
-`npm run test:functions` starts only the local Firestore Emulator with the demo project ID `demo-tarang-phase1c2a` and runs the `joinEdition` integration suite through the production transaction handler. Demo project IDs prevent fallback to non-emulated Firebase services. No real users or production access are required.
+`npm run test:functions` starts only the local Firestore Emulator with the demo project ID `demo-tarang-phase1c2a` and runs the `joinEdition`, `submitCompanyRequest` and `withdrawCompanyRequest` integration suites through the production transaction handlers. Demo project IDs prevent fallback to non-emulated Firebase services. No real users or production access are required.
 
 For interactive local callable testing, start the configured Emulator Suite:
 

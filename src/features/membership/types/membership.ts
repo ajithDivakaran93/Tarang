@@ -80,13 +80,15 @@ export interface TarangIdAllocatorDocument {
 }
 
 /**
- * Backend-only uniqueness reservation. A future transaction creates one at the
- * deterministic user path while a PENDING request exists, then releases it when
- * the request reaches a terminal state. Historical request documents remain.
+ * Backend-only uniqueness reservation. Submission creates one at the deterministic
+ * user path while a PENDING request exists; withdrawal removes only its matching
+ * reservation. Historical request documents remain.
  */
 export interface PendingCompanyRequestReservationDocument {
   editionId: string
   userId: string
   requestId: string
+  normalizedRequestedName: string
+  status: 'PENDING'
   createdAt: Timestamp
 }

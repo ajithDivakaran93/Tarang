@@ -114,9 +114,9 @@ Requested names are non-empty and at most 120 characters. They are normalized us
 
 `PENDING` requests have null resolution fields. `APPROVED`, `REJECTED` and `WITHDRAWN` are terminal and record `resolvedAt` plus the acting `resolvedByUid`; only `APPROVED` records a `resolvedCompanyId`. Allowed transitions are `PENDING -> APPROVED`, `PENDING -> REJECTED` and `PENDING -> WITHDRAWN`.
 
-Historical terminal requests remain stored. A future backend transaction will enforce one active `PENDING` request per user/edition using the backend-only deterministic reservation path `editions/{editionId}/companyRequestReservations/{uid}`. The reservation points to the active request and is released when that request becomes terminal; it is not a user-visible source of history.
+Historical terminal requests remain stored. Phase 1C.2B.1 enforces one active `PENDING` request per user/edition using the backend-only deterministic reservation path `editions/{editionId}/companyRequestReservations/{uid}`. The reservation points to the active request and is released atomically when its owner withdraws that request; it is not a user-visible source of history.
 
-An Other-company request does not create membership or issue a Tarang ID while pending. Submission and resolution are not implemented in Phase 1C.1.
+An Other-company request does not create membership or issue a Tarang ID while pending. Phase 1C.2B.1 implements trusted submission and `PENDING -> WITHDRAWN` only. Approval, rejection, Company Master creation/mapping, membership creation and Tarang ID allocation from a request remain later trusted admin work.
 
 ### `editions/{editionId}/settings/participantIdentity`
 
@@ -139,7 +139,20 @@ Issued Tarang IDs are immutable, unique within their edition and never reused. G
 
 Allocator update and membership creation occur in one Firestore transaction. A committed transaction permanently consumes its sequence even if trusted operations later remove a membership; normal membership deletion is not implemented. An aborted transaction does not issue or consume a number. Firestore transaction retries serialize concurrent allocator updates, producing unique edition-scoped IDs. When `nextSequence` no longer fits `sequencePadding`, joining fails closed rather than expanding the configured format.
 
-`editions/{editionId}/companyRequestReservations/{uid}` reserves one pending company request (`editionId`, `userId`, `requestId`, `createdAt`) for later Phase 1C.2B work. Both backend-support paths are inaccessible to all client SDK callers, including admins.
+`editions/{editionId}/companyRequestReservations/{uid}` contains:
+
+```text
+editionId: string
+userId: string
+requestId: string
+normalizedRequestedName: string
+status: PENDING
+createdAt: Timestamp
+```
+
+The deterministic document is a backend-only concurrency lock, not history. Its path UID and stored `userId` must match; its `editionId` must match the edition path; and it must correspond exactly to one valid `PENDING` request with the same normalized name. Submission creates the request and reservation in one transaction. Withdrawal updates the request to `WITHDRAWN` and deletes only its matching reservation in one transaction. Missing, malformed, orphaned, conflicting or duplicate pending state fails closed and requires a later audited recovery/migration procedure; the callables never silently repair or overwrite it.
+
+Both backend-support paths are inaccessible to all client SDK callers, including admins. Phase 1C.2B.1 checks pending state with an edition-scoped query filtered by `userId == uid` and `status == PENDING`, capped at two results so duplicate state can be detected without reading terminal history. Firestore can merge the automatic single-field indexes for these equality filters, so no composite index is added. Company Master matching remains an equality query on `normalizedName`.
 
 No Phase 1C.1 production query requires a composite index, so `firestore.indexes.json` remains empty. Future participant discovery, active-company search and cross-edition reporting indexes must be added only with their implementing queries.
 
@@ -150,4 +163,4 @@ No Phase 1C.1 production query requires a composite index, so `firestore.indexes
 
 ## TBD
 
-Provisional-user matching/claim/merge; participant-identity policy administration; allocator deployment/recovery; exceptional edition reopen; edition cloning; race-free edition-code and Company Master name reservation; event types/eligibility; registration states; company verification roles; invitations; chest-number uniqueness; judge assignment/anonymity; result corrections/audit; and retention.
+Provisional-user matching/claim/merge; participant-identity policy administration; allocator deployment/recovery; audited company-request reservation recovery/migration; exceptional edition reopen; edition cloning; race-free edition-code and Company Master name reservation; event types/eligibility; registration states; company verification roles; invitations; chest-number uniqueness; judge assignment/anonymity; result corrections/audit; and retention.

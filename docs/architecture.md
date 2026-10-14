@@ -15,13 +15,15 @@ Firebase SDK calls do not belong in UI components. Sensitive mutations and cross
 
 Phase 1B uses feature services and Firestore repository adapters. Admin writes are claim-gated in rules. Normalized company duplicate checks currently run through the service/repository; a trusted-backend uniqueness reservation is still required before treating this as a race-free cross-record invariant in production.
 
-Phase 1C.1 adds contracts and security boundaries. Phase 1C.2A adds the first trusted backend vertical slice: the `joinEdition` callable validates an authenticated participant and atomically allocates a Tarang ID plus membership for an existing active Company Master record. Company-request submission/resolution, UI and all Phase 1C.2B behavior remain absent.
+Phase 1C.1 adds contracts and security boundaries. Phase 1C.2A adds the first trusted backend vertical slice: the `joinEdition` callable validates an authenticated participant and atomically allocates a Tarang ID plus membership for an existing active Company Master record. Phase 1C.2B.1 adds trusted Other Company submission and participant withdrawal only; admin resolution, UI and later Phase 1C.2B behavior remain absent.
 
 ## Cloud Functions boundary
 
-The `functions/` directory is an independently compiled Node 22 TypeScript package using Firebase Functions v2 and the Admin SDK. Its exported callable is deliberately thin; `createJoinEditionHandler` owns the testable use case and accepts an Admin Firestore instance. Emulator integration tests invoke that same handler, so production transaction behavior is tested without real Firebase access or user accounts.
+The `functions/` directory is an independently compiled Node 22 TypeScript package using Firebase Functions v2 and the Admin SDK. Its exported callables are deliberately thin; testable handlers accept an Admin Firestore instance. Emulator integration tests invoke those same handlers, so production transaction behavior is tested without real Firebase access or user accounts.
 
-The backend reuses the Phase 1C.1 pure membership contracts and validators from `src/features/membership`. The Functions compiler emits those imported pure modules into its private build output; it does not import browser Firebase initialization or UI code. This focused sharing prevents identifier, membership and participant-identity policy validation from drifting without introducing a broader monorepo/package abstraction.
+The backend reuses the Phase 1C.1 pure membership contracts and validators from `src/features/membership`. The Functions compiler emits those imported pure modules into its private build output; it does not import browser Firebase initialization or UI code. Shared backend validation keeps global-user, edition, membership and Company Master semantics aligned across `joinEdition`, `submitCompanyRequest` and `withdrawCompanyRequest` without introducing a broader monorepo/package abstraction.
+
+`submitCompanyRequest` and `joinEdition` coordinate through the same deterministic edition/user reservation document and both run a bounded query for at most two `PENDING` requests before writing. This ensures a participant cannot atomically acquire membership while retaining a pending Other Company request. The reservation is the concurrency serialization point; the query is a fail-closed integrity check for orphaned or duplicate pending state, while terminal request documents remain the audit/history source. A missing, malformed or inconsistent reservation is never repaired implicitly and fails closed. All trusted writers that can create pending state must participate in this reservation protocol; a future audited recovery tool is required for legacy or out-of-band corruption.
 
 ## Edition isolation
 
