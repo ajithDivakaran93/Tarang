@@ -3,7 +3,12 @@ import type { User } from 'firebase/auth'
 import { describe, expect, it } from 'vitest'
 import type { GlobalUser } from '../types/globalUser'
 import type { AuthSessionState } from '../types/session'
-import { getAuthRouteRedirect, getProtectedRouteRedirect } from './sessionRedirect'
+import {
+  getAuthRouteRedirect,
+  getProfileRouteRedirect,
+  getProtectedRouteRedirect,
+  getSafeAuthReturnPath,
+} from './sessionRedirect'
 
 const firebaseUser = { uid: 'user-a', phoneNumber: '+919876543210' } as User
 const baseUser: GlobalUser = { uid: 'user-a', mobileE164: '+919876543210', mobileVerified: true, fullName: null, email: null, status: 'ACTIVE', profileCompleted: false, createdAt: Timestamp.now(), updatedAt: Timestamp.now() }
@@ -23,6 +28,28 @@ describe('session redirects', () => {
   it('sends completed profiles to the participant workspace', () => {
     expect(getProtectedRouteRedirect(session('AUTHENTICATED'))).toBeNull()
     expect(getAuthRouteRedirect(session('AUTHENTICATED'))).toBe('/participant')
+  })
+  it('preserves only validated edition registration return paths', () => {
+    const returnTo = '/editions/edition-a/register'
+    expect(getSafeAuthReturnPath(returnTo)).toBe(returnTo)
+    expect(getAuthRouteRedirect(session('AUTHENTICATED'), returnTo)).toBe(returnTo)
+    expect(getAuthRouteRedirect(session('PROFILE_INCOMPLETE'), returnTo)).toBe(`/profile?returnTo=${encodeURIComponent(returnTo)}`)
+    expect(getProfileRouteRedirect(session('AUTHENTICATED'), returnTo)).toBe(returnTo)
+  })
+  it.each([
+    'https://evil.example/path',
+    '//evil.example/path',
+    '/participant',
+    '/editions/edition-a',
+    '/editions/../register',
+    '/editions/%2F/register',
+    '/editions/%20/register',
+    '/editions/%ZZ/register',
+    '/editions/edition-a/register?next=https://evil.example',
+    '/editions/edition-a/register#continue',
+  ])('rejects unsafe authentication return target %s', (returnTo) => {
+    expect(getSafeAuthReturnPath(returnTo)).toBeNull()
+    expect(getAuthRouteRedirect(session('AUTHENTICATED'), returnTo)).toBe('/participant')
   })
   it.each(['SUSPENDED', 'DEACTIVATED'] as const)('blocks %s accounts', (status) => {
     const unavailable: AuthSessionState = { status: 'ACCOUNT_UNAVAILABLE', firebaseUser, globalUser: { ...baseUser, status } }

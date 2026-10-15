@@ -13,6 +13,9 @@ const toneByStatus: Record<EditionStatus, 'neutral' | 'info' | 'warning' | 'succ
   ARCHIVED: 'neutral',
 }
 
-export function EditionStatusBadge({ status }: { status: EditionStatus }) {
+export function EditionStatusBadge({ status, inverse = false }: { status: EditionStatus; inverse?: boolean }) {
+  if (inverse) {
+    return <span className="inline-flex min-h-7 items-center rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-white">{formatEditionStatus(status)}</span>
+  }
   return <StatusBadge tone={toneByStatus[status]}>{formatEditionStatus(status)}</StatusBadge>
 }

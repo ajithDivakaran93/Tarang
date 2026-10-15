@@ -6,11 +6,13 @@
 4. **Phase 1C.1 security-first data foundation (complete):** production membership/company-request/participant-identity contracts, pure validation, client-denied mutation boundaries and emulator rule coverage.
 5. **Phase 1C.2A existing-company join backend (complete):** Functions v2 TypeScript foundation, authenticated `joinEdition`, trusted eligibility checks, transactional Tarang ID allocation, atomic membership creation, idempotency and emulator-backed concurrency tests.
 6. **Phase 1C.2B.1 Other Company submission/withdrawal (complete):** trusted authenticated submission, deterministic pending reservation, participant withdrawal, preserved history, direct-join coordination and emulator-backed race coverage.
-7. **Phase 1C.2B.2 admin resolution backend (implemented, pending review):** admin-claim approval/rejection, Company Master mapping/creation, global normalized-name reservation, shared membership/identifier allocation, immutable decision audit and emulator-backed race coverage. No request-resolution UI is included.
-8. **Phase 1C participant/admin surfaces (not started):** participant discovery/company selection/join/request UI and admin request-resolution UI require separate review.
-9. **Edition configuration:** event types, eligibility and edition company participation after their rules are approved.
-10. **Registration and operations:** participant/group registration, company workflows, volunteer verification and chest allocation, delivered as secured vertical slices.
-11. **Judging and results:** assignments/anonymity, controlled final entry, audit/correction and scoring after TBD decisions resolve.
-12. **Deferred:** payments, WhatsApp, certificate rendering and optional QR each require separate design review.
+7. **Phase 1C.2B.2 admin resolution backend (complete):** admin-claim approval/rejection, Company Master mapping/creation, global normalized-name reservation, shared membership/identifier allocation, immutable decision audit and emulator-backed race coverage. No request-resolution UI is included.
+8. **Phase 1C.3A edition discovery and registration entry (implemented, pending review):** public-only edition discovery/details, featured-edition presentation, lifecycle registration states, validated authentication return, exact own-membership reads and a no-write Phase 1C.3B boundary.
+9. **Phase 1C.3B company selection (not started):** active Company Master selection, trusted existing-company join integration, Other Company submission/withdrawal UI and their participant states require separate review.
+10. **Later Phase 1C admin surfaces:** company-request resolution UI remains separately reviewed work.
+11. **Edition configuration:** event types, eligibility and edition company participation after their rules are approved.
+12. **Registration and operations:** participant/group registration, company workflows, volunteer verification and chest allocation, delivered as secured vertical slices.
+13. **Judging and results:** assignments/anonymity, controlled final entry, audit/correction and scoring after TBD decisions resolve.
+14. **Deferred:** payments, WhatsApp, certificate rendering and optional QR each require separate design review.
 
 Every milestone must pass lint, TypeScript, build and relevant automated/emulator tests. Staging validation precedes production.

@@ -15,6 +15,9 @@ import { CompanyListPage } from '@/features/company/pages/CompanyListPage'
 import { EditionCreatePage } from '@/features/editions/pages/EditionCreatePage'
 import { EditionEditPage } from '@/features/editions/pages/EditionEditPage'
 import { EditionListPage } from '@/features/editions/pages/EditionListPage'
+import { EditionDiscoveryPage } from '@/features/editions/pages/EditionDiscoveryPage'
+import { EditionDetailPage } from '@/features/editions/pages/EditionDetailPage'
+import { EditionRegistrationEntryPage } from '@/features/membership/pages/EditionRegistrationEntryPage'
 import { JudgeHomePage } from '@/features/judging/pages/JudgeHomePage'
 import { ParticipantHomePage } from '@/features/participant/pages/ParticipantHomePage'
 import { PublicHomePage } from '@/features/public/pages/PublicHomePage'
@@ -26,6 +29,9 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<PublicHomePage />} />
+        <Route path="editions" element={<EditionDiscoveryPage />} />
+        <Route path="editions/:editionId" element={<EditionDetailPage />} />
+        <Route path="editions/:editionId/register" element={<EditionRegistrationEntryPage />} />
         <Route path="login" element={<Navigate to="/auth" replace />} />
         <Route path="auth/*" element={<AuthRoute><AuthenticationPage /></AuthRoute>} />
         <Route path="profile" element={<ProfileRoute><ProfileCompletionPage /></ProfileRoute>} />

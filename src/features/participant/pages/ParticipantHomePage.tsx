@@ -1,4 +1,5 @@
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { Link } from 'react-router-dom'
 import { Button } from '@/shared/ui/Button'
 import { Panel } from '@/shared/ui/Panel'
 import { StatusBadge } from '@/shared/ui/StatusBadge'
@@ -15,7 +16,7 @@ export function ParticipantHomePage() {
         <div className="relative max-w-3xl">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/65">Participant workspace</p>
           <h1 className="mt-3 text-3xl font-bold tracking-[-0.025em] sm:text-4xl">Welcome, {session.globalUser.fullName}</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/72 sm:text-base">Your global Tarang profile is ready. Edition joining and festival registration are intentionally reserved for a future phase.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/72 sm:text-base">Your global Tarang profile is ready. You can now discover public editions and review registration availability.</p>
         </div>
       </section>
 
@@ -36,9 +37,9 @@ export function ParticipantHomePage() {
           <div aria-hidden="true" className="absolute right-0 top-0 h-1 w-28 bg-accent" />
           <div className="flex h-full min-h-64 flex-col items-start justify-center">
             <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/8 text-xl text-primary">✦</span>
-            <h2 className="mt-5 text-2xl font-bold tracking-tight">Your next Tarang edition will appear here</h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-text-secondary">There is no edition membership on this global profile yet. Nothing is required from you in Phase 1A.</p>
-            <StatusBadge tone="info"><span className="h-1.5 w-1.5 rounded-full bg-info" /> Future edition workspace</StatusBadge>
+            <h2 className="mt-5 text-2xl font-bold tracking-tight">Discover a Tarang edition</h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-text-secondary">Browse public editions to see festival dates and whether participant registration is open. Company selection remains a reviewed next step.</p>
+            <Link to="/editions" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-text-on-primary shadow-lift transition-colors hover:bg-primary-hover">Explore editions</Link>
           </div>
         </Panel>
       </div>

@@ -12,7 +12,11 @@ Phase 1A implements only global identity:
 6. Enter the authenticated participant workspace placeholder, or see a neutral unavailable screen when status is suspended/deactivated.
 7. Sign out through Firebase Auth.
 
-Phase 1C.1 defines edition membership, company-request and participant-identity contracts plus their read-only/client-denied security boundary. Phase 1C.2A adds backend-only existing-company joining; company selection UI and participant discovery remain unimplemented.
+Phase 1C.1 defines edition membership, company-request and participant-identity contracts plus their read-only/client-denied security boundary. Phase 1C.2A adds backend-only existing-company joining. Phase 1C.3A adds public edition discovery and registration entry without invoking that join operation.
+
+Public visitors may browse only editions with `isPublic == true`, review branding and dates, and see registration availability derived from the explicit edition lifecycle. Only `REGISTRATION_OPEN` presents a registration action. Selecting it routes through the existing OTP and profile-completion workflow when needed, using a validated local return target so the participant returns to the same edition without enabling an open redirect.
+
+After authentication, registration entry reads the caller's exact edition membership. An existing membership displays its Tarang ID and historical company-name snapshot. An absent membership shows the reviewed Phase 1C.3B company-selection boundary; it does not write a registration placeholder, call `joinEdition`, or imply successful registration. Suspended/deactivated accounts continue to use the existing unavailable-account route.
 
 For a direct existing-company join, a signed-in client will eventually call `joinEdition` with only `editionId` and `companyId`. The callable derives UID from Firebase callable authentication, then checks the global user, existing membership, public `REGISTRATION_OPEN` edition, active Company Master record and participant-identity policy. It takes the company snapshot from Company Master and creates the allocator update plus membership atomically.
 
@@ -34,7 +38,7 @@ While the request is pending, no membership is created and no Tarang ID is issue
 
 Repeated identical resolutions return validated terminal history without changing its resolver or consuming another sequence. A conflicting decision or company mapping fails. Approval, withdrawal, rejection and direct joining coordinate on the request, reservation, membership and allocator documents, so concurrent operations cannot partially resolve a request or issue duplicate IDs.
 
-Existing-company join eligibility requires an authenticated, active, profile-complete global user; a public edition in `REGISTRATION_OPEN`; no existing membership; an active selected company; and a valid participant-identity policy. Phase 1C.2A implements this trusted backend operation only. Its participant UI/repository integration is later work.
+Existing-company join eligibility requires an authenticated, active, profile-complete global user; a public edition in `REGISTRATION_OPEN`; no existing membership; an active selected company; and a valid participant-identity policy. Phase 1C.2A implements this trusted backend operation. Phase 1C.3A deliberately stops before company selection; Phase 1C.3B will own the reviewed client integration for existing-company joining and Other Company requests.
 
 Tarang ID follows the edition-configured `{prefix}-{zeroPaddedSequence}` concept. Prefix is never inferred from year/name/code. Phase 1C.2A allocation is transactional and backend-only; IDs are immutable and never reused, gaps are acceptable, and configured-width exhaustion stops joining.
 

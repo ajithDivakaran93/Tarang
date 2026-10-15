@@ -14,8 +14,10 @@ import {
   where,
   type DocumentData,
 } from 'firebase/firestore'
+import { FirebaseError } from 'firebase/app'
 import { firestore } from '@/lib/firebase'
 import type { EditionRepository } from './EditionRepository'
+import type { PublicEditionRepository } from './PublicEditionRepository'
 import type { Edition, EditionInput, EditionStatus, EditionUpdateInput } from '../types/edition'
 
 function nullable(value: string) {
@@ -27,7 +29,8 @@ function toDate(value: unknown) {
   return value instanceof Timestamp ? value.toDate() : null
 }
 
-function mapEdition(data: DocumentData): Edition {
+function mapEdition(data: DocumentData, documentId?: string): Edition {
+  if (documentId && data.id !== documentId) throw new Error('Edition data is invalid.')
   return {
     ...data,
     startDate: toDate(data.startDate),
@@ -58,22 +61,40 @@ function editableData(input: EditionInput | EditionUpdateInput) {
   }
 }
 
-export class FirestoreEditionRepository implements EditionRepository {
+export class FirestoreEditionRepository implements EditionRepository, PublicEditionRepository {
   private readonly collection = collection(firestore, 'editions')
 
   async list() {
     const snapshot = await getDocs(query(this.collection, orderBy('updatedAt', 'desc')))
-    return snapshot.docs.map((item) => mapEdition(item.data()))
+    return snapshot.docs.map((item) => mapEdition(item.data(), item.id))
+  }
+
+  async listPublic() {
+    const snapshot = await getDocs(query(this.collection, where('isPublic', '==', true)))
+    return snapshot.docs.map((item) => mapEdition(item.data(), item.id))
+  }
+
+  async getPublicById(id: string) {
+    try {
+      const snapshot = await getDoc(doc(this.collection, id))
+      if (!snapshot.exists()) return null
+      const edition = mapEdition(snapshot.data(), snapshot.id)
+      return edition.isPublic ? edition : null
+    } catch (error) {
+      // Private editions must be indistinguishable from missing editions to public clients.
+      if (error instanceof FirebaseError && error.code === 'permission-denied') return null
+      throw error
+    }
   }
 
   async getById(id: string) {
     const snapshot = await getDoc(doc(this.collection, id))
-    return snapshot.exists() ? mapEdition(snapshot.data()) : null
+    return snapshot.exists() ? mapEdition(snapshot.data(), snapshot.id) : null
   }
 
   async findByCode(code: string) {
     const snapshot = await getDocs(query(this.collection, where('code', '==', code), limit(1)))
-    return snapshot.empty ? null : mapEdition(snapshot.docs[0].data())
+    return snapshot.empty ? null : mapEdition(snapshot.docs[0].data(), snapshot.docs[0].id)
   }
 
   async create(input: EditionInput) {
