@@ -32,13 +32,14 @@ These rules apply permanently to the entire repository.
 
 ## Permanent design-system rules
 
-- Tarang Blue `#08519C` is the primary brand color. Tarang Yellow `#FFCE1B` is an accent/highlight, not a large-surface or small-text color.
-- Use the semantic tokens defined in `src/index.css` and exposed through Tailwind. Do not scatter raw brand or neutral color values through components.
-- Preserve a premium, contemporary arts-and-technology character through strong hierarchy, whitespace, restrained depth and controlled blue treatments. Avoid generic admin templates, excessive gradients, shadows, rounded cards, animation or visual clutter.
+- The current Tarang visual system uses deep aubergine/purple foundations, vivid festival pink, selective electric cyan and warm lavender/off-white surfaces. Use the semantic tokens defined in `src/index.css` and exposed through Tailwind; do not scatter raw campaign or neutral color values through components.
+- Campaign presentation must remain edition-aware. Never hardcode Season 4, 2027 or any future campaign into domain logic, and never make every edition inherit edition-specific artwork merely because it is bundled.
+- Preserve a premium, contemporary arts-and-technology character through editorial hierarchy, generous whitespace, authentic approved festival photography and restrained depth. Avoid generic admin templates, excessive neon, gradients, shadows, rounded cards, animation or visual clutter.
 - Use the official logo only through the shared `TarangLogo`/brand asset abstraction. Never redraw, typeset, distort or invent a replacement. Edition-specific text/artwork must remain configurable rather than becoming permanent global branding.
 - Keep motion subtle, interaction-safe and based on opacity/transform where possible. Every animation must respect `prefers-reduced-motion`.
 - Maintain WCAG-conscious contrast, semantic labels, keyboard access, visible focus states and touch targets around 44px or larger.
 - Validate layouts at 375px, 768px, 1024px and 1440px. Prevent horizontal overflow, clipped branding/forms and unusable controls.
+- Use brochure-derived photography only when supplied or approved by the organizer, optimize it for web delivery, include meaningful alternative text and provide resilient non-image fallbacks. Do not use full brochure pages as interface screenshots.
 - Apply one shared system with role-aware emphasis: participant is welcoming and engaging; company is premium/professional; admin is polished and information-dense; volunteer is fast and touch-friendly; judge/coordinator is focused and low-distraction; public pages may be most expressive.
 
 ## Workflow

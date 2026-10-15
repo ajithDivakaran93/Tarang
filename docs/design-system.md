@@ -2,9 +2,9 @@
 
 ## Character
 
-Tarang is a premium, contemporary arts-and-technology festival platform: energetic and creative, while still professional. Interfaces use strong typography, generous whitespace, restrained depth, clean neutral surfaces and controlled blue compositions. Yellow is a deliberate highlight, not a dominant surface.
+Tarang is a premium, contemporary arts-and-technology festival platform: energetic and creative, while still professional. Phase 1C.4A translates the organizer-supplied Season 04 sponsorship brochure into a reusable system: cinematic aubergine marketing surfaces, oversized editorial hierarchy, vivid pink energy, selective cyan signals and warm lavender functional canvases.
 
-Avoid generic Firebase/Bootstrap styling, ornamental festival clichés, excessive gradients, shadows, rounded cards, motion and visual clutter.
+Avoid generic Firebase/Bootstrap styling, ornamental festival clichés, excessive neon, gradients, shadows, rounded cards, motion and visual clutter. Functional application workflows remain quieter than expressive public marketing pages.
 
 ## Semantic color tokens
 
@@ -12,28 +12,43 @@ Tokens are defined once in `src/index.css` as CSS custom properties and mapped i
 
 | Token | Value | Purpose |
 | --- | --- | --- |
-| `primary` | `#08519C` | Tarang Blue; primary identity and actions |
-| `primary-hover` | `#064681` | Hovered primary controls |
-| `primary-active` | `#043866` | Pressed primary controls |
-| `accent` | `#FFCE1B` | Highlights, markers and controlled emphasis |
-| `background` | `#F4F7FA` | Application canvas |
-| `surface` | `#FFFFFF` | Standard readable surface |
-| `surface-elevated` | `#FBFDFF` | Elevated panels |
-| `text-primary` | `#102235` | Main text |
-| `text-secondary` | `#526478` | Supporting text |
-| `text-on-primary` | `#FFFFFF` | Text on Tarang Blue |
-| `border` | `#D5E0E9` | Dividers and control borders |
+| `primary` | `#4B0B83` | Purple identity, headings and quiet controls |
+| `primary-hover` | `#3A0767` | Hovered purple controls |
+| `primary-active` | `#29064B` | Pressed controls and deep campaign anchor |
+| `accent` | `#F33672` | Festival pink highlights and large display accents |
+| `action` | `#C71B54` | Contrast-safe primary action surface |
+| `action-hover` | `#A31244` | Hovered action surface |
+| `public-deep` | `#180124` | Cinematic public-page canvas |
+| `public-purple` | `#29064B` | Public hero and editorial section surface |
+| `festival-cyan` | `#20CBE5` | Selective labels and high-energy markers |
+| `lavender` / `background` | `#F8F3FC` | Warm functional canvas |
+| `surface` | `#FFFDFC` | Standard readable surface |
+| `surface-elevated` | `#FFFFFF` | Elevated panels |
+| `text-primary` | `#29064B` | Main functional text |
+| `text-secondary` | `#62556F` | Supporting text |
+| `text-on-primary` | `#FFFFFF` | Text on purple surfaces |
+| `border` | `#E6D9EE` | Dividers and control borders |
 | `success` | `#13795F` | Positive/verified states |
 | `warning` | `#8A5B00` | Warning text with accessible contrast |
 | `error` | `#B42318` | Error and destructive states |
-| `info` | `#1769AA` | Informational states |
-| `focus-ring` | `#2F80C9` | Keyboard focus indication |
+| `info` | `#0F748A` | Informational states |
+| `focus-ring` | `#007084` | Keyboard focus indication |
 
-Do not use Tarang Yellow for small text on white. Prefer dark warning text with a pale yellow treatment.
+Vivid pink and cyan are not suitable for arbitrary small text. Use the darker semantic action/info colors where contrast requires them, and retain white text only on the darker action surface.
+
+## Edition-aware campaign presentation
+
+Public layout styling is not an edition schema. Edition title, season label, logo, dates and lifecycle state come from Firestore. Do not infer a Season 4 theme from year, edition code or route. A future campaign selector must be an explicit edition configuration decision. Until then, every edition uses the safe shared public treatment and its configured `branding.logoUrl` when available.
+
+The application-wide logo remains behind `TarangLogo`. The repository currently has only the approved Season 3 full artwork, so no neutral compact mark or Season 4 logo has been invented. Organizers should provide approved global full/compact marks and a web-ready Season 4 edition logo before final production launch.
+
+## Photography
+
+The web assets in `public/media/` are optimized individual photographs extracted from the organizer-supplied Season 04 brochure, not screenshots of composed brochure pages. They are presentation assets with responsive cropping, meaningful alternative text, lazy loading for noncritical media and CSS fallbacks. Required organizer follow-up assets are: approved global full/compact logos, explicit rights/credits for published festival photography, responsive image variants if higher-density delivery is required, and approved sponsor logos/content before any partner showcase is enabled.
 
 ## Logo and edition assets
 
-The supplied official master is preserved unchanged at `public/brand/tarang-logo-season-3.jpg`. It contains edition-specific Season 3 artwork and is therefore a current-edition asset, not immutable global branding.
+The supplied official master is preserved unchanged at `public/brand/tarang-logo-season-3.jpg`. It contains edition-specific Season 3 artwork and is therefore an edition asset, not immutable global branding.
 
 All application usage goes through `src/shared/brand/TarangLogo.tsx` and the configurable asset contract in `src/config/brand.ts`. The component supports full/compact intent and light/dark host surfaces without distorting aspect ratio. No official standalone compact file was supplied; compact mode currently falls back to the complete official artwork. Add a future approved compact mark to the asset configuration instead of cropping, redrawing or typesetting one.
 
@@ -48,7 +63,7 @@ The intentionally small layer in `src/shared/ui` includes `Button`, `TextInput`,
 - Use a strong heading hierarchy with tight heading tracking and readable body leading.
 - Favor one clear focal panel per workflow.
 - Use neutral surfaces and borders before adding shadows.
-- Reserve yellow for small lines, dots and meaningful highlights.
+- Reserve vivid pink and cyan for deliberate emphasis; use darker semantic colors for small text when contrast requires it.
 - Forms should use explicit labels, concise hints, visible focus rings and clear error regions.
 
 ## Motion
@@ -59,7 +74,7 @@ Motion is functional and subtle: short fade/rise entrances, small button feedbac
 
 - **375px:** auth hero compresses to a brand strip; the form is immediately accessible; controls retain at least 44–48px touch height.
 - **768px:** content remains a readable single-column onboarding sequence with broader panels.
-- **1024px and above:** auth becomes a two-column blue hero and interaction panel.
+- **1024px and above:** auth becomes a two-column cinematic hero and interaction panel.
 - **1440px:** content remains width-constrained and whitespace grows instead of controls stretching indefinitely.
 
 Never allow horizontal overflow, clipped logos, clipped forms or inaccessible OTP controls. Test the four reference widths whenever shared layout changes.
