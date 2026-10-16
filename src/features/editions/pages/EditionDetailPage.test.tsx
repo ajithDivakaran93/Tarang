@@ -40,4 +40,23 @@ describe('EditionDetailPage', () => {
     expect(await screen.findByText('This edition has concluded')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Start registration' })).not.toBeInTheDocument()
   })
+
+  it('shows missing-date fallbacks and no registration action for a public draft', async () => {
+    renderPage(edition({
+      id: 'edition-a',
+      code: 'tarang-2027',
+      name: 'Tarang Season 4',
+      seasonLabel: 'Season 4 | 2027',
+      status: 'DRAFT',
+      startDate: null,
+      endDate: null,
+      branding: { title: 'Tarang Season 4', subtitle: 'Infopark, Kochi · January–February 2027', logoUrl: null },
+    }))
+
+    expect(await screen.findByRole('heading', { name: 'Tarang Season 4' })).toBeInTheDocument()
+    expect(screen.getAllByText('Dates to be announced')).toHaveLength(2)
+    expect(screen.getByText('Registration dates to be announced')).toBeInTheDocument()
+    expect(screen.getByText('Registration is not open yet')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Start registration' })).not.toBeInTheDocument()
+  })
 })

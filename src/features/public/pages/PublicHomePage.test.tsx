@@ -6,10 +6,10 @@ import { PublicHomePage } from './PublicHomePage'
 
 function edition(overrides: Partial<Edition> = {}): Edition {
   return {
-    id: 'season-four', name: 'Tarang Season Four', code: 'season-four', seasonLabel: 'Season 04',
-    status: 'REGISTRATION_OPEN', startDate: new Date('2027-01-10'), endDate: new Date('2027-02-20'),
+    id: 'generated-season-four-id', name: 'Tarang Season 4', code: 'tarang-2027', seasonLabel: 'Season 4 | 2027',
+    status: 'REGISTRATION_OPEN', startDate: null, endDate: null,
     registrationOpenAt: null, registrationCloseAt: null, isPublic: true, isFeatured: true,
-    branding: { title: 'Tarang Season Four', subtitle: 'The next public edition.', logoUrl: null },
+    branding: { title: 'Tarang Season 4', subtitle: 'Infopark, Kochi · January–February 2027', logoUrl: null },
     featureFlags: { ...DEFAULT_EDITION_FEATURE_FLAGS }, createdAt: new Date(), updatedAt: new Date(), ...overrides,
   }
 }
@@ -25,9 +25,10 @@ function renderPage(featuredEdition: Edition | null) {
 describe('PublicHomePage', () => {
   it('shows a featured-edition and registration CTA only when registration is open', async () => {
     renderPage(edition())
-    expect(await screen.findByRole('heading', { name: 'Tarang Season Four' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View featured edition' })).toHaveAttribute('href', '/editions/season-four')
-    expect(screen.getByRole('link', { name: 'Start registration' })).toHaveAttribute('href', '/editions/season-four/register')
+    expect(await screen.findByRole('heading', { name: 'Tarang Season 4' })).toBeInTheDocument()
+    expect(screen.getByText('Dates to be announced · Registration is open')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View featured edition' })).toHaveAttribute('href', '/editions/generated-season-four-id')
+    expect(screen.getByRole('link', { name: 'Start registration' })).toHaveAttribute('href', '/editions/generated-season-four-id/register')
   })
 
   it('does not offer registration for a featured edition outside REGISTRATION_OPEN', async () => {

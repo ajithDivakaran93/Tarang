@@ -111,6 +111,13 @@ describe('EditionRegistrationEntryPage', () => {
     expect(reader.getOwnMembership).not.toHaveBeenCalled()
   })
 
+  it('does not expose registration entry for a public draft', async () => {
+    const reader = renderEntry({ session: { status: 'UNAUTHENTICATED' }, currentEdition: edition({ status: 'DRAFT' }) })
+    expect(await screen.findByText('Registration cannot be started now')).toBeInTheDocument()
+    expect(screen.getByText('Registration is not open yet')).toBeInTheDocument()
+    expect(reader.getOwnMembership).not.toHaveBeenCalled()
+  })
+
   it('shows a non-sensitive unavailable state for invalid or hidden editions', async () => {
     renderEntry({ session: { status: 'UNAUTHENTICATED' }, currentEdition: null })
     expect(await screen.findByText('This public edition is unavailable or does not exist.')).toBeInTheDocument()

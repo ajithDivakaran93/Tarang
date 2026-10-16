@@ -53,4 +53,25 @@ describe('EditionDiscoveryPage', () => {
     expect(screen.getAllByRole('link', { name: 'Register' })).toHaveLength(1)
     expect(screen.getByText('Registration is closed')).toBeInTheDocument()
   })
+
+  it('shows a public draft with date fallbacks but no registration action', async () => {
+    const draft = edition({
+      id: 'generated-season-four-id',
+      code: 'tarang-2027',
+      name: 'Tarang Season 4',
+      seasonLabel: 'Season 4 | 2027',
+      status: 'DRAFT',
+      startDate: null,
+      endDate: null,
+      isFeatured: false,
+      branding: { title: 'Tarang Season 4', subtitle: 'Infopark, Kochi · January–February 2027', logoUrl: null },
+    })
+    renderPage({ discover: async () => ({ editions: [draft], featuredEdition: null }) })
+
+    expect(await screen.findByRole('heading', { name: 'Tarang Season 4' })).toBeInTheDocument()
+    expect(screen.getByText('Dates to be announced')).toBeInTheDocument()
+    expect(screen.getByText('Registration is not open yet')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Register' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View edition' })).toHaveAttribute('href', '/editions/generated-season-four-id')
+  })
 })

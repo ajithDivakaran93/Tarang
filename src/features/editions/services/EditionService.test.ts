@@ -57,6 +57,39 @@ function validInput(overrides: Partial<EditionInput> = {}): EditionInput {
 }
 
 describe('EditionService', () => {
+  it('keeps the approved Season 4 draft configuration private without inventing dates or a document ID', async () => {
+    const service = new EditionService(new MemoryEditionRepository())
+    const configured = await service.create(validInput({
+      name: 'Tarang Season 4',
+      code: 'tarang-2027',
+      seasonLabel: 'Season 4 | 2027',
+      startDate: null,
+      endDate: null,
+      registrationOpenAt: null,
+      registrationCloseAt: null,
+      isPublic: false,
+      isFeatured: false,
+      branding: {
+        title: 'Tarang Season 4',
+        subtitle: 'Infopark, Kochi · January–February 2027',
+        logoUrl: '',
+      },
+    }))
+
+    expect(configured).toMatchObject({
+      id: 'edition-1',
+      code: 'tarang-2027',
+      status: 'DRAFT',
+      isPublic: false,
+      isFeatured: false,
+      startDate: null,
+      endDate: null,
+      registrationOpenAt: null,
+      registrationCloseAt: null,
+    })
+    expect(configured.id).not.toBe(configured.code)
+  })
+
   it('validates required creation fields', async () => {
     const service = new EditionService(new MemoryEditionRepository())
     await expect(service.create(validInput({ name: ' ', code: 'not valid!' }))).rejects.toBeInstanceOf(EditionValidationError)

@@ -8,12 +8,13 @@
 6. **Phase 1C.2B.1 Other Company submission/withdrawal (complete):** trusted authenticated submission, deterministic pending reservation, participant withdrawal, preserved history, direct-join coordination and emulator-backed race coverage.
 7. **Phase 1C.2B.2 admin resolution backend (complete):** admin-claim approval/rejection, Company Master mapping/creation, global normalized-name reservation, shared membership/identifier allocation, immutable decision audit and emulator-backed race coverage. No request-resolution UI is included.
 8. **Phase 1C.3A edition discovery and registration entry (complete):** public-only edition discovery/details, featured-edition presentation, lifecycle registration states, validated authentication return, exact own-membership reads and a no-write Phase 1C.3B boundary.
-9. **Phase 1C.4A premium public design system (implemented, pending review):** Season 04 brochure-informed tokens, responsive public shell, optimized organizer-supplied photography, homepage/discovery/detail redesign, registration-entry presentation and accessible media fallbacks. No domain, authorization or backend behavior changes.
-10. **Phase 1C.3B company selection (not started):** active Company Master selection, trusted existing-company join integration, Other Company submission/withdrawal UI and their participant states require separate review.
-11. **Later Phase 1C admin surfaces:** company-request resolution UI remains separately reviewed work.
-12. **Edition configuration:** event types, eligibility and edition company participation after their rules are approved.
-13. **Registration and operations:** participant/group registration, company workflows, volunteer verification and chest allocation, delivered as secured vertical slices.
-14. **Judging and results:** assignments/anonymity, controlled final entry, audit/correction and scoring after TBD decisions resolve.
-15. **Deferred:** payments, WhatsApp, certificate rendering and optional QR each require separate design review.
+9. **Phase 1C.4A premium public design system (complete):** Season 04 brochure-informed tokens, responsive public shell, optimized organizer-supplied photography, homepage/discovery/detail redesign, registration-entry presentation and accessible media fallbacks. No domain, authorization or backend behavior changes.
+10. **Phase 1C.4B Season 4 preview readiness (implemented, pending review):** reviewed future admin configuration for `tarang-2027`, generated-ID routing verification, nullable-date fallbacks and lifecycle-controlled public/featured/registration presentation. No Firebase edition is created or modified.
+11. **Phase 1C.3B company selection (not started):** active Company Master selection, trusted existing-company join integration, Other Company submission/withdrawal UI and their participant states require separate review.
+12. **Later Phase 1C admin surfaces:** company-request resolution UI remains separately reviewed work.
+13. **Edition configuration:** event types, eligibility and edition company participation after their rules are approved.
+14. **Registration and operations:** participant/group registration, company workflows, volunteer verification and chest allocation, delivered as secured vertical slices.
+15. **Judging and results:** assignments/anonymity, controlled final entry, audit/correction and scoring after TBD decisions resolve.
+16. **Deferred:** payments, WhatsApp, certificate rendering and optional QR each require separate design review.
 
 Every milestone must pass lint, TypeScript, build and relevant automated/emulator tests. Staging validation precedes production.

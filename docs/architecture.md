@@ -23,6 +23,8 @@ The registration entry reads only `editions/{editionId}/memberships/{uid}` after
 
 Phase 1C.4A changes presentation only. Public marketing routes use a brochure-informed, photography-led shell and shared semantic tokens, while functional routes retain warm readable surfaces and the same repository/service boundaries. Bundled festival photographs are optimized extracts from the organizer-supplied Season 04 brochure and are not domain data. Edition title, season label, logo URL, dates, public visibility, featured selection and registration state continue to come from the edition document. A campaign treatment may be selected only from explicit edition configuration; the UI does not infer Season 4 from year, code or route.
 
+Phase 1C.4B verifies Season 4 preview readiness through that same generic pipeline. The reviewed `tarang-2027` value is the stable edition code, not a Firestore path. Creation continues to use a generated document ID, and public/detail/registration routes use that generated ID. No Season 4 condition is added to shared services or components; visibility, featured presentation, date fallbacks and registration availability remain data- and lifecycle-driven.
+
 ## Cloud Functions boundary
 
 The `functions/` directory is an independently compiled Node 22 TypeScript package using Firebase Functions v2 and the Admin SDK. Its exported callables are deliberately thin; testable handlers accept an Admin Firestore instance. Emulator integration tests invoke those same handlers, so production transaction behavior is tested without real Firebase access or user accounts. Every callable and the web client explicitly use `us-central1`; changing region is a coordinated deployment migration, not an implicit SDK-default change.
