@@ -207,7 +207,16 @@ service cloud.firestore {
     }
 
     match /editions/{editionId}/memberships/{userId} {
-      allow read: if resource.data.editionId == editionId
+      allow get: if (
+          !exists(/databases/$(database)/documents/editions/$(editionId)/memberships/$(userId))
+          && (isAdmin() || isActiveGlobalUser(userId))
+        )
+        || (
+          resource.data.editionId == editionId
+          && resource.data.userId == userId
+          && (isAdmin() || isActiveGlobalUser(userId))
+        );
+      allow list: if resource.data.editionId == editionId
         && resource.data.userId == userId
         && (isAdmin() || isActiveGlobalUser(userId));
 

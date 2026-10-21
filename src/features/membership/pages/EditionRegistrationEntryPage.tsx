@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { authPathFor, profilePathFor } from '@/features/auth/routing/sessionRedirect'
@@ -12,6 +12,8 @@ import { Panel } from '@/shared/ui/Panel'
 import { StatusBadge } from '@/shared/ui/StatusBadge'
 import { CompanySelectionEntryState } from '../components/CompanySelectionEntryState'
 import { membershipService } from '../services/membershipServiceInstance'
+import { participantRegistrationService } from '../services/participantRegistrationServiceInstance'
+import type { ParticipantRegistrationGateway } from '../services/ParticipantRegistrationService'
 import type { EditionMembership } from '../types/membership'
 
 interface EditionReader { getById(id: string): Promise<Edition | null> }
@@ -31,14 +33,34 @@ type MembershipState =
 export function EditionRegistrationEntryPage({
   editionReader = publicEditionService,
   membershipReader = membershipService,
+  registrationService = participantRegistrationService,
 }: {
   editionReader?: EditionReader
   membershipReader?: MembershipReader
+  registrationService?: ParticipantRegistrationGateway
 }) {
   const { editionId = '' } = useParams()
   const { session } = useAuth()
   const [editionState, setEditionState] = useState<EditionState>({ status: 'LOADING' })
   const [membershipState, setMembershipState] = useState<MembershipState>({ status: 'IDLE' })
+  const membershipScopeRef = useRef('')
+  membershipScopeRef.current = session.status === 'AUTHENTICATED' && editionState.status === 'READY'
+    ? `${editionState.edition.id}:${session.firebaseUser.uid}`
+    : ''
+
+  async function refreshMembership(editionIdToRefresh: string, userId: string) {
+    const scope = `${editionIdToRefresh}:${userId}`
+    if (membershipScopeRef.current !== scope) return false
+    try {
+      const membership = await membershipReader.getOwnMembership(editionIdToRefresh, userId)
+      if (membershipScopeRef.current !== scope) return false
+      setMembershipState({ status: 'READY', membership })
+      return membership !== null
+    } catch {
+      if (membershipScopeRef.current === scope) setMembershipState({ status: 'ERROR' })
+      return false
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -98,13 +120,23 @@ export function EditionRegistrationEntryPage({
           <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-success" />
           <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Edition membership</p><h2 className="mt-2 text-2xl font-bold text-text-primary">You are registered</h2></div><StatusBadge tone="success">Registered</StatusBadge></div>
           <dl className="mt-6 grid gap-4 border-y border-border py-5 sm:grid-cols-2">
+            <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Participant</dt><dd className="mt-1 font-semibold text-text-primary">{session.globalUser.fullName}</dd></div>
+            <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Edition</dt><dd className="mt-1 font-semibold text-text-primary">{edition.name}</dd></div>
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Tarang ID</dt><dd className="mt-1 font-bold text-text-primary">{membershipState.membership.tarangId}</dd></div>
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Company</dt><dd className="mt-1 font-semibold text-text-primary">{membershipState.membership.companyNameSnapshot}</dd></div>
           </dl>
         </Panel>
       )}
 
-      {session.status === 'AUTHENTICATED' && membershipState.status === 'READY' && !membershipState.membership && registrationOpen && <CompanySelectionEntryState />}
+      {session.status === 'AUTHENTICATED' && membershipState.status === 'READY' && !membershipState.membership && registrationOpen && (
+        <CompanySelectionEntryState
+          key={`${edition.id}:${session.firebaseUser.uid}`}
+          editionId={edition.id}
+          userId={session.firebaseUser.uid}
+          registrationService={registrationService}
+          onMembershipRefresh={() => refreshMembership(edition.id, session.firebaseUser.uid)}
+        />
+      )}
 
       {!registrationOpen && !(session.status === 'AUTHENTICATED' && membershipState.status === 'READY' && membershipState.membership) && (
         <Panel className="relative overflow-hidden p-6 sm:p-9"><div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-accent" /><StatusBadge tone="warning">Registration unavailable</StatusBadge><h2 className="mt-4 text-2xl font-bold text-text-primary">Registration cannot be started now</h2><p className="mt-3 text-sm leading-6 text-text-secondary">This edition is public, but its current lifecycle stage does not permit new participant registration.</p></Panel>

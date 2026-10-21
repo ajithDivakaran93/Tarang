@@ -6,8 +6,8 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore'
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 const PROJECT_ID = 'demo-tarang-phase1b'
 const OWNER_UID = 'owner-user'
@@ -248,6 +248,12 @@ describe('editions security rules', () => {
 })
 
 describe('edition memberships security rules', () => {
+  it('allows an eligible owner to observe that their exact membership does not exist', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    const snapshot = await assertSucceeds(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-without-membership', 'memberships', OWNER_UID)))
+    expect(snapshot.exists()).toBe(false)
+  })
+
   it('allows an active, profile-complete owner to read their valid membership', async () => {
     await seedActiveUser(OWNER_UID, OWNER_PHONE)
     await seedPhase1CData()
@@ -347,6 +353,20 @@ describe('edition company requests security rules', () => {
     )))
   })
 
+  it('allows the participant workflow to query only its own pending request', async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedPhase1CData()
+    const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    const snapshot = await assertSucceeds(getDocs(query(
+      collection(database, 'editions', 'edition-a', 'companyRequests'),
+      where('editionId', '==', 'edition-a'),
+      where('userId', '==', OWNER_UID),
+      where('status', '==', 'PENDING'),
+      limit(2),
+    )))
+    expect(snapshot.docs.map((item) => item.id)).toEqual(['request-owner'])
+  })
+
   it('denies another participant, unauthenticated access and broad participant lists', async () => {
     await seedActiveUser(OWNER_UID, OWNER_PHONE)
     await seedActiveUser(OTHER_UID, '+919123456789')
@@ -444,7 +464,8 @@ describe('companies security rules', () => {
     const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
     await assertSucceeds(getDoc(doc(database, 'companies', 'active-company')))
     await assertFails(getDoc(doc(database, 'companies', 'inactive-company')))
-    await assertSucceeds(getDocs(query(collection(database, 'companies'), where('status', '==', 'ACTIVE'))))
+    const snapshot = await assertSucceeds(getDocs(query(collection(database, 'companies'), where('status', '==', 'ACTIVE'))))
+    expect(snapshot.docs.map((item) => item.id)).toEqual(['active-company'])
   })
 
   it('does not expose Company Master to unauthenticated users', async () => {

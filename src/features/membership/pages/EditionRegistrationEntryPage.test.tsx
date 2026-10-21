@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore'
 import type { User } from 'firebase/auth'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '@/features/auth/context/AuthContext'
@@ -8,6 +9,7 @@ import type { GlobalUser } from '@/features/auth/types/globalUser'
 import type { AuthSessionState } from '@/features/auth/types/session'
 import { DEFAULT_EDITION_FEATURE_FLAGS, type Edition } from '@/features/editions/types/edition'
 import type { EditionMembership } from '../types/membership'
+import type { ParticipantRegistrationGateway } from '../services/ParticipantRegistrationService'
 import { EditionRegistrationEntryPage } from './EditionRegistrationEntryPage'
 
 const firebaseUser = { uid: 'user-a', phoneNumber: '+919876543210' } as User
@@ -43,17 +45,19 @@ function renderEntry({
   session,
   currentEdition = edition(),
   membership = null,
+  registrationService = emptyRegistrationService(),
 }: {
   session: AuthSessionState
   currentEdition?: Edition | null
   membership?: EditionMembership | null
+  registrationService?: ParticipantRegistrationGateway
 }) {
   const membershipReader = { getOwnMembership: vi.fn(async () => membership) }
   render(
     <AuthContext.Provider value={authValue(session)}>
       <MemoryRouter initialEntries={['/editions/edition-a/register']}>
         <Routes>
-          <Route path="/editions/:editionId/register" element={<EditionRegistrationEntryPage editionReader={{ getById: async () => currentEdition }} membershipReader={membershipReader} />} />
+          <Route path="/editions/:editionId/register" element={<EditionRegistrationEntryPage editionReader={{ getById: async () => currentEdition }} membershipReader={membershipReader} registrationService={registrationService} />} />
           <Route path="/auth" element={<LocationProbe label="Authentication destination" />} />
           <Route path="/profile" element={<LocationProbe label="Profile destination" />} />
           <Route path="/account-unavailable" element={<p>Account unavailable destination</p>} />
@@ -62,6 +66,16 @@ function renderEntry({
     </AuthContext.Provider>,
   )
   return membershipReader
+}
+
+function emptyRegistrationService(): ParticipantRegistrationGateway {
+  return {
+    listActiveCompanies: vi.fn(async () => []),
+    getPendingCompanyRequest: vi.fn(async () => null),
+    joinEdition: vi.fn(),
+    submitCompanyRequest: vi.fn(),
+    withdrawCompanyRequest: vi.fn(),
+  }
 }
 
 describe('EditionRegistrationEntryPage', () => {
@@ -95,14 +109,55 @@ describe('EditionRegistrationEntryPage', () => {
       },
     })
     expect(await screen.findByText('You are registered')).toBeInTheDocument()
+    expect(screen.getByText('Participant One')).toBeInTheDocument()
+    expect(screen.getAllByText('Tarang Community Edition')).toHaveLength(2)
     expect(screen.getByText('TRG-00001')).toBeInTheDocument()
     expect(screen.getByText('Acme Technologies')).toBeInTheDocument()
   })
 
-  it('shows the Phase 1C.3B boundary without creating a membership', async () => {
+  it('opens company selection without creating a membership in the browser', async () => {
     const reader = renderEntry({ session: { status: 'AUTHENTICATED', firebaseUser, globalUser } })
-    expect(await screen.findByText('Company selection is coming next')).toBeInTheDocument()
+    expect(await screen.findByText('Choose your company')).toBeInTheDocument()
+    expect(screen.getByText('No active company matches this search.')).toBeInTheDocument()
     expect(reader.getOwnMembership).toHaveBeenCalledWith('edition-a', 'user-a')
+  })
+
+  it('shows the server-issued Tarang ID only after refreshing authoritative membership', async () => {
+    const user = userEvent.setup()
+    const confirmedMembership: EditionMembership = {
+      editionId: 'edition-a', userId: 'user-a', tarangId: 'TRG-00042', companyId: 'company-a',
+      companyNameSnapshot: 'Acme Technologies', createdAt: new Date(), updatedAt: new Date(),
+    }
+    const membershipReader = {
+      getOwnMembership: vi.fn()
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(confirmedMembership),
+    }
+    const registrationService: ParticipantRegistrationGateway = {
+      listActiveCompanies: vi.fn(async () => [{
+        id: 'company-a', name: 'Acme Technologies', normalizedName: 'acme technologies', shortName: null,
+        status: 'ACTIVE', website: null, createdAt: new Date(), updatedAt: new Date(),
+      }]),
+      getPendingCompanyRequest: vi.fn(async () => null),
+      joinEdition: vi.fn(async () => ({
+        editionId: 'edition-a', userId: 'user-a', tarangId: 'TRG-00042', companyId: 'company-a', companyNameSnapshot: 'Acme Technologies',
+      })),
+      submitCompanyRequest: vi.fn(),
+      withdrawCompanyRequest: vi.fn(),
+    }
+    render(
+      <AuthContext.Provider value={authValue({ status: 'AUTHENTICATED', firebaseUser, globalUser })}>
+        <MemoryRouter initialEntries={['/editions/edition-a/register']}>
+          <Routes><Route path="/editions/:editionId/register" element={<EditionRegistrationEntryPage editionReader={{ getById: async () => edition() }} membershipReader={membershipReader} registrationService={registrationService} />} /></Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+    await user.click(await screen.findByRole('radio', { name: 'Acme Technologies' }))
+    expect(screen.queryByText('TRG-00042')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Join this edition' }))
+    expect(await screen.findByText('You are registered')).toBeInTheDocument()
+    expect(screen.getByText('TRG-00042')).toBeInTheDocument()
+    expect(membershipReader.getOwnMembership).toHaveBeenCalledTimes(2)
   })
 
   it('does not require authentication or membership reads for closed registration', async () => {
@@ -127,7 +182,7 @@ describe('EditionRegistrationEntryPage', () => {
     const membershipReader = { getOwnMembership: vi.fn(async () => { throw new Error('denied') }) }
     render(
       <AuthContext.Provider value={authValue({ status: 'AUTHENTICATED', firebaseUser, globalUser })}>
-        <MemoryRouter initialEntries={['/editions/edition-a/register']}><Routes><Route path="/editions/:editionId/register" element={<EditionRegistrationEntryPage editionReader={{ getById: async () => edition() }} membershipReader={membershipReader} />} /></Routes></MemoryRouter>
+        <MemoryRouter initialEntries={['/editions/edition-a/register']}><Routes><Route path="/editions/:editionId/register" element={<EditionRegistrationEntryPage editionReader={{ getById: async () => edition() }} membershipReader={membershipReader} registrationService={emptyRegistrationService()} />} /></Routes></MemoryRouter>
       </AuthContext.Provider>,
     )
     expect(await screen.findByRole('alert')).toHaveTextContent('No registration action was taken')

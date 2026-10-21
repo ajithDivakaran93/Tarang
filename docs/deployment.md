@@ -94,6 +94,18 @@ The SPA connects to the Functions emulator at `127.0.0.1:5001` only when the dev
 
 Functions deployment is not part of Hosting preview or live scripts. A reviewed deployment must explicitly select the approved Firebase project and use a Functions-only command such as `firebase deploy --only functions`; it must not be combined with Hosting, Firestore, or Storage deployment by accident. No Functions deployment is performed by this code milestone.
 
+## Participant registration release prerequisites
+
+Before enabling a public edition's `REGISTRATION_OPEN` lifecycle, verify in the exact target project that:
+
+1. Firestore is the intended database and its deployed rules allow only the reviewed active-company query, owner membership read and owner company-request read while denying all direct protected writes.
+2. The `us-central1` callables `joinEdition`, `submitCompanyRequest` and `withdrawCompanyRequest` are deployed from the matching reviewed commit. A Hosting-only release does not deploy them.
+3. Firestore indexes match `firestore.indexes.json`; the participant pending-request query uses equality filters and does not introduce a speculative composite index.
+4. Firebase Phone Authentication, authorized Hosting domains and reCAPTCHA behavior are verified for the target environment.
+5. The edition is public and deliberately moved to `REGISTRATION_OPEN`, its participant identity policy is valid, and active Company Master data has completed the uniqueness-reservation migration.
+
+Release validation must use emulator fixtures or dedicated non-production accounts first. Do not test by creating production memberships, Company Master records or company requests without an approved operational plan.
+
 ## Phase 1C.2B.2 Company Master migration
 
 The callable exports and the web client explicitly target `us-central1`. Treat any future region change as a coordinated endpoint migration. Before the first Company Master callable release, audit production Company Master records for duplicate `normalizedName` values and resolve any duplicates deliberately; the backend will fail closed rather than guess which legacy record owns a name.
