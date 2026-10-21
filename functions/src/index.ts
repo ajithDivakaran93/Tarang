@@ -12,6 +12,11 @@ import {
   updateCompanyMasterHandler,
 } from './companyMaster'
 import { createJoinEditionHandler } from './joinEdition'
+import {
+  createEditionEventHandler,
+  publishEditionEventHandler,
+  updateEditionEventHandler,
+} from './events'
 
 const adminApp = getApps()[0] ?? initializeApp()
 const database = getFirestore(adminApp)
@@ -36,3 +41,6 @@ export const setCompanyMasterStatus = onCall(
   callableOptions,
   setCompanyMasterStatusHandler(database),
 )
+export const createEditionEvent = onCall(callableOptions, createEditionEventHandler(database))
+export const updateEditionEvent = onCall(callableOptions, updateEditionEventHandler(database))
+export const publishEditionEvent = onCall(callableOptions, publishEditionEventHandler(database))

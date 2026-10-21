@@ -73,6 +73,7 @@ export function EditionDetailPage({ service = publicEditionService }: { service?
             <div className="grid gap-1 py-5 sm:grid-cols-[10rem_1fr]"><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Festival</dt><dd className="font-bold text-text-primary">{formatDateRange(edition.startDate, edition.endDate)}</dd></div>
             <div className="grid gap-1 py-5 sm:grid-cols-[10rem_1fr]"><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Registration</dt><dd className="font-bold text-text-primary">{formatRegistrationWindow(edition)}</dd></div>
           </dl>
+          <Link to={`/editions/${encodeURIComponent(edition.id)}/events`} className="mt-7 inline-flex min-h-11 items-center font-bold text-primary hover:text-primary-hover">Explore published events →</Link>
         </Panel>
         <Panel className="relative overflow-hidden p-6 sm:p-9">
           <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-1.5 ${registrationOpen ? 'bg-success' : 'bg-accent'}`} />

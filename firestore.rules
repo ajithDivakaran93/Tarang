@@ -206,6 +206,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /editions/{editionId}/events/{eventId} {
+      allow get: if isAdmin()
+        || (
+          resource.data.id == eventId
+          && resource.data.editionId == editionId
+          && resource.data.status == 'PUBLISHED'
+          && exists(/databases/$(database)/documents/editions/$(editionId))
+          && get(/databases/$(database)/documents/editions/$(editionId)).data.isPublic == true
+        );
+      allow list: if isAdmin()
+        || (
+          resource.data.editionId == editionId
+          && resource.data.status == 'PUBLISHED'
+          && exists(/databases/$(database)/documents/editions/$(editionId))
+          && get(/databases/$(database)/documents/editions/$(editionId)).data.isPublic == true
+        );
+
+      // Event configuration mutations are trusted-backend operations. The backend
+      // enforces edition lifecycle, stable codes and immutable publication.
+      allow create, update, delete: if false;
+    }
+
+    match /editions/{editionId}/eventCodeReservations/{eventCode} {
+      allow read, write: if false;
+    }
+
     match /editions/{editionId}/memberships/{userId} {
       allow get: if (
           !exists(/databases/$(database)/documents/editions/$(editionId)/memberships/$(userId))

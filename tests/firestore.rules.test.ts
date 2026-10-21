@@ -93,6 +93,51 @@ function companyDocument(id: string, overrides: Record<string, unknown> = {}) {
   }
 }
 
+function eventDocument(editionId: string, eventId: string, overrides: Record<string, unknown> = {}) {
+  const timestamp = Timestamp.fromMillis(1_700_000_000_000)
+  return {
+    id: eventId,
+    editionId,
+    name: 'Classical Group Dance',
+    code: 'classical-group-dance',
+    category: 'Dance',
+    type: 'GROUP',
+    mode: 'LIVE',
+    description: 'A live cultural performance.',
+    rules: 'Follow the published time limit.',
+    eligibility: 'Open to edition participants.',
+    minParticipants: 4,
+    maxParticipants: 12,
+    maxEntriesPerParticipant: 1,
+    maxEntriesPerCompany: 2,
+    capacity: 30,
+    feeAmountPaise: 150000,
+    currency: 'INR',
+    registrationOpenAt: timestamp,
+    registrationCloseAt: Timestamp.fromMillis(1_700_100_000_000),
+    startsAt: Timestamp.fromMillis(1_700_200_000_000),
+    endsAt: Timestamp.fromMillis(1_700_210_000_000),
+    venue: 'Main stage',
+    judgingCriteria: ['Technique'],
+    prizes: [{ position: 1, label: 'First', points: 10 }],
+    status: 'PUBLISHED',
+    publishedAt: timestamp,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    ...overrides,
+  }
+}
+
+async function seedEventData() {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const database = context.firestore()
+    await setDoc(doc(database, 'editions', 'public-edition', 'events', 'published-event'), eventDocument('public-edition', 'published-event'))
+    await setDoc(doc(database, 'editions', 'public-edition', 'events', 'draft-event'), eventDocument('public-edition', 'draft-event', { code: 'draft-event', status: 'DRAFT', publishedAt: null }))
+    await setDoc(doc(database, 'editions', 'private-edition', 'events', 'private-event'), eventDocument('private-edition', 'private-event'))
+    await setDoc(doc(database, 'editions', 'public-edition', 'eventCodeReservations', 'classical-group-dance'), { editionId: 'public-edition', eventId: 'published-event', code: 'classical-group-dance', createdAt: Timestamp.fromMillis(1_700_000_000_000) })
+  })
+}
+
 async function seedFoundationData() {
   await environment.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), 'editions', 'public-edition'), editionDocument('public-edition', { isPublic: true }))
@@ -244,6 +289,40 @@ describe('editions security rules', () => {
   it('keeps edition codes immutable', async () => {
     await seedFoundationData()
     await assertFails(updateDoc(doc(adminDb(), 'editions', 'private-edition'), { code: 'changed-code', updatedAt: serverTimestamp() }))
+  })
+})
+
+describe('edition event security rules', () => {
+  it('allows only published events under public editions to public clients', async () => {
+    await seedFoundationData()
+    await seedEventData()
+    const database = environment.unauthenticatedContext().firestore()
+    await assertSucceeds(getDoc(doc(database, 'editions', 'public-edition', 'events', 'published-event')))
+    await assertFails(getDoc(doc(database, 'editions', 'public-edition', 'events', 'draft-event')))
+    await assertFails(getDoc(doc(database, 'editions', 'private-edition', 'events', 'private-event')))
+    await assertSucceeds(getDocs(query(collection(database, 'editions', 'public-edition', 'events'), where('editionId', '==', 'public-edition'), where('status', '==', 'PUBLISHED'))))
+    await assertFails(getDocs(query(collection(database, 'editions', 'public-edition', 'events'), where('status', '==', 'PUBLISHED'))))
+    await assertFails(getDocs(collection(database, 'editions', 'public-edition', 'events')))
+  })
+
+  it('allows admins to read event configuration but denies all direct writes', async () => {
+    await seedFoundationData()
+    await seedEventData()
+    const database = adminDb()
+    const eventRef = doc(database, 'editions', 'public-edition', 'events', 'published-event')
+    await assertSucceeds(getDoc(eventRef))
+    await assertSucceeds(getDocs(collection(database, 'editions', 'public-edition', 'events')))
+    await assertFails(updateDoc(eventRef, { name: 'Changed' }))
+    await assertFails(setDoc(doc(database, 'editions', 'public-edition', 'events', 'new-event'), eventDocument('public-edition', 'new-event')))
+    await assertFails(deleteDoc(eventRef))
+  })
+
+  it('keeps event code reservations backend-only', async () => {
+    await seedFoundationData()
+    await seedEventData()
+    const reference = doc(adminDb(), 'editions', 'public-edition', 'eventCodeReservations', 'classical-group-dance')
+    await assertFails(getDoc(reference))
+    await assertFails(updateDoc(reference, { eventId: 'other-event' }))
   })
 })
 

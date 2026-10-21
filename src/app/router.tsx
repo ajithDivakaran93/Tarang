@@ -17,6 +17,11 @@ import { EditionEditPage } from '@/features/editions/pages/EditionEditPage'
 import { EditionListPage } from '@/features/editions/pages/EditionListPage'
 import { EditionDiscoveryPage } from '@/features/editions/pages/EditionDiscoveryPage'
 import { EditionDetailPage } from '@/features/editions/pages/EditionDetailPage'
+import { AdminEventCreatePage } from '@/features/events/pages/AdminEventCreatePage'
+import { AdminEventEditPage } from '@/features/events/pages/AdminEventEditPage'
+import { AdminEventListPage } from '@/features/events/pages/AdminEventListPage'
+import { PublicEventDetailPage } from '@/features/events/pages/PublicEventDetailPage'
+import { PublicEventListPage } from '@/features/events/pages/PublicEventListPage'
 import { EditionRegistrationEntryPage } from '@/features/membership/pages/EditionRegistrationEntryPage'
 import { JudgeHomePage } from '@/features/judging/pages/JudgeHomePage'
 import { ParticipantHomePage } from '@/features/participant/pages/ParticipantHomePage'
@@ -31,6 +36,8 @@ export function AppRoutes() {
         <Route index element={<PublicHomePage />} />
         <Route path="editions" element={<EditionDiscoveryPage />} />
         <Route path="editions/:editionId" element={<EditionDetailPage />} />
+        <Route path="editions/:editionId/events" element={<PublicEventListPage />} />
+        <Route path="editions/:editionId/events/:eventId" element={<PublicEventDetailPage />} />
         <Route path="editions/:editionId/register" element={<EditionRegistrationEntryPage />} />
         <Route path="login" element={<Navigate to="/auth" replace />} />
         <Route path="auth/*" element={<AuthRoute><AuthenticationPage /></AuthRoute>} />
@@ -45,6 +52,9 @@ export function AppRoutes() {
           <Route path="editions" element={<EditionListPage />} />
           <Route path="editions/new" element={<EditionCreatePage />} />
           <Route path="editions/:editionId" element={<EditionEditPage />} />
+          <Route path="editions/:editionId/events" element={<AdminEventListPage />} />
+          <Route path="editions/:editionId/events/new" element={<AdminEventCreatePage />} />
+          <Route path="editions/:editionId/events/:eventId" element={<AdminEventEditPage />} />
           <Route path="companies" element={<CompanyListPage />} />
           <Route path="companies/new" element={<CompanyCreatePage />} />
           <Route path="companies/:companyId" element={<CompanyEditPage />} />

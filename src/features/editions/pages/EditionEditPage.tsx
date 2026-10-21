@@ -54,7 +54,7 @@ export function EditionEditPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><Link to="/admin/editions" className="text-sm font-semibold text-primary">← Editions</Link><h1 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">{edition.name}</h1><p className="mt-2 font-mono text-xs text-text-secondary">{edition.code}</p></div><EditionStatusBadge status={edition.status} /></header>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><Link to="/admin/editions" className="text-sm font-semibold text-primary">← Editions</Link><h1 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">{edition.name}</h1><p className="mt-2 font-mono text-xs text-text-secondary">{edition.code}</p></div><div className="flex flex-wrap items-center gap-3"><EditionStatusBadge status={edition.status} /><Link to={`/admin/editions/${edition.id}/events`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-primary">Manage events</Link></div></header>
       <LifecyclePanel edition={edition} isSaving={isSaving} onConfirm={transition} />
       <EditionForm key={`${edition.id}-${edition.updatedAt.toISOString()}`} edition={edition} isSaving={isSaving} errors={errors} submitError={submitError} onSubmit={save} />
     </div>
