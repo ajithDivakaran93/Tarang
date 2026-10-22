@@ -12,8 +12,8 @@
 10. **Phase 1C.4B Season 4 preview readiness (implemented, pending review):** reviewed future admin configuration for `tarang-2027`, generated-ID routing verification, nullable-date fallbacks and lifecycle-controlled public/featured/registration presentation. No Firebase edition is created or modified.
 11. **Phase 1C.3B participant registration integration (implemented, pending review):** active Company Master discovery, confirmed existing-company join, authoritative membership confirmation, Other Company submission/pending/withdrawal states, stale-response protection and client regression coverage. Production use still requires the reviewed Functions, rules, indexes, Auth and edition configuration to be deployed and verified.
 12. **Later Phase 1C admin surfaces:** company-request resolution UI remains separately reviewed work.
-13. **Edition configuration:** event types, eligibility and edition company participation after their rules are approved.
-14. **Registration and operations:** participant/group registration, company workflows, volunteer verification and chest allocation, delivered as secured vertical slices.
+13. **Edition configuration:** machine-readable eligibility dimensions and edition company participation after their rules are approved; individual/group event types and live/submission/hybrid modes are already part of Module A.
+14. **Registration and operations:** Module B participant individual/group registration is implemented locally and awaiting review/deployment. Company workflows, payment settlement, volunteer verification and chest allocation remain later secured slices.
 15. **Judging and results:** assignments/anonymity, controlled final entry, audit/correction and scoring after TBD decisions resolve.
 16. **Deferred:** payments, WhatsApp, certificate rendering and optional QR each require separate design review.
 

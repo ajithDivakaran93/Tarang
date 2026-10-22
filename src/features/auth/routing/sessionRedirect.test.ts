@@ -36,6 +36,12 @@ describe('session redirects', () => {
     expect(getAuthRouteRedirect(session('PROFILE_INCOMPLETE'), returnTo)).toBe(`/profile?returnTo=${encodeURIComponent(returnTo)}`)
     expect(getProfileRouteRedirect(session('AUTHENTICATED'), returnTo)).toBe(returnTo)
   })
+  it('preserves a validated event registration path through login and profile completion', () => {
+    const returnTo = '/editions/edition-a/events/event-a/register'
+    expect(getSafeAuthReturnPath(returnTo)).toBe(returnTo)
+    expect(getAuthRouteRedirect(session('AUTHENTICATED'), returnTo)).toBe(returnTo)
+    expect(getAuthRouteRedirect(session('PROFILE_INCOMPLETE'), returnTo)).toBe(`/profile?returnTo=${encodeURIComponent(returnTo)}`)
+  })
   it.each([
     'https://evil.example/path',
     '//evil.example/path',
@@ -47,6 +53,8 @@ describe('session redirects', () => {
     '/editions/%ZZ/register',
     '/editions/edition-a/register?next=https://evil.example',
     '/editions/edition-a/register#continue',
+    '/editions/edition-a/events/event-a/register?next=/admin',
+    '/editions/edition-a/events/%2F/register',
   ])('rejects unsafe authentication return target %s', (returnTo) => {
     expect(getSafeAuthReturnPath(returnTo)).toBeNull()
     expect(getAuthRouteRedirect(session('AUTHENTICATED'), returnTo)).toBe('/participant')

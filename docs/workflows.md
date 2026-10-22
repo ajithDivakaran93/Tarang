@@ -44,6 +44,12 @@ Existing-company join eligibility requires an authenticated, active, profile-com
 
 Tarang ID follows the edition-configured `{prefix}-{zeroPaddedSequence}` concept. Prefix is never inferred from year/name/code. Phase 1C.2A allocation is transactional and backend-only; IDs are immutable and never reused, gaps are acceptable, and configured-width exhaustion stops joining.
 
+## Participant event entry
+
+An edition member opens a published event while the public edition is `REGISTRATION_OPEN` and the event window is active. Individual entries are created transactionally with participant, company and capacity counters. Free entries confirm immediately; paid entries receive a 15-minute `PENDING_PAYMENT` hold and remain unconfirmed.
+
+For a group event, the initiator supplies exact Tarang IDs. The backend verifies ACTIVE same-company edition members and creates a 24-hour `PENDING_MEMBER_CONFIRMATION` entry without claiming event capacity. Invitees authenticate and accept or decline. Final acceptance revalidates every member and atomically claims counters. Decline, pending cancellation and expiry preserve history while releasing holds. Confirmed cancellation/refund behavior is TBD.
+
 ## Volunteer
 
 Within assigned edition/event scope, verify participants and allocate chest numbers. Assignment, override and uniqueness rules are TBD.

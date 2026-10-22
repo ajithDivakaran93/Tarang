@@ -7,7 +7,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return request.auth != null && request.auth.token.admin == true;
+      return request.auth != null
+        && request.auth.token.keys().hasAll(['admin'])
+        && request.auth.token.admin == true;
     }
 
     function isActiveGlobalUser(userId) {
@@ -229,6 +231,40 @@ service cloud.firestore {
     }
 
     match /editions/{editionId}/eventCodeReservations/{eventCode} {
+      allow read, write: if false;
+    }
+
+    match /editions/{editionId}/eventRegistrations/{registrationId} {
+      allow get: if resource.data.id == registrationId
+        && resource.data.editionId == editionId
+        && resource.data.participantIds is list
+        && (
+          isAdmin()
+          || (
+            request.auth != null
+            && request.auth.uid in resource.data.participantIds
+            && isActiveGlobalUser(request.auth.uid)
+          )
+        );
+      allow list: if isAdmin();
+
+      // Registration state, fees, capacity and payment status are backend-owned.
+      allow create, update, delete: if false;
+    }
+
+    match /editions/{editionId}/eventRegistrationCounters/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /editions/{editionId}/eventParticipantRegistrationCounters/{counterId} {
+      allow read, write: if false;
+    }
+
+    match /editions/{editionId}/eventCompanyRegistrationCounters/{counterId} {
+      allow read, write: if false;
+    }
+
+    match /editions/{editionId}/eventRegistrationIdempotency/{requestId} {
       allow read, write: if false;
     }
 

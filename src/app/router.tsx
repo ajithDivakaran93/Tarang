@@ -22,6 +22,9 @@ import { AdminEventEditPage } from '@/features/events/pages/AdminEventEditPage'
 import { AdminEventListPage } from '@/features/events/pages/AdminEventListPage'
 import { PublicEventDetailPage } from '@/features/events/pages/PublicEventDetailPage'
 import { PublicEventListPage } from '@/features/events/pages/PublicEventListPage'
+import { EventRegistrationPage } from '@/features/registrations/pages/EventRegistrationPage'
+import { EventRegistrationDetailPage } from '@/features/registrations/pages/EventRegistrationDetailPage'
+import { MyEventRegistrationsPage } from '@/features/registrations/pages/MyEventRegistrationsPage'
 import { EditionRegistrationEntryPage } from '@/features/membership/pages/EditionRegistrationEntryPage'
 import { JudgeHomePage } from '@/features/judging/pages/JudgeHomePage'
 import { ParticipantHomePage } from '@/features/participant/pages/ParticipantHomePage'
@@ -38,12 +41,15 @@ export function AppRoutes() {
         <Route path="editions/:editionId" element={<EditionDetailPage />} />
         <Route path="editions/:editionId/events" element={<PublicEventListPage />} />
         <Route path="editions/:editionId/events/:eventId" element={<PublicEventDetailPage />} />
+        <Route path="editions/:editionId/events/:eventId/register" element={<ProtectedRoute preserveCurrentPath><EventRegistrationPage /></ProtectedRoute>} />
         <Route path="editions/:editionId/register" element={<EditionRegistrationEntryPage />} />
         <Route path="login" element={<Navigate to="/auth" replace />} />
         <Route path="auth/*" element={<AuthRoute><AuthenticationPage /></AuthRoute>} />
         <Route path="profile" element={<ProfileRoute><ProfileCompletionPage /></ProfileRoute>} />
         <Route path="account-unavailable" element={<AccountUnavailablePage />} />
         <Route path="participant/*" element={<ProtectedRoute><ParticipantHomePage /></ProtectedRoute>} />
+        <Route path="participant/editions/:editionId/events" element={<ProtectedRoute><MyEventRegistrationsPage /></ProtectedRoute>} />
+        <Route path="participant/editions/:editionId/registrations/:registrationId" element={<ProtectedRoute><EventRegistrationDetailPage /></ProtectedRoute>} />
         <Route path="company/*" element={<ProtectedRoute><CompanyHomePage /></ProtectedRoute>} />
         <Route path="volunteer/*" element={<ProtectedRoute><VolunteerHomePage /></ProtectedRoute>} />
         <Route path="judge/*" element={<ProtectedRoute><JudgeHomePage /></ProtectedRoute>} />

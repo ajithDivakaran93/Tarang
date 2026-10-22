@@ -537,6 +537,65 @@ describe('participant identity infrastructure security rules', () => {
   })
 })
 
+describe('event registration security rules', () => {
+  const registrationPath = ['editions', 'edition-a', 'eventRegistrations', 'registration-a'] as const
+  const registration = {
+    id: 'registration-a', editionId: 'edition-a', eventId: 'event-a', eventCodeSnapshot: 'solo-song', eventNameSnapshot: 'Solo Song',
+    type: 'INDIVIDUAL', participantIds: [OWNER_UID], participantTarangIds: ['TRG26-00001'], confirmedParticipantIds: [OWNER_UID], pendingParticipantIds: [],
+    initiatorUserId: OWNER_UID, companyId: 'active-company', companyNameSnapshot: 'UST Global', origin: 'PARTICIPANT', paymentResponsibility: { type: 'PARTICIPANT', userId: OWNER_UID, companyId: null, batchId: null }, paymentOrderId: null,
+    amountPaise: 0, currency: 'INR', status: 'CONFIRMED', paymentStatus: 'NOT_REQUIRED', idempotencyKey: 'request-1234567890',
+    expiresAt: null, cancelledAt: null, cancelledByUid: null, createdAt: Timestamp.fromMillis(1_700_000_000_000), updatedAt: Timestamp.fromMillis(1_700_000_000_000),
+  }
+
+  beforeEach(async () => {
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await seedActiveUser(OTHER_UID, '+919123456789')
+    await environment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), ...registrationPath), registration)
+    })
+  })
+
+  it('allows an active participant to read only a registration containing their UID', async () => {
+    await assertSucceeds(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), ...registrationPath)))
+    await assertFails(getDoc(doc(authenticatedDb(OTHER_UID, '+919123456789'), ...registrationPath)))
+    await assertFails(getDoc(doc(environment.unauthenticatedContext().firestore(), ...registrationPath)))
+  })
+
+  it('denies participant collection queries even when constrained to the owner', async () => {
+    const owner = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertFails(getDocs(query(collection(owner, 'editions', 'edition-a', 'eventRegistrations'), where('participantIds', 'array-contains', OWNER_UID))))
+    await assertFails(getDocs(collection(owner, 'editions', 'edition-a', 'eventRegistrations')))
+    await assertFails(getDocs(query(collection(owner, 'editions', 'edition-a', 'eventRegistrations'), where('participantIds', 'array-contains', OTHER_UID))))
+  })
+
+  it('fails closed for malformed edition and document identity', async () => {
+    await environment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'editions', 'edition-a', 'eventRegistrations', 'bad-id'), { ...registration, id: 'different' })
+      await setDoc(doc(context.firestore(), 'editions', 'edition-a', 'eventRegistrations', 'bad-edition'), { ...registration, id: 'bad-edition', editionId: 'edition-b' })
+    })
+    const owner = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertFails(getDoc(doc(owner, 'editions', 'edition-a', 'eventRegistrations', 'bad-id')))
+    await assertFails(getDoc(doc(owner, 'editions', 'edition-a', 'eventRegistrations', 'bad-edition')))
+    await assertFails(getDoc(doc(adminDb(), 'editions', 'edition-a', 'eventRegistrations', 'bad-id')))
+  })
+
+  it('denies all direct registration writes including admin clients', async () => {
+    await assertFails(setDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-a', 'eventRegistrations', 'new'), { ...registration, id: 'new' }))
+    await assertFails(updateDoc(doc(adminDb(), ...registrationPath), { status: 'CANCELLED' }))
+    await assertFails(deleteDoc(doc(adminDb(), ...registrationPath)))
+  })
+
+  it('keeps counters and idempotency state backend-only', async () => {
+    for (const path of [
+      ['eventRegistrationCounters', 'event-a'], ['eventParticipantRegistrationCounters', 'participant-key'],
+      ['eventCompanyRegistrationCounters', 'company-key'], ['eventRegistrationIdempotency', 'request-key'],
+    ]) {
+      await assertFails(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-a', path[0], path[1])))
+      await assertFails(getDoc(doc(adminDb(), 'editions', 'edition-a', path[0], path[1])))
+    }
+  })
+})
+
 describe('companies security rules', () => {
   it('allows authenticated active-company reads but hides inactive companies', async () => {
     await seedFoundationData()

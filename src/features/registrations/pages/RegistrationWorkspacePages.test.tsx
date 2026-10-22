@@ -1,0 +1,45 @@
+import type { User } from 'firebase/auth'
+import { Timestamp } from 'firebase/firestore'
+import type { ReactNode } from 'react'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import { AuthContext } from '@/features/auth/context/AuthContext'
+import type { GlobalUser } from '@/features/auth/types/globalUser'
+import type { EventRegistration } from '../types/eventRegistration'
+import { EventRegistrationDetailPage } from './EventRegistrationDetailPage'
+import { MyEventRegistrationsPage } from './MyEventRegistrationsPage'
+
+const firebaseUser = { uid: 'user-a', phoneNumber: '+919876543210' } as User
+const globalUser: GlobalUser = { uid: 'user-a', mobileE164: '+919876543210', mobileVerified: true, fullName: 'Participant One', email: null, status: 'ACTIVE', profileCompleted: true, createdAt: Timestamp.now(), updatedAt: Timestamp.now() }
+function registration(overrides: Partial<EventRegistration> = {}): EventRegistration { return { id: 'registration-a', editionId: 'edition-a', eventId: 'event-a', eventCodeSnapshot: 'solo-song', eventNameSnapshot: 'Solo Song', type: 'INDIVIDUAL', participantIds: ['user-a'], participantTarangIds: ['TRG26-00001'], confirmedParticipantIds: ['user-a'], pendingParticipantIds: [], initiatorUserId: 'user-a', companyId: 'company-a', companyNameSnapshot: 'Example Company', origin: 'PARTICIPANT', paymentResponsibility: { type: 'PARTICIPANT', userId: 'user-a', companyId: null, batchId: null }, paymentOrderId: null, amountPaise: 25000, currency: 'INR', status: 'PENDING_PAYMENT', paymentStatus: 'PENDING', idempotencyKey: 'request-1234567890', expiresAt: new Date(Date.now() + 60_000), cancelledAt: null, cancelledByUid: null, createdAt: new Date(), updatedAt: new Date(), ...overrides } }
+function context(children: ReactNode) { return <AuthContext.Provider value={{ session: { status: 'AUTHENTICATED', firebaseUser, globalUser }, logout: vi.fn(), completeProfile: vi.fn() }}>{children}</AuthContext.Provider> }
+
+describe('registration workspace pages', () => {
+  it('transitions from loading to the empty My Events state', async () => {
+    let resolve!: (value: EventRegistration[]) => void; const pending = new Promise<EventRegistration[]>((done) => { resolve = done })
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/events']}><Routes><Route path="/participant/editions/:editionId/events" element={<MyEventRegistrationsPage registrationReader={{ listMine: () => pending }} />} /></Routes></MemoryRouter>))
+    expect(screen.getByText('Loading your event registrations')).toBeInTheDocument(); resolve([])
+    expect(await screen.findByText('No event registrations yet')).toBeInTheDocument()
+  })
+
+  it('presents a safe My Events error state', async () => {
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/events']}><Routes><Route path="/participant/editions/:editionId/events" element={<MyEventRegistrationsPage registrationReader={{ listMine: async () => { throw new Error('offline') } }} />} /></Routes></MemoryRouter>))
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded')
+  })
+
+  it('shows paid entries as pending and never as paid success', async () => {
+    const item = registration(); const gateway = { listMine: async () => [item], respond: vi.fn(async () => item), cancel: vi.fn(async () => item) }
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/registrations/registration-a']}><Routes><Route path="/participant/editions/:editionId/registrations/:registrationId" element={<EventRegistrationDetailPage registrationGateway={gateway} />} /></Routes></MemoryRouter>))
+    expect(await screen.findByText('Payment pending')).toBeInTheDocument(); expect(screen.getByText(/Payment checkout is not active yet/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
+  })
+
+  it('lets only an invited participant explicitly accept a group entry', async () => {
+    const user = userEvent.setup(); const invited = registration({ type: 'GROUP', participantIds: ['user-a', 'user-b'], participantTarangIds: ['TRG26-00001', 'TRG26-00002'], confirmedParticipantIds: ['user-b'], pendingParticipantIds: ['user-a'], initiatorUserId: 'user-b', status: 'PENDING_MEMBER_CONFIRMATION', paymentStatus: 'NOT_REQUIRED', amountPaise: 0 })
+    const confirmed = { ...invited, status: 'CONFIRMED' as const, confirmedParticipantIds: ['user-a', 'user-b'], pendingParticipantIds: [], expiresAt: null }
+    const gateway = { listMine: async () => [invited], respond: vi.fn(async () => confirmed), cancel: vi.fn(async () => invited) }
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/registrations/registration-a']}><Routes><Route path="/participant/editions/:editionId/registrations/:registrationId" element={<EventRegistrationDetailPage registrationGateway={gateway} />} /></Routes></MemoryRouter>))
+    await user.click(await screen.findByRole('button', { name: 'Accept invitation' })); expect(gateway.respond).toHaveBeenCalledWith('edition-a', 'registration-a', 'ACCEPT'); expect(await screen.findByText('Confirmed')).toBeInTheDocument()
+  })
+})

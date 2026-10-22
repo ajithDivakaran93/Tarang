@@ -166,7 +166,13 @@ updatedAt: Timestamp
 
 This global backend-only document is the serialization point for canonical Company Master names. The SHA-256 hex key is path-safe and collision-resistant; storing and verifying the full normalized value makes a mismatch fail closed. Inactive companies retain ownership. A rename creates/claims the target and releases the old reservation in the same transaction, allowing the old name to be reused only after commit. Existing unreserved companies are backfilled only when a bounded exact-name query proves exactly one owner. Existing duplicates are not repaired automatically.
 
-No Phase 1C.1 production query requires a composite index, so `firestore.indexes.json` remains empty. Future participant discovery, active-company search and cross-edition reporting indexes must be added only with their implementing queries.
+Phase 1C.1 itself required no index. Module B adds one collection-group single-field override for `eventRegistrations.expiresAt`, used only by the bounded trusted expiry worker. Future reporting indexes must be added only with their implementing queries.
+
+## Participant event registrations
+
+`editions/{editionId}/eventRegistrations/{registrationId}` stores the authoritative entry with explicit edition/event references, immutable event and company snapshots, entry type, participant UID/Tarang-ID lists, confirmed/pending members, initiator, origin, trusted amount/currency, payment responsibility and order correlation, registration/payment state, expiry and audit timestamps. Registration data is never copied into global user or membership documents.
+
+Backend-only support lives in the edition's `eventRegistrationCounters`, `eventParticipantRegistrationCounters`, `eventCompanyRegistrationCounters` and `eventRegistrationIdempotency` subcollections. Collision-resistant hashed keys make arbitrary identifiers path-safe, while each document retains explicit edition/event identity. `origin: COMPANY` and company/batch payment responsibility are reserved for later trusted Company Portal writers; participant callables write only `origin: PARTICIPANT`.
 
 ## Scoring invariants
 
@@ -175,4 +181,4 @@ No Phase 1C.1 production query requires a composite index, so `firestore.indexes
 
 ## TBD
 
-Provisional-user matching/claim/merge; participant-identity policy administration; allocator deployment/recovery; audited company-request reservation recovery/migration; legacy duplicate Company Master remediation and production reservation rollout audit; exceptional edition reopen; edition cloning; race-free edition-code reservation; event types/eligibility; registration states; company verification roles; invitations; chest-number uniqueness; judge assignment/anonymity; result corrections/audit; and retention.
+Provisional-user matching/claim/merge; participant-identity policy administration; allocator deployment/recovery; audited company-request reservation recovery/migration; legacy duplicate Company Master remediation and production reservation rollout audit; exceptional edition reopen; edition cloning; race-free edition-code reservation; machine-readable event eligibility; payment settlement/refund transitions; company verification roles; associate invitations; chest-number uniqueness; judge assignment/anonymity; result corrections/audit; and retention.

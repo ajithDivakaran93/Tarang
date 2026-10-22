@@ -38,7 +38,7 @@ export function ParticipantHomePage() {
           <div className="flex h-full min-h-64 flex-col items-start justify-center">
             <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/8 text-xl text-primary">✦</span>
             <h2 className="mt-5 text-2xl font-bold tracking-tight">Discover a Tarang edition</h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-text-secondary">Browse public editions to see festival dates and whether participant registration is open. Company selection remains a reviewed next step.</p>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-text-secondary">Browse public editions, join an eligible edition, and register for published events with authoritative status tracking.</p>
             <Link to="/editions" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-text-on-primary shadow-lift transition-colors hover:bg-primary-hover">Explore editions</Link>
           </div>
         </Panel>

@@ -30,7 +30,7 @@ describe('public event pages', () => {
   it('shows authoritative event detail without fabricating registration success', async () => {
     render(<MemoryRouter initialEntries={['/editions/edition-a/events/event-a']}><Routes><Route path="/editions/:editionId/events/:eventId" element={<PublicEventDetailPage editionReader={{ getById: async () => edition }} eventReader={{ getPublished: async () => festivalEvent() }} />} /></Routes></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: 'Classical Group Dance' })).toBeInTheDocument()
-    expect(screen.getByText(/No event registration has been created/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Register for this event' })).toHaveAttribute('href', '/editions/edition-a/events/event-a/register')
     expect(screen.queryByText(/successfully registered/i)).not.toBeInTheDocument()
   })
 })

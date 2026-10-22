@@ -5,7 +5,7 @@
 The event-registration MVP is intentionally split so each security boundary can be reviewed and deployed independently.
 
 1. **Module A — event configuration and catalog:** edition-scoped event drafts, trusted admin mutations, publication validation and public published-event reads.
-2. **Module B — participant entries:** membership-backed individual/group entries, server-enforced eligibility, limits and checkout preparation.
+2. **Module B — participant entries (implemented locally; deployment pending review):** membership-backed individual/group entries, server-enforced lifecycle and configured limits, consent-based invitations and checkout preparation.
 3. **Module C — Company Portal:** verified company access, authenticated associates, invitations, bulk entries and consolidated checkout preparation.
 4. **Module D — payments:** provider-independent orders, signed webhook verification, idempotent settlement, receipts and reconciliation. The gateway and merchant configuration remain TBD.
 5. **Module E — operations:** event-wise verification, volunteer workflows and chest-number allocation. Judge views continue to use anonymous identifiers where applicable.
@@ -46,7 +46,21 @@ Public clients may read only `PUBLISHED` events whose parent edition is public. 
 
 Module A does not create event registrations. The public detail view shows registration availability only when the parent edition is public and `REGISTRATION_OPEN`, the event is published, and the event registration window contains the current time. It explicitly states that participant event entry follows in Module B.
 
-Module B must re-read the event, membership and all limits inside trusted backend operations. It must never trust fee, eligibility, member lists, capacity or success state sent by the browser.
+Module B re-reads the user, edition, event, membership and counters inside trusted backend operations. It never trusts fees, company identity, capacity or success state sent by the browser.
+
+## Module B registration model and workflow
+
+Participant registrations live at `editions/{editionId}/eventRegistrations/{registrationId}`. They store explicit edition/event identity, immutable event/company snapshots, participant UID and Tarang-ID lists, initiator, origin, trusted INR fee, payment responsibility/order correlation, status, expiry and audit timestamps. Group entries are participant lists and never introduce team names.
+
+Registration states are `PENDING_MEMBER_CONFIRMATION`, `PENDING_PAYMENT`, `CONFIRMED`, `CANCELLED`, `DECLINED` and `EXPIRED`. Payment states are `NOT_REQUIRED`, `NOT_STARTED`, `PENDING`, `PAID`, `FAILED` and `EXPIRED`. This phase never produces `PAID` from a browser action. Free entries confirm after every check and group consent. Paid entries stop at `PENDING_PAYMENT` until a future trusted settlement.
+
+Any future payment webhook must re-read the registration inside its settlement transaction and may confirm only an unexpired `PENDING_PAYMENT` registration whose payment state is still `PENDING` and whose order correlation matches. `CANCELLED`, `DECLINED`, `EXPIRED` or otherwise terminal registrations must reject delayed settlement; a gateway success received after reservation release must enter reconciliation/refund handling instead of reclaiming capacity or confirming the entry. The expiry worker re-checks status and deadline transactionally, clears `expiresAt`, and therefore releases each hold at most once even when Scheduler retries the invocation.
+
+Functions v2 callables in `us-central1` provide creation, group response, cancellation and owner listing. Exact Tarang IDs resolve group members without returning profiles. Every invited participant must authenticate and accept. Cross-company groups are unresolved, so the implementation fails closed and permits same-company groups only.
+
+Backend-only idempotency documents and per-event, per-participant and per-company counters enforce retries, capacity and configured limits transactionally. Paid holds expire after 15 minutes; incomplete group confirmation expires after 24 hours. A bounded scheduled worker transactionally rechecks and releases expired holds. These durations are explicit initial operational policy and may become configurable only after product review.
+
+The single existing event fee is interpreted as the fee per registration entry. A different per-person/group fee policy requires an explicit event-schema decision. The organizer-authored `eligibility` text is displayed but is not machine-readable; automated age, gender or employment checks remain TBD and are not inferred from prose.
 
 ## Unresolved decisions
 
@@ -56,3 +70,4 @@ Module B must re-read the event, membership and all limits inside trusted backen
 - Submission artifact requirements, storage quotas and deadlines beyond the event window are TBD.
 - Capacity waitlists, cross-event participation conflicts and per-category aggregate limits are TBD.
 - Company Account verification, invitation expiry and consolidated-payment rules are deferred to Module C review.
+- Payment provider, trusted order creation/settlement, retries and receipts remain Module D. Paid Module B entries therefore remain unconfirmed.

@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import { publicEditionService } from '@/features/editions/services/publicEditionServiceInstance'
+import type { Edition } from '@/features/editions/types/edition'
+import { eventService } from '@/features/events/services/eventServiceInstance'
+import { canEnterEventRegistration } from '@/features/events/services/eventPresentation'
+import type { FestivalEvent } from '@/features/events/types/event'
+import { membershipService } from '@/features/membership/services/membershipServiceInstance'
+import type { EditionMembership } from '@/features/membership/types/membership'
+import { Alert } from '@/shared/ui/Alert'
+import { Button } from '@/shared/ui/Button'
+import { LoadingIndicator } from '@/shared/ui/LoadingIndicator'
+import { Panel } from '@/shared/ui/Panel'
+import { eventRegistrationErrorMessage } from '../services/EventRegistrationService'
+import type { EventRegistrationService } from '../services/EventRegistrationService'
+import { eventRegistrationService } from '../services/eventRegistrationServiceInstance'
+import type { EventRegistration } from '../types/eventRegistration'
+import { RegistrationStatusBadge } from '../components/RegistrationStatusBadge'
+
+type State = { status: 'LOADING' } | { status: 'ERROR' | 'NOT_FOUND' } | { status: 'READY'; edition: Edition; event: FestivalEvent; membership: EditionMembership | null }
+
+function requestKey() { return globalThis.crypto?.randomUUID?.() ?? `request-${Date.now()}-${Math.random().toString(36).slice(2)}` }
+
+interface EventRegistrationPageProps {
+  editionReader?: { getById(id: string): Promise<Edition | null> }
+  eventReader?: { getPublished(editionId: string, eventId: string): Promise<FestivalEvent | null> }
+  membershipReader?: { getOwnMembership(editionId: string, userId: string): Promise<EditionMembership | null> }
+  registrationGateway?: Pick<EventRegistrationService, 'createIndividual' | 'createGroup'>
+}
+
+export function EventRegistrationPage({
+  editionReader = publicEditionService,
+  eventReader = eventService,
+  membershipReader = membershipService,
+  registrationGateway = eventRegistrationService,
+}: EventRegistrationPageProps = {}) {
+  const { editionId = '', eventId = '' } = useParams(); const { session } = useAuth()
+  const [state, setState] = useState<State>({ status: 'LOADING' }); const [members, setMembers] = useState(''); const [confirmed, setConfirmed] = useState(false)
+  const [saving, setSaving] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState<EventRegistration | null>(null)
+  const keyRef = useRef(requestKey()); const authenticatedUid = session.status === 'AUTHENTICATED' ? session.firebaseUser.uid : null
+  const requestScope = `${authenticatedUid ?? 'anonymous'}:${editionId}:${eventId}`; const requestScopeRef = useRef(requestScope)
+  useEffect(() => {
+    if (!authenticatedUid) return
+    let active = true; requestScopeRef.current = requestScope; keyRef.current = requestKey(); setState({ status: 'LOADING' }); setResult(null); setError(''); setSaving(false); setMembers(''); setConfirmed(false)
+    void Promise.all([editionReader.getById(editionId), eventReader.getPublished(editionId, eventId), membershipReader.getOwnMembership(editionId, authenticatedUid)])
+      .then(([edition, event, membership]) => { if (!active) return; setState(edition && event ? { status: 'READY', edition, event, membership } : { status: 'NOT_FOUND' }) })
+      .catch(() => active && setState({ status: 'ERROR' }))
+    return () => { active = false }
+  }, [authenticatedUid, editionId, eventId, editionReader, eventReader, membershipReader, requestScope])
+  if (session.status !== 'AUTHENTICATED') return null
+  if (state.status === 'LOADING') return <Panel className="flex min-h-64 items-center justify-center"><LoadingIndicator label="Preparing event registration" /></Panel>
+  if (state.status === 'NOT_FOUND') return <Alert tone="info">This event is unavailable or does not exist.</Alert>
+  if (state.status === 'ERROR') return <Alert tone="error">Registration information could not be loaded.</Alert>
+  const { edition, event, membership } = state; const available = canEnterEventRegistration(edition, event)
+  const memberIds = members.split(/[\s,]+/).map((item) => item.trim().toUpperCase()).filter(Boolean)
+  async function submit() {
+    if (!confirmed) { setError('Confirm that the registration details are correct.'); return }
+    const submissionScope = requestScope; setSaving(true); setError('')
+    try {
+      const created = event.type === 'INDIVIDUAL'
+        ? await registrationGateway.createIndividual(edition.id, event.id, keyRef.current)
+        : await registrationGateway.createGroup(edition.id, event.id, memberIds, keyRef.current)
+      if (requestScopeRef.current === submissionScope) setResult(created)
+    } catch (cause) { if (requestScopeRef.current === submissionScope) setError(eventRegistrationErrorMessage(cause)) }
+    finally { if (requestScopeRef.current === submissionScope) setSaving(false) }
+  }
+  if (result) return <div className="space-y-6"><Panel className="p-6 sm:p-9"><RegistrationStatusBadge status={result.status} /><h1 className="mt-4 text-3xl font-bold text-primary">Registration recorded</h1><p className="mt-3 text-text-secondary">{result.status === 'CONFIRMED' ? 'Your free event entry is confirmed.' : result.status === 'PENDING_PAYMENT' ? 'Your place is reserved temporarily. Payment is not yet available and the entry is not confirmed.' : 'Invited group members must accept before this entry can proceed.'}</p><dl className="mt-6 grid gap-4 border-y border-border py-5 sm:grid-cols-2"><div><dt className="text-xs font-bold uppercase text-text-secondary">Event</dt><dd className="mt-1 font-semibold">{result.eventNameSnapshot}</dd></div><div><dt className="text-xs font-bold uppercase text-text-secondary">Amount</dt><dd className="mt-1 font-semibold">{result.amountPaise === 0 ? 'Free' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: result.currency }).format(result.amountPaise / 100)}</dd></div></dl><Link className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-action px-5 font-bold text-white" to={`/participant/editions/${edition.id}/registrations/${result.id}`}>View registration</Link></Panel></div>
+  return <div className="space-y-7"><Link className="inline-flex min-h-11 items-center font-bold text-primary" to={`/editions/${edition.id}/events/${event.id}`}>← Event details</Link><header><p className="text-xs font-bold uppercase tracking-[0.2em] text-action">Participant entry</p><h1 className="mt-2 text-4xl font-bold tracking-tight text-primary">{event.name}</h1><p className="mt-3 text-text-secondary">Review trusted event details before submitting. No payment success is simulated.</p></header>
+    {!membership && <Alert tone="info">Join this edition before registering for an event. <Link className="font-bold underline" to={`/editions/${edition.id}/register`}>Complete edition registration</Link>.</Alert>}
+    {!available && <Alert tone="info">Registration is unavailable for the current edition lifecycle or event window.</Alert>}
+    {membership && available && <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]"><Panel className="p-6 sm:p-8"><h2 className="text-2xl font-bold">{event.type === 'GROUP' ? 'Build your group' : 'Individual entry'}</h2><dl className="mt-5 grid gap-4 sm:grid-cols-2"><div><dt className="text-xs font-bold uppercase text-text-secondary">Tarang ID</dt><dd className="mt-1 font-semibold">{membership.tarangId}</dd></div><div><dt className="text-xs font-bold uppercase text-text-secondary">Company</dt><dd className="mt-1 font-semibold">{membership.companyNameSnapshot}</dd></div></dl>{event.type === 'GROUP' && <div className="mt-6"><label htmlFor="member-ids" className="block text-sm font-bold">Invite member Tarang IDs</label><p id="member-help" className="mt-1 text-sm text-text-secondary">Enter one ID per line or separate with commas. Members see only the invitation and must accept it themselves.</p><textarea id="member-ids" aria-describedby="member-help" value={members} onChange={(e) => setMembers(e.target.value)} rows={6} className="mt-3 w-full rounded-xl border border-border bg-surface p-4 focus:border-primary focus:outline-none focus:ring-4 focus:ring-focus-ring/25" placeholder="TRG26-00002&#10;TRG26-00003" /><p className="mt-2 text-sm text-text-secondary">{memberIds.length + 1} participant{memberIds.length === 0 ? '' : 's'} including you · required {event.minParticipants}–{event.maxParticipants}</p></div>}<label className="mt-6 flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-1 h-5 w-5 accent-primary" /><span>I confirm the entry details and understand that invited members must consent.</span></label>{error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}<Button className="mt-6 w-full sm:w-auto" isLoading={saving} loadingLabel="Submitting registration" onClick={() => void submit()}>{event.type === 'GROUP' ? 'Create group invitation' : event.feeAmountPaise === 0 ? 'Confirm free registration' : 'Reserve for checkout'}</Button></Panel>
+      <Panel className="h-fit p-6"><p className="text-xs font-bold uppercase text-action">Trusted fee summary</p><p className="mt-3 text-3xl font-bold text-primary">{event.feeAmountPaise === 0 ? 'Free' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(event.feeAmountPaise / 100)}</p><p className="mt-3 text-sm leading-6 text-text-secondary">The server re-reads this fee and all limits. Paid entries remain unconfirmed until a future trusted payment settlement.</p></Panel></div>}
+  </div>
+}

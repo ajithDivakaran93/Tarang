@@ -88,7 +88,7 @@ function storedData(input: FestivalEventInput) {
   }
 }
 
-function parseStoredEvent(snapshot: DocumentSnapshot, editionId: string, eventId: string) {
+export function parseStoredEvent(snapshot: DocumentSnapshot, editionId: string, eventId: string) {
   if (!snapshot.exists) throw new HttpsError('not-found', 'Event was not found.')
   const data = snapshot.data() as DocumentData
   if (!hasExactFields(data, EVENT_FIELDS) || data.id !== eventId || data.editionId !== editionId || !['DRAFT', 'PUBLISHED'].includes(data.status) || data.currency !== 'INR') {

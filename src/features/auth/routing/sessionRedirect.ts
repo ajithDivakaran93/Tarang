@@ -1,6 +1,7 @@
 import type { AuthSessionState } from '../types/session'
 
-const registrationReturnPath = /^\/editions\/([^/?#]+)\/register$/
+const editionRegistrationReturnPath = /^\/editions\/([^/?#]+)\/register$/
+const eventRegistrationReturnPath = /^\/editions\/([^/?#]+)\/events\/([^/?#]+)\/register$/
 
 function decodeValidEditionId(encodedEditionId: string) {
   try {
@@ -26,11 +27,19 @@ export function getSafeAuthReturnPath(value: string | null | undefined) {
       url.origin !== 'https://tarang.invalid'
       || url.search
       || url.hash
-      || !registrationReturnPath.test(url.pathname)
+      || (!editionRegistrationReturnPath.test(url.pathname) && !eventRegistrationReturnPath.test(url.pathname))
     ) return null
-    const match = url.pathname.match(registrationReturnPath)
-    const editionId = match ? decodeValidEditionId(match[1]) : null
-    return editionId ? `/editions/${encodeURIComponent(editionId)}/register` : null
+    const editionMatch = url.pathname.match(editionRegistrationReturnPath)
+    if (editionMatch) {
+      const editionId = decodeValidEditionId(editionMatch[1])
+      return editionId ? `/editions/${encodeURIComponent(editionId)}/register` : null
+    }
+    const eventMatch = url.pathname.match(eventRegistrationReturnPath)
+    const editionId = eventMatch ? decodeValidEditionId(eventMatch[1]) : null
+    const eventId = eventMatch ? decodeValidEditionId(eventMatch[2]) : null
+    return editionId && eventId
+      ? `/editions/${encodeURIComponent(editionId)}/events/${encodeURIComponent(eventId)}/register`
+      : null
   } catch {
     return null
   }

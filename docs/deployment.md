@@ -119,3 +119,7 @@ Use this reviewed rollout order for the first migration:
 5. Confirm a cached legacy client receives `permission-denied` for direct writes, then end the maintenance window.
 
 Do not deploy the callable-enabled client first while direct writes remain open: cached older clients could still bypass normalized-name reservations. The rules-first boundary intentionally makes old clients fail closed for the brief interval before Hosting is updated. Each deployment must use an explicit `--only functions`, `--only firestore:rules`, or `--only hosting` target; do not combine resources into one broad Firebase deployment. Roll back the client and Functions only together with a reviewed data/rules plan—loosening Company Master rules to restore legacy writes would reintroduce the uniqueness defect.
+
+## Module B registration deployment prerequisites
+
+Module B adds participant registration callables and the `expireEventRegistrationReservations` scheduled function in `us-central1`. Before enabling event entry, deploy and verify the reviewed `eventRegistrations.expiresAt` collection-group index, then the Functions, Rules and client from the same reviewed release. The scheduled function requires the billing and scheduler services expected by Functions v2. Verify expiry releases against non-production emulator/staging data. Paid event registration must remain unavailable until a separately reviewed provider, order-creation operation and signed settlement webhook exist.

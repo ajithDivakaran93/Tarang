@@ -1,0 +1,172 @@
+import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
+import { createHash } from 'node:crypto'
+import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
+import type { CallableRequest } from 'firebase-functions/v2/https'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import {
+  cancelEventRegistrationHandler,
+  createGroupEventRegistrationHandler,
+  createIndividualEventRegistrationHandler,
+  listMyEventRegistrationsHandler,
+  respondToGroupEventRegistrationHandler,
+} from '../src/eventRegistrations'
+import { createExpireEventRegistrationsHandler } from '../src/expireEventRegistrations'
+
+const PROJECT_ID = 'demo-tarang-phase1c2a'; const EDITION = 'edition-registration'; const EVENT = 'event-a'; const COMPANY = 'company-a'
+let app: App; let database: Firestore
+let createIndividual: ReturnType<typeof createIndividualEventRegistrationHandler>; let createGroup: ReturnType<typeof createGroupEventRegistrationHandler>; let respond: ReturnType<typeof respondToGroupEventRegistrationHandler>; let cancel: ReturnType<typeof cancelEventRegistrationHandler>; let listMine: ReturnType<typeof listMyEventRegistrationsHandler>; let expire: ReturnType<typeof createExpireEventRegistrationsHandler>
+function request(uid: string | null, data: unknown) { return { auth: uid ? { uid, token: {} } : undefined, data } as unknown as CallableRequest<unknown> }
+function user(uid: string, overrides: Record<string, unknown> = {}) { const now = Timestamp.now(); return { uid, mobileE164: '+919876543210', mobileVerified: true, fullName: `Participant ${uid}`, email: null, status: 'ACTIVE', profileCompleted: true, createdAt: now, updatedAt: now, ...overrides } }
+function edition(overrides: Record<string, unknown> = {}) { const now = Timestamp.now(); return { id: EDITION, name: 'Tarang', code: 'tarang', seasonLabel: null, status: 'REGISTRATION_OPEN', startDate: null, endDate: null, registrationOpenAt: null, registrationCloseAt: null, isPublic: true, isFeatured: false, branding: { title: null, subtitle: null, logoUrl: null }, featureFlags: { companyPortal: false, submissions: false, whatsapp: false, certificates: false, publicLeaderboard: false, qr: false }, createdAt: now, updatedAt: now, ...overrides } }
+function event(type: 'INDIVIDUAL' | 'GROUP' = 'INDIVIDUAL', overrides: Record<string, unknown> = {}) { const now = Timestamp.now(); return { id: EVENT, editionId: EDITION, name: type === 'GROUP' ? 'Group Dance' : 'Solo Song', code: type === 'GROUP' ? 'group-dance' : 'solo-song', category: 'Arts', type, mode: 'LIVE', description: 'Published event.', rules: 'Follow the rules.', eligibility: 'Edition participants.', minParticipants: type === 'GROUP' ? 2 : 1, maxParticipants: type === 'GROUP' ? 5 : 1, maxEntriesPerParticipant: 1, maxEntriesPerCompany: 5, capacity: 5, feeAmountPaise: 0, currency: 'INR', registrationOpenAt: Timestamp.fromMillis(now.toMillis() - 60_000), registrationCloseAt: Timestamp.fromMillis(now.toMillis() + 3_600_000), startsAt: Timestamp.fromMillis(now.toMillis() + 7_200_000), endsAt: Timestamp.fromMillis(now.toMillis() + 10_800_000), venue: 'Main Stage', judgingCriteria: ['Skill'], prizes: [{ position: 1, label: 'First', points: 10 }], status: 'PUBLISHED', publishedAt: now, createdAt: now, updatedAt: now, ...overrides } }
+function membership(uid: string, tarangId: string, overrides: Record<string, unknown> = {}) { const now = Timestamp.now(); return { editionId: EDITION, userId: uid, tarangId, companyId: COMPANY, companyNameSnapshot: 'Example Company', createdAt: now, updatedAt: now, ...overrides } }
+async function seedParticipant(uid: string, tarangId: string, overrides: Record<string, unknown> = {}) { await database.doc(`users/${uid}`).set(user(uid)); await database.doc(`editions/${EDITION}/memberships/${uid}`).set(membership(uid, tarangId, overrides)) }
+async function seed(type: 'INDIVIDUAL' | 'GROUP' = 'INDIVIDUAL', eventOverrides: Record<string, unknown> = {}) { await database.doc(`editions/${EDITION}`).set(edition()); await database.doc(`editions/${EDITION}/events/${EVENT}`).set(event(type, eventOverrides)); await seedParticipant('user-a', 'TRG26-00001') }
+
+beforeAll(() => { process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080'; app = initializeApp({ projectId: PROJECT_ID }, `event-registration-${Date.now()}`); database = getFirestore(app); createIndividual = createIndividualEventRegistrationHandler(database); createGroup = createGroupEventRegistrationHandler(database); respond = respondToGroupEventRegistrationHandler(database); cancel = cancelEventRegistrationHandler(database); listMine = listMyEventRegistrationsHandler(database); expire = createExpireEventRegistrationsHandler(database) })
+beforeEach(async () => { const response = await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJECT_ID}/databases/(default)/documents`, { method: 'DELETE' }); if (!response.ok) throw new Error('Unable to clear Firestore Emulator.') })
+afterAll(async () => deleteApp(app))
+
+describe('participant event registration transactions', () => {
+  it('requires authentication and strict input', async () => {
+    await expect(createIndividual(request(null, { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-1234567890' }))).rejects.toMatchObject({ code: 'unauthenticated' })
+    await expect(createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-1234567890', fee: 0 }))).rejects.toMatchObject({ code: 'invalid-argument' })
+  })
+
+  it('confirms a free individual entry with server-derived snapshots and counters', async () => {
+    await seed(); const result = await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-individual-0001' }))
+    expect(result.registration).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'NOT_REQUIRED', amountPaise: 0, participantIds: ['user-a'], eventNameSnapshot: 'Solo Song', companyNameSnapshot: 'Example Company', paymentResponsibility: { type: 'PARTICIPANT', userId: 'user-a', companyId: null, batchId: null }, paymentOrderId: null })
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()).toMatchObject({ heldEntries: 1, confirmedEntries: 1 })
+  })
+
+  it('keeps paid registrations pending with a server expiry and never marks them paid', async () => {
+    await seed('INDIVIDUAL', { feeAmountPaise: 25000 }); const result = await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-paid-entry-01' }))
+    expect(result.registration).toMatchObject({ status: 'PENDING_PAYMENT', paymentStatus: 'PENDING', amountPaise: 25000 })
+    expect(result.registration.expiresAt).toBeTruthy()
+  })
+
+  it('returns an idempotent retry without consuming capacity twice', async () => {
+    await seed(); const payload = { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-idempotent-01' }
+    const [first, second] = await Promise.all([createIndividual(request('user-a', payload)), createIndividual(request('user-a', payload))])
+    expect(first.registration.id).toBe(second.registration.id)
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()?.heldEntries).toBe(1)
+  })
+
+  it('enforces participant limits and concurrent event capacity', async () => {
+    await seed('INDIVIDUAL', { capacity: 1 }); await seedParticipant('user-b', 'TRG26-00002')
+    const results = await Promise.allSettled([
+      createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-capacity-a01' })),
+      createIndividual(request('user-b', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-capacity-b01' })),
+    ])
+    expect(results.filter((item) => item.status === 'fulfilled')).toHaveLength(1); expect(results.filter((item) => item.status === 'rejected')).toHaveLength(1)
+  })
+
+  it.each([
+    [{ status: 'REGISTRATION_CLOSED' }, {}, 'failed-precondition'],
+    [{ isPublic: false }, {}, 'failed-precondition'],
+    [{}, { status: 'DRAFT' }, 'failed-precondition'],
+    [{}, { registrationOpenAt: Timestamp.fromMillis(Date.now() + 60_000) }, 'failed-precondition'],
+    [{}, { registrationCloseAt: Timestamp.fromMillis(Date.now() - 1_000) }, 'failed-precondition'],
+  ])('rejects ineligible edition or event state', async (editionOverrides, eventOverrides, code) => {
+    await seed()
+    if (Object.keys(editionOverrides).length > 0) await database.doc(`editions/${EDITION}`).update(editionOverrides)
+    if (Object.keys(eventOverrides).length > 0) await database.doc(`editions/${EDITION}/events/${EVENT}`).update(eventOverrides)
+    await expect(createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-ineligible-01' }))).rejects.toMatchObject({ code })
+  })
+
+  it('rejects missing membership and inactive users', async () => {
+    await seed(); await database.doc(`editions/${EDITION}/memberships/user-a`).delete()
+    await expect(createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-missing-member' }))).rejects.toMatchObject({ code: 'failed-precondition' })
+    await seedParticipant('user-a', 'TRG26-00001'); await database.doc('users/user-a').update({ status: 'SUSPENDED' })
+    await expect(createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-inactive-user' }))).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+
+  it('enforces participant and company entry limits from transactional counters', async () => {
+    await seed('INDIVIDUAL', { maxEntriesPerParticipant: 1, maxEntriesPerCompany: 1 }); await seedParticipant('user-b', 'TRG26-00002')
+    await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-limit-first-01' }))
+    await expect(createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-limit-second01' }))).rejects.toMatchObject({ code: 'resource-exhausted' })
+    await expect(createIndividual(request('user-b', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-company-limit1' }))).rejects.toMatchObject({ code: 'resource-exhausted' })
+  })
+
+  it('creates a group invitation without claiming event capacity', async () => {
+    await seed('GROUP'); await seedParticipant('user-b', 'TRG26-00002')
+    const result = await createGroup(request('user-a', { editionId: EDITION, eventId: EVENT, memberTarangIds: ['TRG26-00002'], idempotencyKey: 'request-group-entry-01' }))
+    expect(result.registration).toMatchObject({ status: 'PENDING_MEMBER_CONFIRMATION', confirmedParticipantIds: ['user-a'], pendingParticipantIds: ['user-b'] })
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).exists).toBe(false)
+  })
+
+  it('requires same-company valid members and does not disclose profiles', async () => {
+    await seed('GROUP'); await seedParticipant('user-b', 'TRG26-00002', { companyId: 'other-company' })
+    await expect(createGroup(request('user-a', { editionId: EDITION, eventId: EVENT, memberTarangIds: ['TRG26-00002'], idempotencyKey: 'request-cross-company' }))).rejects.toMatchObject({ code: 'failed-precondition' })
+    await expect(createGroup(request('user-a', { editionId: EDITION, eventId: EVENT, memberTarangIds: ['TRG26-99999'], idempotencyKey: 'request-missing-person' }))).rejects.toMatchObject({ code: 'failed-precondition' })
+  })
+
+  it('confirms a free group only after the invited member accepts', async () => {
+    await seed('GROUP'); await seedParticipant('user-b', 'TRG26-00002')
+    const created = await createGroup(request('user-a', { editionId: EDITION, eventId: EVENT, memberTarangIds: ['TRG26-00002'], idempotencyKey: 'request-group-accept1' }))
+    const accepted = await respond(request('user-b', { editionId: EDITION, registrationId: created.registration.id, decision: 'ACCEPT' }))
+    expect(accepted.registration).toMatchObject({ status: 'CONFIRMED', confirmedParticipantIds: ['user-a', 'user-b'], pendingParticipantIds: [] })
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()).toMatchObject({ heldEntries: 1, confirmedEntries: 1 })
+  })
+
+  it('serializes concurrent group acceptances and claims capacity once', async () => {
+    await seed('GROUP'); await seedParticipant('user-b', 'TRG26-00002'); await seedParticipant('user-c', 'TRG26-00003')
+    const created = await createGroup(request('user-a', { editionId: EDITION, eventId: EVENT, memberTarangIds: ['TRG26-00002', 'TRG26-00003'], idempotencyKey: 'request-group-race001' }))
+    const results = await Promise.all([
+      respond(request('user-b', { editionId: EDITION, registrationId: created.registration.id, decision: 'ACCEPT' })),
+      respond(request('user-c', { editionId: EDITION, registrationId: created.registration.id, decision: 'ACCEPT' })),
+    ])
+    expect(results.some((item) => item.registration.status === 'CONFIRMED')).toBe(true)
+    const stored = await database.doc(`editions/${EDITION}/eventRegistrations/${created.registration.id}`).get()
+    expect(stored.data()).toMatchObject({ status: 'CONFIRMED', pendingParticipantIds: [] })
+    expect(new Set(stored.data()?.confirmedParticipantIds)).toEqual(new Set(['user-a', 'user-b', 'user-c']))
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()).toMatchObject({ heldEntries: 1, confirmedEntries: 1 })
+  })
+
+  it('decline preserves history and releases participant holds', async () => {
+    await seed('GROUP'); await seedParticipant('user-b', 'TRG26-00002')
+    const created = await createGroup(request('user-a', { editionId: EDITION, eventId: EVENT, memberTarangIds: ['TRG26-00002'], idempotencyKey: 'request-group-decline' }))
+    const declined = await respond(request('user-b', { editionId: EDITION, registrationId: created.registration.id, decision: 'DECLINE' }))
+    expect(declined.registration.status).toBe('DECLINED')
+    expect((await database.doc(`editions/${EDITION}/eventParticipantRegistrationCounters/${createHashKey(EVENT, 'user-a')}`).get()).data()?.heldEntries).toBe(0)
+  })
+
+  it('prevents another user from responding and supports initiator cancellation', async () => {
+    await seed('GROUP'); await seedParticipant('user-b', 'TRG26-00002'); await seedParticipant('user-c', 'TRG26-00003')
+    const created = await createGroup(request('user-a', { editionId: EDITION, eventId: EVENT, memberTarangIds: ['TRG26-00002'], idempotencyKey: 'request-group-secure1' }))
+    await expect(respond(request('user-c', { editionId: EDITION, registrationId: created.registration.id, decision: 'ACCEPT' }))).rejects.toMatchObject({ code: 'permission-denied' })
+    const cancelled = await cancel(request('user-a', { editionId: EDITION, registrationId: created.registration.id })); expect(cancelled.registration.status).toBe('CANCELLED')
+    await expect(cancel(request('user-b', { editionId: EDITION, registrationId: created.registration.id }))).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+
+  it('releases a cancelled paid hold so a later entry may claim capacity', async () => {
+    await seed('INDIVIDUAL', { feeAmountPaise: 10000, capacity: 1 }); await seedParticipant('user-b', 'TRG26-00002')
+    const created = await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-paid-cancel01' }))
+    await cancel(request('user-a', { editionId: EDITION, registrationId: created.registration.id }))
+    const replacement = await createIndividual(request('user-b', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-paid-replace1' }))
+    expect(replacement.registration.status).toBe('PENDING_PAYMENT')
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()?.heldEntries).toBe(1)
+  })
+
+  it('lists only registrations containing the authenticated participant', async () => {
+    await seed(); await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-list-entry-01' }))
+    const result = await listMine(request('user-a', { editionId: EDITION })); expect(result.registrations).toHaveLength(1)
+  })
+
+  it('expires an abandoned paid reservation and releases capacity safely', async () => {
+    await seed('INDIVIDUAL', { feeAmountPaise: 10000 }); const created = await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-expiry-entry1' }))
+    await database.doc(`editions/${EDITION}/eventRegistrations/${created.registration.id}`).update({ expiresAt: Timestamp.fromMillis(Date.now() - 1_000) })
+    const result = await expire(); expect(result.expired).toBe(1)
+    expect((await database.doc(`editions/${EDITION}/eventRegistrations/${created.registration.id}`).get()).data()?.status).toBe('EXPIRED')
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()?.heldEntries).toBe(0)
+
+    const retry = await expire()
+    expect(retry.expired).toBe(0)
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()).toMatchObject({ heldEntries: 0, confirmedEntries: 0 })
+    expect((await database.doc(`editions/${EDITION}/eventParticipantRegistrationCounters/${createHashKey(EVENT, 'user-a')}`).get()).data()).toMatchObject({ heldEntries: 0, confirmedEntries: 0 })
+  })
+})
+
+function createHashKey(...parts: string[]) {
+  return createHash('sha256').update(parts.join('\u0000')).digest('hex')
+}
