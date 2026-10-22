@@ -1,0 +1,120 @@
+import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
+import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
+import type { CallableRequest } from 'firebase-functions/v2/https'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import {
+  acceptCompanyInvitationHandler,
+  createCompanyBatchHandler,
+  createCompanyInvitationHandler,
+  previewCompanyBatchHandler,
+  requestCompanyAccountHandler,
+  revokeCompanyInvitationHandler,
+  reviewCompanyAccountHandler,
+  updateCompanyBatchHandler,
+  verifyCompanyAssociateHandler,
+} from '../src/companyPortal'
+
+const PROJECT_ID = 'demo-tarang-phase1c2a'; const EDITION = 'edition-company'; const COMPANY = 'company-a'
+let app: App; let database: Firestore
+const call = (uid: string | null, data: unknown, admin = false) => ({ auth: uid ? { uid, token: admin ? { admin: true } : {} } : undefined, data }) as unknown as CallableRequest<unknown>
+const now = () => Timestamp.now()
+function user(uid: string) { const stamp = now(); return { uid, mobileE164: '+919876543210', mobileVerified: true, fullName: `User ${uid}`, email: null, status: 'ACTIVE', profileCompleted: true, createdAt: stamp, updatedAt: stamp } }
+function edition(overrides: Record<string, unknown> = {}) { const stamp = now(); return { id: EDITION, name: 'Tarang', code: 'tarang', seasonLabel: null, status: 'REGISTRATION_OPEN', startDate: null, endDate: null, registrationOpenAt: null, registrationCloseAt: null, isPublic: true, isFeatured: false, branding: { title: null, subtitle: null, logoUrl: null }, featureFlags: { companyPortal: true, submissions: false, whatsapp: false, certificates: false, publicLeaderboard: false, qr: false }, createdAt: stamp, updatedAt: stamp, ...overrides } }
+function company(overrides: Record<string, unknown> = {}) { const stamp = now(); return { id: COMPANY, name: 'Example Company', normalizedName: 'example company', shortName: null, status: 'ACTIVE', website: null, createdAt: stamp, updatedAt: stamp, ...overrides } }
+function membership(uid: string, companyId = COMPANY) { const stamp = now(); return { editionId: EDITION, userId: uid, tarangId: `TRG-${uid.toUpperCase()}`, companyId, companyNameSnapshot: 'Example Company', createdAt: stamp, updatedAt: stamp } }
+function event() { const stamp = now(); return { id: 'event-a', editionId: EDITION, name: 'Solo Song', code: 'solo-song', category: 'Arts', type: 'INDIVIDUAL', mode: 'LIVE', description: 'Published event.', rules: 'Rules.', eligibility: 'Edition participants.', minParticipants: 1, maxParticipants: 1, maxEntriesPerParticipant: 1, maxEntriesPerCompany: 10, capacity: 100, feeAmountPaise: 5000, currency: 'INR', registrationOpenAt: Timestamp.fromMillis(Date.now() - 60_000), registrationCloseAt: Timestamp.fromMillis(Date.now() + 60_000), startsAt: Timestamp.fromMillis(Date.now() + 120_000), endsAt: Timestamp.fromMillis(Date.now() + 180_000), venue: 'Stage', judgingCriteria: ['Skill'], prizes: [{ position: 1, label: 'First', points: 10 }], status: 'PUBLISHED', publishedAt: stamp, createdAt: stamp, updatedAt: stamp } }
+
+async function seedUser(uid: string, companyId = COMPANY) { await database.doc(`users/${uid}`).set(user(uid)); await database.doc(`editions/${EDITION}/memberships/${uid}`).set(membership(uid, companyId)) }
+async function seed() { await database.doc(`editions/${EDITION}`).set(edition()); await database.doc(`companies/${COMPANY}`).set(company()); await seedUser('owner'); await seedUser('associate'); await database.doc(`editions/${EDITION}/events/event-a`).set(event()) }
+
+beforeAll(() => { process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080'; app = initializeApp({ projectId: PROJECT_ID }, `company-portal-${Date.now()}`); database = getFirestore(app) })
+beforeEach(async () => { const response = await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJECT_ID}/databases/(default)/documents`, { method: 'DELETE' }); if (!response.ok) throw new Error('Unable to clear emulator.'); await seed() })
+afterAll(async () => deleteApp(app))
+
+async function approve() {
+  const requestAccount = requestCompanyAccountHandler(database); const review = reviewCompanyAccountHandler(database)
+  await requestAccount(call('owner', { editionId: EDITION, companyId: COMPANY })); await review(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'APPROVE' }, true))
+}
+
+describe('Company Portal trusted workflows', () => {
+  it('requires authenticated eligible matching membership for onboarding', async () => {
+    const handler = requestCompanyAccountHandler(database)
+    await expect(handler(call(null, { editionId: EDITION, companyId: COMPANY }))).rejects.toMatchObject({ code: 'unauthenticated' })
+    await database.doc(`editions/${EDITION}/memberships/owner`).update({ companyId: 'other' })
+    await expect(handler(call('owner', { editionId: EDITION, companyId: COMPANY }))).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+
+  it('creates one pending account and admin approval grants an explicit role', async () => {
+    const requestAccount = requestCompanyAccountHandler(database); const review = reviewCompanyAccountHandler(database)
+    const first = await requestAccount(call('owner', { editionId: EDITION, companyId: COMPANY })); const retry = await requestAccount(call('owner', { editionId: EDITION, companyId: COMPANY }))
+    expect(first.status).toBe('PENDING'); expect(retry.status).toBe('PENDING')
+    await expect(review(call('not-admin', { editionId: EDITION, companyId: COMPANY, decision: 'APPROVE' }))).rejects.toMatchObject({ code: 'permission-denied' })
+    await review(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'APPROVE' }, true))
+    expect((await database.doc(`editions/${EDITION}/companyAccounts/${COMPANY}/roleAssignments/owner`).get()).data()).toMatchObject({ role: 'COMPANY_ADMIN', status: 'ACTIVE' })
+  })
+
+  it('prevents approval for inactive Company Master and revokes portal authority', async () => {
+    const requestAccount = requestCompanyAccountHandler(database); const review = reviewCompanyAccountHandler(database)
+    await requestAccount(call('owner', { editionId: EDITION, companyId: COMPANY })); await database.doc(`companies/${COMPANY}`).update({ status: 'INACTIVE' })
+    await expect(review(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'APPROVE' }, true))).rejects.toMatchObject({ code: 'failed-precondition' })
+    await database.doc(`companies/${COMPANY}`).update({ status: 'ACTIVE' }); await review(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'APPROVE' }, true)); await review(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'REVOKE' }, true))
+    await expect(createCompanyInvitationHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY, type: 'ASSOCIATE', role: null }))).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+
+  it('uses single-use expiring tokens and requires matching authenticated membership', async () => {
+    await approve(); const createInvite = createCompanyInvitationHandler(database); const accept = acceptCompanyInvitationHandler(database)
+    const invitation = await createInvite(call('owner', { editionId: EDITION, companyId: COMPANY, type: 'ASSOCIATE', role: null }))
+    await accept(call('associate', { token: invitation.token }))
+    expect((await database.doc(`editions/${EDITION}/companyAccounts/${COMPANY}/associates/associate`).get()).data()?.status).toBe('PENDING_VERIFICATION')
+    await expect(accept(call('owner', { token: invitation.token }))).rejects.toMatchObject({ code: 'not-found' })
+  })
+
+  it('revokes an unused invitation atomically and prevents later acceptance', async () => {
+    await approve(); const invitation = await createCompanyInvitationHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY, type: 'ASSOCIATE', role: null }))
+    await revokeCompanyInvitationHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY, invitationId: invitation.invitationId }))
+    await expect(acceptCompanyInvitationHandler(database)(call('associate', { token: invitation.token }))).rejects.toMatchObject({ code: 'not-found' })
+    expect((await database.doc(`editions/${EDITION}/companyAccounts/${COMPANY}/invitations/${invitation.invitationId}`).get()).data()?.status).toBe('REVOKED')
+  })
+
+  it('rejects cross-company invitation acceptance and expired tokens', async () => {
+    await approve(); const createInvite = createCompanyInvitationHandler(database); const accept = acceptCompanyInvitationHandler(database)
+    const cross = await createInvite(call('owner', { editionId: EDITION, companyId: COMPANY, type: 'ASSOCIATE', role: null })); await database.doc(`editions/${EDITION}/memberships/associate`).update({ companyId: 'other' })
+    await expect(accept(call('associate', { token: cross.token }))).rejects.toMatchObject({ code: 'permission-denied' })
+    await database.doc(`editions/${EDITION}/memberships/associate`).update({ companyId: COMPANY }); const expired = await createInvite(call('owner', { editionId: EDITION, companyId: COMPANY, type: 'ASSOCIATE', role: null })); const tokenQuery = await database.collection('companyInvitationTokens').get(); const token = tokenQuery.docs.find((item) => item.data().invitationId === expired.invitationId)!; await token.ref.update({ expiresAt: Timestamp.fromMillis(Date.now() - 1) }); await database.doc(`editions/${EDITION}/companyAccounts/${COMPANY}/invitations/${expired.invitationId}`).update({ expiresAt: Timestamp.fromMillis(Date.now() - 1) })
+    await expect(accept(call('associate', { token: expired.token }))).rejects.toMatchObject({ code: 'failed-precondition' })
+  })
+
+  it('allows authorized HR verification but rejects forged roles', async () => {
+    await approve(); const invite = await createCompanyInvitationHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY, type: 'ASSOCIATE', role: null })); await acceptCompanyInvitationHandler(database)(call('associate', { token: invite.token }))
+    const verify = verifyCompanyAssociateHandler(database); await expect(verify(call('outsider', { editionId: EDITION, companyId: COMPANY, userId: 'associate', decision: 'VERIFY' }))).rejects.toMatchObject({ code: 'permission-denied' })
+    await verify(call('owner', { editionId: EDITION, companyId: COMPANY, userId: 'associate', decision: 'VERIFY' })); expect((await database.doc(`editions/${EDITION}/companyAccounts/${COMPANY}/associates/associate`).get()).data()?.status).toBe('VERIFIED')
+  })
+
+  it('previews valid items and creates an idempotent payment-ready draft', async () => {
+    await approve(); const invite = await createCompanyInvitationHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY, type: 'ASSOCIATE', role: null })); await acceptCompanyInvitationHandler(database)(call('associate', { token: invite.token })); await verifyCompanyAssociateHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY, userId: 'associate', decision: 'VERIFY' }))
+    const payload = { editionId: EDITION, companyId: COMPANY, items: [{ eventId: 'event-a', participantUserIds: ['associate'] }], idempotencyKey: 'company-batch-request-001' }
+    const preview = await previewCompanyBatchHandler(database)(call('owner', payload)); expect(preview).toMatchObject({ totalAmountPaise: 5000, currency: 'INR' }); expect(preview.items[0].valid).toBe(true)
+    const create = createCompanyBatchHandler(database); const [first, second] = await Promise.all([create(call('owner', payload)), create(call('owner', payload))]); expect(first.batchId).toBe(second.batchId)
+    expect((await database.doc(`editions/${EDITION}/companyBatches/${first.batchId}`).get()).data()).toMatchObject({ status: 'DRAFT', totalAmountPaise: 5000, paymentOrderId: null, expiresAt: null })
+    await database.doc(`editions/${EDITION}/events/event-a`).update({ feeAmountPaise: 7500 })
+    await updateCompanyBatchHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY, batchId: first.batchId, items: payload.items }))
+    expect((await database.doc(`editions/${EDITION}/companyBatches/${first.batchId}`).get()).data()).toMatchObject({ status: 'DRAFT', totalAmountPaise: 7500, expiresAt: null })
+  })
+
+  it('prevents editing a submitted batch or another creator draft', async () => {
+    await approve(); const invite = await createCompanyInvitationHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY, type: 'ASSOCIATE', role: null })); await acceptCompanyInvitationHandler(database)(call('associate', { token: invite.token })); await verifyCompanyAssociateHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY, userId: 'associate', decision: 'VERIFY' }))
+    const payload = { editionId: EDITION, companyId: COMPANY, items: [{ eventId: 'event-a', participantUserIds: ['associate'] }], idempotencyKey: 'company-batch-edit-001' }
+    const created = await createCompanyBatchHandler(database)(call('owner', payload)); const update = updateCompanyBatchHandler(database)
+    await database.doc(`editions/${EDITION}/companyBatches/${created.batchId}`).update({ createdByUid: 'another-user' })
+    await expect(update(call('owner', { editionId: EDITION, companyId: COMPANY, batchId: created.batchId, items: payload.items }))).rejects.toMatchObject({ code: 'permission-denied' })
+    await database.doc(`editions/${EDITION}/companyBatches/${created.batchId}`).update({ createdByUid: 'owner', status: 'AWAITING_CONSENT' })
+    await expect(update(call('owner', { editionId: EDITION, companyId: COMPANY, batchId: created.batchId, items: payload.items }))).rejects.toMatchObject({ code: 'failed-precondition' })
+  })
+
+  it('returns partial validation failures without creating a batch', async () => {
+    await approve(); const payload = { editionId: EDITION, companyId: COMPANY, items: [{ eventId: 'event-a', participantUserIds: ['associate'] }], idempotencyKey: 'company-batch-invalid-001' }
+    const preview = await previewCompanyBatchHandler(database)(call('owner', payload)); expect(preview.items[0].valid).toBe(false)
+    await expect(createCompanyBatchHandler(database)(call('owner', payload))).rejects.toMatchObject({ code: 'failed-precondition' })
+    expect((await database.collection(`editions/${EDITION}/companyBatches`).get()).empty).toBe(true)
+  })
+})

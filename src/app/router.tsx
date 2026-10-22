@@ -12,6 +12,10 @@ import { CompanyHomePage } from '@/features/company/pages/CompanyHomePage'
 import { CompanyCreatePage } from '@/features/company/pages/CompanyCreatePage'
 import { CompanyEditPage } from '@/features/company/pages/CompanyEditPage'
 import { CompanyListPage } from '@/features/company/pages/CompanyListPage'
+import { CompanyOnboardingPage } from '@/features/companyPortal/pages/CompanyOnboardingPage'
+import { CompanyDashboardPage } from '@/features/companyPortal/pages/CompanyDashboardPage'
+import { AcceptCompanyInvitationPage } from '@/features/companyPortal/pages/AcceptCompanyInvitationPage'
+import { AdminCompanyAccountsPage } from '@/features/companyPortal/pages/AdminCompanyAccountsPage'
 import { EditionCreatePage } from '@/features/editions/pages/EditionCreatePage'
 import { EditionEditPage } from '@/features/editions/pages/EditionEditPage'
 import { EditionListPage } from '@/features/editions/pages/EditionListPage'
@@ -50,7 +54,10 @@ export function AppRoutes() {
         <Route path="participant/*" element={<ProtectedRoute><ParticipantHomePage /></ProtectedRoute>} />
         <Route path="participant/editions/:editionId/events" element={<ProtectedRoute><MyEventRegistrationsPage /></ProtectedRoute>} />
         <Route path="participant/editions/:editionId/registrations/:registrationId" element={<ProtectedRoute><EventRegistrationDetailPage /></ProtectedRoute>} />
-        <Route path="company/*" element={<ProtectedRoute><CompanyHomePage /></ProtectedRoute>} />
+        <Route path="company/*" element={<ProtectedRoute preserveCurrentPath><CompanyHomePage /></ProtectedRoute>} />
+        <Route path="company/editions/:editionId/onboarding" element={<ProtectedRoute preserveCurrentPath><CompanyOnboardingPage /></ProtectedRoute>} />
+        <Route path="company/editions/:editionId" element={<ProtectedRoute preserveCurrentPath><CompanyDashboardPage /></ProtectedRoute>} />
+        <Route path="company/invitations/:token" element={<ProtectedRoute preserveCurrentPath><AcceptCompanyInvitationPage /></ProtectedRoute>} />
         <Route path="volunteer/*" element={<ProtectedRoute><VolunteerHomePage /></ProtectedRoute>} />
         <Route path="judge/*" element={<ProtectedRoute><JudgeHomePage /></ProtectedRoute>} />
         <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminLayout /></AdminRoute></ProtectedRoute>}>
@@ -61,6 +68,7 @@ export function AppRoutes() {
           <Route path="editions/:editionId/events" element={<AdminEventListPage />} />
           <Route path="editions/:editionId/events/new" element={<AdminEventCreatePage />} />
           <Route path="editions/:editionId/events/:eventId" element={<AdminEventEditPage />} />
+          <Route path="editions/:editionId/company-accounts" element={<AdminCompanyAccountsPage />} />
           <Route path="companies" element={<CompanyListPage />} />
           <Route path="companies/new" element={<CompanyCreatePage />} />
           <Route path="companies/:companyId" element={<CompanyEditPage />} />

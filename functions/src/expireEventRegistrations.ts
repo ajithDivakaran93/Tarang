@@ -28,6 +28,9 @@ export function createExpireEventRegistrationsHandler(database: Firestore) {
         if (!editionId || !current.exists) return false
         const parsed = parseRegistration(current, editionId, current.id)
         const registration = parsed.contract
+        // Company-origin entries are expired as one atomic batch so counters and
+        // the consolidated checkout state cannot diverge.
+        if (registration.origin === 'COMPANY') return false
         if (!['PENDING_MEMBER_CONFIRMATION', 'PENDING_PAYMENT'].includes(registration.status)
           || !registration.expiresAt || registration.expiresAt > now.toDate()) return false
         const participantRefs = registration.confirmedParticipantIds.map((uid) => participantCounterRef(database, editionId, registration.eventId, uid))

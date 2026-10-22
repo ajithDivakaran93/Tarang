@@ -42,6 +42,21 @@ describe('session redirects', () => {
     expect(getAuthRouteRedirect(session('AUTHENTICATED'), returnTo)).toBe(returnTo)
     expect(getAuthRouteRedirect(session('PROFILE_INCOMPLETE'), returnTo)).toBe(`/profile?returnTo=${encodeURIComponent(returnTo)}`)
   })
+  it('preserves only strong local company invitation paths', () => {
+    const returnTo = `/company/invitations/${'a'.repeat(43)}`
+    expect(getSafeAuthReturnPath(returnTo)).toBe(returnTo)
+    expect(getAuthRouteRedirect(session('AUTHENTICATED'), returnTo)).toBe(returnTo)
+    expect(getSafeAuthReturnPath('/company/invitations/short')).toBeNull()
+    expect(getSafeAuthReturnPath(`${returnTo}?next=https://evil.example`)).toBeNull()
+  })
+  it('preserves only allowlisted Company Portal destinations', () => {
+    expect(getSafeAuthReturnPath('/company')).toBe('/company')
+    expect(getSafeAuthReturnPath('/company/editions/edition-a')).toBe('/company/editions/edition-a')
+    expect(getSafeAuthReturnPath('/company/editions/edition-a/onboarding')).toBe('/company/editions/edition-a/onboarding')
+    expect(getSafeAuthReturnPath('/company/editions/%2F/onboarding')).toBeNull()
+    expect(getSafeAuthReturnPath('/company/editions/edition-a?next=https://evil.example')).toBeNull()
+    expect(getSafeAuthReturnPath('/company/arbitrary')).toBeNull()
+  })
   it.each([
     'https://evil.example/path',
     '//evil.example/path',

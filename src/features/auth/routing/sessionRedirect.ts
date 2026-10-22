@@ -2,6 +2,9 @@ import type { AuthSessionState } from '../types/session'
 
 const editionRegistrationReturnPath = /^\/editions\/([^/?#]+)\/register$/
 const eventRegistrationReturnPath = /^\/editions\/([^/?#]+)\/events\/([^/?#]+)\/register$/
+const companyInvitationReturnPath = /^\/company\/invitations\/([A-Za-z0-9_-]{32,256})$/
+const companyHomeReturnPath = /^\/company$/
+const companyEditionReturnPath = /^\/company\/editions\/([^/?#]+)(\/onboarding)?$/
 
 function decodeValidEditionId(encodedEditionId: string) {
   try {
@@ -27,8 +30,24 @@ export function getSafeAuthReturnPath(value: string | null | undefined) {
       url.origin !== 'https://tarang.invalid'
       || url.search
       || url.hash
-      || (!editionRegistrationReturnPath.test(url.pathname) && !eventRegistrationReturnPath.test(url.pathname))
+      || (
+        !editionRegistrationReturnPath.test(url.pathname)
+        && !eventRegistrationReturnPath.test(url.pathname)
+        && !companyInvitationReturnPath.test(url.pathname)
+        && !companyHomeReturnPath.test(url.pathname)
+        && !companyEditionReturnPath.test(url.pathname)
+      )
     ) return null
+    if (companyHomeReturnPath.test(url.pathname)) return '/company'
+    const invitationMatch = url.pathname.match(companyInvitationReturnPath)
+    if (invitationMatch) return `/company/invitations/${invitationMatch[1]}`
+    const companyEditionMatch = url.pathname.match(companyEditionReturnPath)
+    if (companyEditionMatch) {
+      const editionId = decodeValidEditionId(companyEditionMatch[1])
+      return editionId
+        ? `/company/editions/${encodeURIComponent(editionId)}${companyEditionMatch[2] ?? ''}`
+        : null
+    }
     const editionMatch = url.pathname.match(editionRegistrationReturnPath)
     if (editionMatch) {
       const editionId = decodeValidEditionId(editionMatch[1])

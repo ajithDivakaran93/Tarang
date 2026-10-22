@@ -636,3 +636,32 @@ describe('companies security rules', () => {
     await assertFails(deleteDoc(reference))
   })
 })
+
+describe('company portal security rules', () => {
+  const protectedPaths = [
+    ['editions', 'edition-a', 'companyAccounts', 'company-a'],
+    ['editions', 'edition-a', 'companyAccounts', 'company-a', 'roleAssignments', OWNER_UID],
+    ['editions', 'edition-a', 'companyAccounts', 'company-a', 'associates', OWNER_UID],
+    ['editions', 'edition-a', 'companyAccounts', 'company-a', 'invitations', 'invite-a'],
+    ['editions', 'edition-a', 'companyBatches', 'batch-a'],
+    ['editions', 'edition-a', 'eventRegistrationConsents', 'consent-a'],
+    ['editions', 'edition-a', 'paymentOrders', 'order-a'],
+    ['companyInvitationTokens', 'token-digest'],
+  ]
+
+  it('denies participant and admin client access to backend-owned portal state', async () => {
+    for (const path of protectedPaths) {
+      await assertFails(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), ...path)))
+      await assertFails(getDoc(doc(adminDb(), ...path)))
+      await assertFails(setDoc(doc(adminDb(), ...path), { unsafe: true }))
+    }
+  })
+
+  it('denies unauthenticated portal access and protected collection listing', async () => {
+    const database = environment.unauthenticatedContext().firestore()
+    await assertFails(getDoc(doc(database, ...protectedPaths[0])))
+    await assertFails(getDocs(collection(database, 'editions', 'edition-a', 'companyBatches')))
+    await assertFails(getDocs(collection(database, 'editions', 'edition-a', 'eventRegistrationConsents')))
+    await assertFails(getDocs(collectionGroup(database, 'roleAssignments')))
+  })
+})

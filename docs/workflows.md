@@ -28,7 +28,13 @@ Future HR-created provisional people require a trusted backend claim/merge workf
 
 ## Company
 
-An HR user is associated with Company Master and requires edition-relevant admin verification. Invitation links, in-app bulk registration, verification and consolidated payments are planned but not implemented.
+An HR user is associated with Company Master and requires edition-relevant admin verification. Company Account approval, secure invitation, associate verification, reviewed batch editing/submission, participant consent and consolidated checkout preparation are implemented. Payment order creation and settlement remain incomplete.
+
+The Module C foundation supports participant-led Company Account onboarding, admin approval/rejection/revocation and explicit `COMPANY_ADMIN`/`HR` role assignments. Approved representatives create private single-use invitations. Recipients authenticate with their own accounts and must hold a matching edition membership. Associate acceptance remains pending until an authorized representative verifies it; revocation and inactive Company Master state fail closed.
+
+Verified representatives assemble individual/group batch items from verified associates, preview each item against authoritative published event/membership state, and save or edit an idempotent server-priced draft. Partial validation errors cause no write. Drafts are review artifacts only: they create no registration, claim no capacity and cannot enter payment settlement.
+
+Submitting a reviewed draft atomically creates every company-origin registration and owner-specific consent request. Participant event limits are held during the 24-hour consent period, while event/company capacity is claimed only when the final required participant accepts. Every associate sees the entry in My Events and accepts or declines only as their own authenticated UID. Decline cancels the entire batch; expiry releases holds once. Final consent revalidates the whole batch and either confirms all free entries or creates one 15-minute company-paid checkout-ready hold. One fee applies per entry, including one fee for a group regardless of group size. Checkout preparation returns an authoritative itemized total but creates no order and cannot mark payment successful.
 
 Admins list/search, create, edit and activate/deactivate global Company Master records. Deactivation replaces deletion. Phase 1C.2B.2 keeps those screens but routes mutations through trusted admin-claim callables, where normalized-name reservations enforce uniqueness transactionally. Inactive companies continue to reserve their name; rename releases the previous name atomically.
 

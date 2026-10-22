@@ -48,5 +48,6 @@ export class FirebaseEventRegistrationRepository implements EventRegistrationRep
     return ((response as { registrations: unknown[] }).registrations).map(parseRegistration)
   }
   async respondToGroup(editionId: string, registrationId: string, decision: 'ACCEPT' | 'DECLINE') { return result((await call('respondToGroupEventRegistration', { editionId, registrationId, decision })).data) }
+  async respondToCompanyConsent(editionId: string, registrationId: string, decision: 'ACCEPT' | 'DECLINE') { return result((await call('respondToCompanyRegistrationConsent', { editionId, registrationId, decision })).data) }
   async cancel(editionId: string, registrationId: string) { return result((await call('cancelEventRegistration', { editionId, registrationId })).data) }
 }

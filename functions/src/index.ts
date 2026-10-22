@@ -26,6 +26,25 @@ import {
   respondToGroupEventRegistrationHandler,
 } from './eventRegistrations'
 import { createExpireEventRegistrationsHandler } from './expireEventRegistrations'
+import {
+  acceptCompanyInvitationHandler,
+  createCompanyBatchHandler,
+  createCompanyInvitationHandler,
+  getCompanyPortalHandler,
+  listCompanyAccountsForAdminHandler,
+  previewCompanyBatchHandler,
+  requestCompanyAccountHandler,
+  revokeCompanyInvitationHandler,
+  reviewCompanyAccountHandler,
+  verifyCompanyAssociateHandler,
+  updateCompanyBatchHandler,
+} from './companyPortal'
+import {
+  createExpireCompanyBatchesHandler,
+  prepareCompanyBatchCheckoutHandler,
+  respondToCompanyRegistrationConsentHandler,
+  submitCompanyBatchHandler,
+} from './companyBatchRegistrations'
 
 const adminApp = getApps()[0] ?? initializeApp()
 const database = getFirestore(adminApp)
@@ -76,4 +95,28 @@ export const listMyEventRegistrations = onCall(
 export const expireEventRegistrationReservations = onSchedule(
   { region: 'us-central1', schedule: 'every 5 minutes' },
   async () => { await createExpireEventRegistrationsHandler(database)() },
+)
+export const requestCompanyAccount = onCall(callableOptions, requestCompanyAccountHandler(database))
+export const reviewCompanyAccount = onCall(callableOptions, reviewCompanyAccountHandler(database))
+export const listCompanyAccountsForAdmin = onCall(callableOptions, listCompanyAccountsForAdminHandler(database))
+export const getCompanyPortal = onCall(callableOptions, getCompanyPortalHandler(database))
+export const createCompanyInvitation = onCall(callableOptions, createCompanyInvitationHandler(database))
+export const revokeCompanyInvitation = onCall(callableOptions, revokeCompanyInvitationHandler(database))
+export const acceptCompanyInvitation = onCall(callableOptions, acceptCompanyInvitationHandler(database))
+export const verifyCompanyAssociate = onCall(callableOptions, verifyCompanyAssociateHandler(database))
+export const previewCompanyBatch = onCall(callableOptions, previewCompanyBatchHandler(database))
+export const createCompanyBatch = onCall(callableOptions, createCompanyBatchHandler(database))
+export const updateCompanyBatch = onCall(callableOptions, updateCompanyBatchHandler(database))
+export const submitCompanyBatch = onCall(callableOptions, submitCompanyBatchHandler(database))
+export const respondToCompanyRegistrationConsent = onCall(
+  callableOptions,
+  respondToCompanyRegistrationConsentHandler(database),
+)
+export const prepareCompanyBatchCheckout = onCall(
+  callableOptions,
+  prepareCompanyBatchCheckoutHandler(database),
+)
+export const expireCompanyBatchReservations = onSchedule(
+  { region: 'us-central1', schedule: 'every 5 minutes' },
+  async () => { await createExpireCompanyBatchesHandler(database)() },
 )

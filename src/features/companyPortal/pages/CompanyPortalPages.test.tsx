@@ -1,0 +1,71 @@
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CompanyOnboardingPage } from './CompanyOnboardingPage'
+import { AcceptCompanyInvitationPage } from './AcceptCompanyInvitationPage'
+import { CompanyDashboardPage } from './CompanyDashboardPage'
+
+const mocks = vi.hoisted(() => ({
+  listCompanies: vi.fn(), requestAccount: vi.fn(), acceptInvitation: vi.fn(), snapshot: vi.fn(), listEvents: vi.fn(),
+  createInvitation: vi.fn(), revokeInvitation: vi.fn(), verifyAssociate: vi.fn(), previewBatch: vi.fn(), createBatch: vi.fn(),
+  updateBatch: vi.fn(), submitBatch: vi.fn(), prepareCheckout: vi.fn(),
+}))
+vi.mock('@/features/company/services/companyServiceInstance', () => ({ companyService: { list: mocks.listCompanies } }))
+vi.mock('@/features/events/services/eventServiceInstance', () => ({ eventService: { listPublished: mocks.listEvents } }))
+vi.mock('../services/companyPortalServiceInstance', () => ({ companyPortalService: {
+  requestAccount: mocks.requestAccount, acceptInvitation: mocks.acceptInvitation, snapshot: mocks.snapshot, createInvitation: mocks.createInvitation,
+  revokeInvitation: mocks.revokeInvitation, verifyAssociate: mocks.verifyAssociate, previewBatch: mocks.previewBatch, createBatch: mocks.createBatch,
+  updateBatch: mocks.updateBatch, submitBatch: mocks.submitBatch, prepareCheckout: mocks.prepareCheckout,
+} }))
+
+function route(path: string, element: React.ReactNode) { return render(<MemoryRouter initialEntries={[path]}><Routes><Route path="company/editions/:editionId/onboarding" element={element} /><Route path="company/editions/:editionId" element={element} /><Route path="company/invitations/:token" element={element} /></Routes></MemoryRouter>) }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  mocks.listCompanies.mockResolvedValue([{ id: 'company-a', name: 'Active Co', status: 'ACTIVE' }, { id: 'company-b', name: 'Inactive Co', status: 'INACTIVE' }])
+  mocks.listEvents.mockResolvedValue([])
+  mocks.snapshot.mockResolvedValue({ accounts: [{ editionId: 'edition-a', companyId: 'company-a', companyName: 'Active Co', status: 'APPROVED', requestedByUid: 'owner', approvedByUid: 'admin', reviewedAt: new Date().toISOString(), role: 'COMPANY_ADMIN' }], associates: [], invitations: [], batches: [] })
+})
+
+describe('Company Portal pages', () => {
+  it('shows only active canonical companies and submits onboarding for the route edition', async () => {
+    const user = userEvent.setup(); mocks.requestAccount.mockResolvedValue({ status: 'PENDING' }); route('/company/editions/edition-a/onboarding', <CompanyOnboardingPage />)
+    expect(await screen.findByRole('option', { name: 'Active Co' })).toBeInTheDocument(); expect(screen.queryByRole('option', { name: 'Inactive Co' })).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Company'), 'company-a'); await user.click(screen.getByRole('button', { name: 'Submit for admin verification' }))
+    expect(mocks.requestAccount).toHaveBeenCalledWith('edition-a', 'company-a'); expect(await screen.findByText(/Tarang administrator must approve/)).toBeInTheDocument()
+  })
+
+  it('accepts the route token only through the trusted callable', async () => {
+    const user = userEvent.setup(); const token = 'a'.repeat(43); mocks.acceptInvitation.mockResolvedValue({ status: 'ACCEPTED' }); route(`/company/invitations/${token}`, <AcceptCompanyInvitationPage />)
+    await user.click(screen.getByRole('button', { name: 'Accept secure invitation' })); expect(mocks.acceptInvitation).toHaveBeenCalledWith(token); expect(await screen.findByText(/still require HR verification/)).toBeInTheDocument()
+  })
+
+  it('renders an approved workspace without implying payment or registration success', async () => {
+    route('/company/editions/edition-a', <CompanyDashboardPage />)
+    expect(await screen.findByRole('heading', { name: 'Active Co' })).toBeInTheDocument(); expect(screen.getByText(/Group fees are never multiplied/)).toBeInTheDocument(); expect(screen.getByText(/Payment settlement remains disabled/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
+  })
+
+  it('submits a saved draft through the trusted batch callable', async () => {
+    const user = userEvent.setup()
+    mocks.snapshot.mockResolvedValue({ accounts: [{ editionId: 'edition-a', companyId: 'company-a', companyName: 'Active Co', status: 'APPROVED', requestedByUid: 'owner', approvedByUid: 'admin', reviewedAt: new Date().toISOString(), role: 'HR' }], associates: [], invitations: [], batches: [{ id: 'batch-a', editionId: 'edition-a', companyId: 'company-a', status: 'DRAFT', itemCount: 1, totalAmountPaise: 25000, currency: 'INR', paymentOrderId: null, expiresAt: new Date().toISOString(), registrationIds: [], consentRequiredCount: 0, consentAcceptedCount: 0, consentDeclinedCount: 0, failureReason: null, items: [{ eventId: 'event-a', participantUserIds: ['user-a'], amountPaise: 25000 }] }] })
+    mocks.submitBatch.mockResolvedValue({ status: 'AWAITING_CONSENT' })
+    route('/company/editions/edition-a', <CompanyDashboardPage />)
+    await user.click(await screen.findByRole('button', { name: 'Submit for consent' }))
+    expect(mocks.submitBatch).toHaveBeenCalledWith('edition-a', 'company-a', 'batch-a')
+    expect(await screen.findByText(/Consent requests are now visible/)).toBeInTheDocument()
+  })
+
+  it('loads and updates only a reviewed draft through the trusted callable', async () => {
+    const user = userEvent.setup()
+    mocks.listEvents.mockResolvedValue([{ id: 'event-a', name: 'Solo Song', type: 'INDIVIDUAL', minParticipants: 1, maxParticipants: 1 }])
+    mocks.snapshot.mockResolvedValue({ accounts: [{ editionId: 'edition-a', companyId: 'company-a', companyName: 'Active Co', status: 'APPROVED', requestedByUid: 'owner', approvedByUid: 'admin', reviewedAt: new Date().toISOString(), role: 'HR' }], associates: [{ editionId: 'edition-a', companyId: 'company-a', userId: 'user-a', fullName: 'Associate A', tarangId: 'TRG27-00001', status: 'VERIFIED', verifiedByUid: 'owner' }], invitations: [], batches: [{ id: 'batch-a', editionId: 'edition-a', companyId: 'company-a', status: 'DRAFT', itemCount: 1, totalAmountPaise: 25000, currency: 'INR', paymentOrderId: null, expiresAt: null, registrationIds: [], consentRequiredCount: 0, consentAcceptedCount: 0, consentDeclinedCount: 0, failureReason: null, items: [{ eventId: 'event-a', participantUserIds: ['user-a'], amountPaise: 25000 }] }] })
+    mocks.previewBatch.mockResolvedValue({ editionId: 'edition-a', companyId: 'company-a', currency: 'INR', totalAmountPaise: 25000, items: [{ index: 0, eventId: 'event-a', valid: true, message: null, amountPaise: 25000 }] })
+    mocks.updateBatch.mockResolvedValue({ batchId: 'batch-a', status: 'DRAFT' })
+    route('/company/editions/edition-a', <CompanyDashboardPage />)
+    await user.click(await screen.findByRole('button', { name: 'Edit draft' }))
+    await user.click(screen.getByRole('button', { name: 'Validate batch' }))
+    await user.click(await screen.findByRole('button', { name: 'Update reviewed draft' }))
+    expect(mocks.updateBatch).toHaveBeenCalledWith({ editionId: 'edition-a', companyId: 'company-a', batchId: 'batch-a', items: [{ eventId: 'event-a', participantUserIds: ['user-a'] }] })
+  })
+})

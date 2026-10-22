@@ -1,5 +1,7 @@
 # Development plan
 
+Current milestone: Module B participant event registration is committed and emulator-validated. Module C is implemented locally and pending review: Company Account approval, explicit roles, secure invitations, associate verification, callable-only workspace reads, editable server-priced drafts, atomic batch submission, participant consent, shared capacity counters, idempotent expiry and checkout preparation are complete. Payment-order creation, gateway settlement, receipts/refunds/reconciliation and staged batches above the reviewed atomic limit remain pending; overall payment delivery is not complete.
+
 1. **Foundation (complete):** TypeScript/Vite/Tailwind, feature structure, route shells, Firebase client, environment templates, emulators, deny-by-default rules and documentation.
 2. **Phase 1A global identity (implemented):** Firebase phone OTP, reCAPTCHA, session restoration, `users/{uid}`, profile completion, account-status blocking, logout, route guards and minimum owner-only rules. Production Firebase configuration and manual acceptance remain deployment activities.
 3. **Phase 1B foundations (complete):** admin-managed editions, forward-only lifecycle validation, Company Master, normalized duplicate prevention, claim-gated rules and professional admin UI.
@@ -13,7 +15,7 @@
 11. **Phase 1C.3B participant registration integration (implemented, pending review):** active Company Master discovery, confirmed existing-company join, authoritative membership confirmation, Other Company submission/pending/withdrawal states, stale-response protection and client regression coverage. Production use still requires the reviewed Functions, rules, indexes, Auth and edition configuration to be deployed and verified.
 12. **Later Phase 1C admin surfaces:** company-request resolution UI remains separately reviewed work.
 13. **Edition configuration:** machine-readable eligibility dimensions and edition company participation after their rules are approved; individual/group event types and live/submission/hybrid modes are already part of Module A.
-14. **Registration and operations:** Module B participant individual/group registration is implemented locally and awaiting review/deployment. Company workflows, payment settlement, volunteer verification and chest allocation remain later secured slices.
+14. **Registration and operations:** Module B participant individual/group registration is committed. Module C Company/HR bulk registration is implemented locally with a reviewed maximum of 10 entries/100 participant slots per atomic submission; larger staged batches and all payment settlement remain later secured slices. Volunteer verification and chest allocation are also deferred.
 15. **Judging and results:** assignments/anonymity, controlled final entry, audit/correction and scoring after TBD decisions resolve.
 16. **Deferred:** payments, WhatsApp, certificate rendering and optional QR each require separate design review.
 

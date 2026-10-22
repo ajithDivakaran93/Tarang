@@ -12,6 +12,8 @@ The event-registration MVP is intentionally split so each security boundary can 
 
 No module trusts client-calculated fees, client-declared payment success or direct writes to protected operational collections.
 
+Module C uses approved edition/company accounts plus explicit backend-owned roles. A batch draft stores server-revalidated item fees and a trusted total but deliberately creates no registration or capacity claim. Submission is bounded to 10 entries and 100 participant slots and atomically creates all registrations and consent requests. Every affected participant authenticates and responds for their own UID. Final consent revalidates the full batch, shares Module B counters and either confirms a free batch or creates one short-lived consolidated company-paid hold. A draft or consent-pending entry is never presented as successful registration or checkout.
+
 ## Module A data model
 
 Events live at `editions/{editionId}/events/{eventId}` and carry both `id` and `editionId`. The Firestore document ID is generated; `code` is a stable, URL-safe edition-local identifier and remains immutable.
@@ -69,5 +71,5 @@ The single existing event fee is interpreted as the fee per registration entry. 
 - Published-event correction/versioning and cancellation policy are TBD.
 - Submission artifact requirements, storage quotas and deadlines beyond the event window are TBD.
 - Capacity waitlists, cross-event participation conflicts and per-category aggregate limits are TBD.
-- Company Account verification, invitation expiry and consolidated-payment rules are deferred to Module C review.
+- Company Account verification, seven-day invitation expiry, batch submission, participant consent, capacity/expiry handling and consolidated checkout preparation are implemented in Module C. Staged batches above the atomic submission limit remain deferred.
 - Payment provider, trusted order creation/settlement, retries and receipts remain Module D. Paid Module B entries therefore remain unconfirmed.

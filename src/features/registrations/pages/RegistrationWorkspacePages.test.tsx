@@ -40,6 +40,14 @@ describe('registration workspace pages', () => {
     const confirmed = { ...invited, status: 'CONFIRMED' as const, confirmedParticipantIds: ['user-a', 'user-b'], pendingParticipantIds: [], expiresAt: null }
     const gateway = { listMine: async () => [invited], respond: vi.fn(async () => confirmed), cancel: vi.fn(async () => invited) }
     render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/registrations/registration-a']}><Routes><Route path="/participant/editions/:editionId/registrations/:registrationId" element={<EventRegistrationDetailPage registrationGateway={gateway} />} /></Routes></MemoryRouter>))
-    await user.click(await screen.findByRole('button', { name: 'Accept invitation' })); expect(gateway.respond).toHaveBeenCalledWith('edition-a', 'registration-a', 'ACCEPT'); expect(await screen.findByText('Confirmed')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Accept entry' })); expect(gateway.respond).toHaveBeenCalledWith('edition-a', 'registration-a', 'ACCEPT', 'PARTICIPANT'); expect(await screen.findByText('Confirmed')).toBeInTheDocument()
+  })
+
+  it('routes company-origin consent through the dedicated trusted callable boundary', async () => {
+    const user = userEvent.setup(); const invited = registration({ origin: 'COMPANY', type: 'INDIVIDUAL', participantIds: ['user-a'], participantTarangIds: ['TRG26-00001'], confirmedParticipantIds: [], pendingParticipantIds: ['user-a'], initiatorUserId: 'hr-user', status: 'PENDING_MEMBER_CONFIRMATION', paymentStatus: 'NOT_STARTED', amountPaise: 25000, paymentResponsibility: { type: 'COMPANY', userId: null, companyId: 'company-a', batchId: 'batch-a' } })
+    const accepted = { ...invited, status: 'PENDING_PAYMENT' as const, paymentStatus: 'PENDING' as const, confirmedParticipantIds: ['user-a'], pendingParticipantIds: [] }
+    const gateway = { listMine: async () => [invited], respond: vi.fn(async () => accepted), cancel: vi.fn(async () => invited) }
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/registrations/registration-a']}><Routes><Route path="/participant/editions/:editionId/registrations/:registrationId" element={<EventRegistrationDetailPage registrationGateway={gateway} />} /></Routes></MemoryRouter>))
+    await user.click(await screen.findByRole('button', { name: 'Accept entry' })); expect(gateway.respond).toHaveBeenCalledWith('edition-a', 'registration-a', 'ACCEPT', 'COMPANY'); expect(await screen.findByText('Payment pending')).toBeInTheDocument(); expect(screen.getByText(/company is responsible/)).toBeInTheDocument()
   })
 })
