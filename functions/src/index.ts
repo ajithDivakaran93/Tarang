@@ -46,6 +46,8 @@ import {
   submitCompanyBatchHandler,
 } from './companyBatchRegistrations'
 
+import { prepareParticipantCheckoutHandler } from './participantCheckout'
+
 const adminApp = getApps()[0] ?? initializeApp()
 const database = getFirestore(adminApp)
 const callableOptions = { region: 'us-central1' as const }
@@ -120,3 +122,5 @@ export const expireCompanyBatchReservations = onSchedule(
   { region: 'us-central1', schedule: 'every 5 minutes' },
   async () => { await createExpireCompanyBatchesHandler(database)() },
 )
+
+export const prepareParticipantCheckout = onCall(callableOptions, prepareParticipantCheckoutHandler(database))
