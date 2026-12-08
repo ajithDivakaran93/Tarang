@@ -8,6 +8,8 @@ import { hasExactFields, isRecord, requireAuthenticatedUid, requireEligibleEditi
 import { requireCompanyAuthority, requireCompanyPortalEdition } from './companyPortal'
 import { companyCounterRef, eventCounterRef, parseRegistration, participantCounterRef, readCounter, requireMembership, requireRegistrationEvent, sanitizedRegistration, stableKey, writeCounter } from './eventRegistrationState'
 
+import { enforceSoloRegistrationLimit } from './soloRegistrationLimit'
+
 const CONSENT_HOURS = 24
 const PAYMENT_MINUTES = 15
 const EXPIRY_BATCH_SIZE = 50
@@ -123,6 +125,7 @@ export function submitCompanyBatchHandler(database: Firestore) {
           contracts.push({ id: registrationIds[index], editionId, eventId: item.eventId, eventCodeSnapshot: event.code, eventNameSnapshot: event.name, type: event.type, participantIds: item.participantUserIds, participantTarangIds: memberships.map((membership) => membership.tarangId), confirmedParticipantIds: [], pendingParticipantIds: item.participantUserIds, initiatorUserId: uid, companyId, companyNameSnapshot: authority.company.name, origin: 'COMPANY', paymentResponsibility: { type: 'COMPANY', userId: null, companyId, batchId }, paymentOrderId: null, amountPaise: event.feeAmountPaise, currency: 'INR', status: 'PENDING_MEMBER_CONFIRMATION', paymentStatus: 'NOT_STARTED', idempotencyKey: `company:${batchId}:${index}`, expiresAt: consentExpiry.toDate(), cancelledAt: null, cancelledByUid: null })
         }
         if (total !== batch.totalAmountPaise) throw new HttpsError('failed-precondition', 'Batch pricing changed. Revalidate the draft batch.')
+        await enforceSoloRegistrationLimit(database, transaction, editionId, contracts)
         for (const [index, contract] of contracts.entries()) transaction.create(registrationRefs[index], registrationDocument(contract, now))
         let consentIndex = 0
         for (const contract of contracts) for (const userId of contract.participantIds) { const ref = consentRefs[consentIndex++]; transaction.create(ref, { id: ref.id, editionId, registrationId: contract.id, batchId, companyId, userId, status: 'PENDING', createdAt: now, updatedAt: now, expiresAt: consentExpiry, respondedAt: null }) }

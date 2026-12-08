@@ -34,6 +34,8 @@ import {
   writeCounter,
 } from './eventRegistrationState'
 
+import { enforceSoloRegistrationLimit } from './soloRegistrationLimit'
+
 type RegistrationResult = ReturnType<typeof sanitizedRegistration>
 
 function invalid(message: string): never { throw new HttpsError('invalid-argument', message) }
@@ -143,6 +145,7 @@ export function createIndividualEventRegistrationHandler(database: Firestore) {
         counterLimit(participant, event.maxEntriesPerParticipant, 'Your entry limit for this event has been reached.')
         counterLimit(company, event.maxEntriesPerCompany, 'Your company entry limit for this event has been reached.')
         counterLimit(aggregate, event.capacity, 'This event has reached capacity.')
+        await enforceSoloRegistrationLimit(database, transaction, input.editionId, [{ type: 'INDIVIDUAL', participantIds: [uid] }])
         const free = event.feeAmountPaise === 0
         const contract: EventRegistrationContract = {
           id: registrationRef.id, editionId: input.editionId, eventId: input.eventId,

@@ -170,3 +170,42 @@ describe('participant event registration transactions', () => {
 function createHashKey(...parts: string[]) {
   return createHash('sha256').update(parts.join('\u0000')).digest('hex')
 }
+
+describe('edition-wide solo registration limit', () => {
+  async function seedSoloEvents() {
+    await seed()
+    for (let i = 0; i < 7; i += 1) {
+      const id = `solo-${i}`
+      await database.doc(`editions/${EDITION}/events/${id}`).set(event('INDIVIDUAL', { id, code: id }))
+    }
+  }
+
+  function registerSolo(index: number) {
+    return createIndividual(request('user-a', {
+      editionId: EDITION, eventId: `solo-${index}`, idempotencyKey: `solo-limit-request-${index}`,
+    }))
+  }
+
+  it('allows five solo entries, rejects a sixth and preserves idempotent retries', async () => {
+    await seedSoloEvents()
+    for (let i = 0; i < 5; i += 1) await registerSolo(i)
+    await expect(registerSolo(5)).rejects.toMatchObject({ code: 'resource-exhausted' })
+    await expect(registerSolo(0)).resolves.toMatchObject({ registration: { status: 'CONFIRMED' } })
+  })
+
+  it('serializes concurrent requests competing for the last solo slot', async () => {
+    await seedSoloEvents()
+    for (let i = 0; i < 4; i += 1) await registerSolo(i)
+    const results = await Promise.allSettled([registerSolo(4), registerSolo(5)])
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1)
+  })
+
+  it('allows group invitations after five solo entries', async () => {
+    await seedSoloEvents()
+    for (let i = 0; i < 5; i += 1) await registerSolo(i)
+    await seedParticipant('user-b', 'TRG26-00002')
+    await database.doc(`editions/${EDITION}/events/${EVENT}`).set(event('GROUP'))
+    await expect(createGroup(request('user-a', { editionId: EDITION, eventId: EVENT, memberTarangIds: ['TRG26-00002'], idempotencyKey: 'solo-limit-group-01' }))).resolves.toMatchObject({ registration: { status: 'PENDING_MEMBER_CONFIRMATION' } })
+  })
+})
