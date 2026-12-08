@@ -80,7 +80,7 @@ function mapActiveCompany(snapshot: QueryDocumentSnapshot<DocumentData>): Compan
 function mapPendingRequest(
   snapshot: QueryDocumentSnapshot<DocumentData>,
   editionId: string,
-  userId: string,
+  userId?: string,
 ): CompanyRequest {
   const data = snapshot.data()
   if (
@@ -112,7 +112,7 @@ function mapPendingRequest(
   }
   if (
     contract.editionId !== editionId
-    || contract.userId !== userId
+    || (userId !== undefined && contract.userId !== userId)
     || hasValidationErrors(validateCompanyRequest(contract))
   ) {
     throw new Error('Company request scope is invalid.')
@@ -236,5 +236,28 @@ export class FirestoreParticipantRegistrationRepository implements ParticipantRe
     } catch (error) {
       throwCallableRepositoryError(error)
     }
+  }
+}
+
+export type AdminCompanyRequestDecision =
+  | { decision: 'APPROVE_EXISTING'; companyId: string }
+  | { decision: 'APPROVE_NEW' | 'REJECT' }
+
+export class AdminCompanyRequestRepository {
+  async listPending(editionId: string): Promise<CompanyRequest[]> {
+    const snapshot = await getDocs(query(
+      collection(firestore, 'editions', editionId, 'companyRequests'),
+      where('editionId', '==', editionId),
+      where('status', '==', 'PENDING'),
+    ))
+    return snapshot.docs.map((item) => mapPendingRequest(item, editionId))
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+  }
+
+  async resolve(editionId: string, requestId: string, decision: AdminCompanyRequestDecision): Promise<void> {
+    const call = httpsCallable<{ editionId: string; requestId: string } & AdminCompanyRequestDecision, unknown>(
+      functions, 'resolveCompanyRequest',
+    )
+    await call({ editionId, requestId, ...decision })
   }
 }
