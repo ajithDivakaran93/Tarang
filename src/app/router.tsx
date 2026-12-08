@@ -29,6 +29,7 @@ import { PublicEventListPage } from '@/features/events/pages/PublicEventListPage
 import { EventRegistrationPage } from '@/features/registrations/pages/EventRegistrationPage'
 import { EventRegistrationDetailPage } from '@/features/registrations/pages/EventRegistrationDetailPage'
 import { MyEventRegistrationsPage } from '@/features/registrations/pages/MyEventRegistrationsPage'
+import { AdminCompanyRequestsPage } from '@/features/membership/pages/AdminCompanyRequestsPage'
 import { EditionRegistrationEntryPage } from '@/features/membership/pages/EditionRegistrationEntryPage'
 import { JudgeHomePage } from '@/features/judging/pages/JudgeHomePage'
 import { ParticipantHomePage } from '@/features/participant/pages/ParticipantHomePage'
@@ -68,6 +69,7 @@ export function AppRoutes() {
           <Route path="editions/:editionId/events" element={<AdminEventListPage />} />
           <Route path="editions/:editionId/events/new" element={<AdminEventCreatePage />} />
           <Route path="editions/:editionId/events/:eventId" element={<AdminEventEditPage />} />
+          <Route path="editions/:editionId/company-requests" element={<AdminCompanyRequestsPage />} />
           <Route path="editions/:editionId/company-accounts" element={<AdminCompanyAccountsPage />} />
           <Route path="companies" element={<CompanyListPage />} />
           <Route path="companies/new" element={<CompanyCreatePage />} />
