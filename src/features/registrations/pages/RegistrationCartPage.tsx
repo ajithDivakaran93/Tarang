@@ -8,6 +8,7 @@ import { LoadingIndicator } from '@/shared/ui/LoadingIndicator'
 import { buildRegistrationCart } from '../services/registrationCart'
 import { eventRegistrationService } from '../services/eventRegistrationServiceInstance'
 import { eventRegistrationErrorMessage } from '../services/EventRegistrationService'
+import { prepareParticipantCheckout, type ParticipantCheckoutQuote } from '@/features/payments/services/participantCheckoutService'
 import type { EventRegistration } from '../types/eventRegistration'
 
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
@@ -28,6 +29,8 @@ function CartWorkspace({ editionId, uid }: { editionId: string; uid: string }) {
   const [now, setNow] = useState(() => new Date())
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
+  const [quote, setQuote] = useState<ParticipantCheckoutQuote | null>(null)
+  const [checkoutError, setCheckoutError] = useState('')
   useEffect(() => {
     let active = true
     void eventRegistrationService.listMine(editionId).then((entries) => {
@@ -41,10 +44,18 @@ function CartWorkspace({ editionId, uid }: { editionId: string; uid: string }) {
     return () => window.clearInterval(timer)
   }, [])
   const cart = buildRegistrationCart(items, editionId, uid, now)
-  function refresh() { setLoading(true); setError(''); setConfirm(''); setRevision((value) => value + 1) }
+  const activeQuote = quote && Date.parse(quote.expiresAt) > now.getTime() && quote.items.length === cart.entries.length && quote.items.every((item) => cart.entries.some((entry) => entry.id === item.registrationId && entry.amountPaise === item.amountPaise)) ? quote : null
+  function refresh() { setQuote(null); setCheckoutError(''); setLoading(true); setError(''); setConfirm(''); setRevision((value) => value + 1) }
+  async function reviewCheckout() {
+    if (busy || !cart.entries.length || cart.entries.length > 50) return
+    setBusy(true); setQuote(null); setCheckoutError('')
+    try { setQuote(await prepareParticipantCheckout(editionId, cart.entries.map((entry) => entry.id))) }
+    catch { setCheckoutError('Checkout could not be verified. Refresh the cart and try again.') }
+    finally { setBusy(false) }
+  }
   async function remove(id: string) {
     if (busy || !cart.entries.some((entry) => entry.id === id && entry.initiatorUserId === uid)) return
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setQuote(null); setCheckoutError('')
     try { const result = await eventRegistrationService.cancel(editionId, id); setItems((old) => old.map((entry) => entry.id === id ? result : entry)); refresh() }
     catch (cause) { setError(eventRegistrationErrorMessage(cause)) }
     finally { setBusy(false); setConfirm('') }
@@ -57,9 +68,9 @@ function CartWorkspace({ editionId, uid }: { editionId: string; uid: string }) {
       {cart.entries.length === 0 ? <Panel className="p-6">No active payable registrations.</Panel> : cart.entries.map((entry) => <Panel key={entry.id} className="space-y-3 p-5">
         <div className="flex flex-wrap justify-between gap-3"><Link className="font-bold text-primary" to={'/participant/editions/' + editionId + '/registrations/' + entry.id}>{entry.eventNameSnapshot}</Link><span className="font-semibold">{currency.format(entry.amountPaise / 100)}</span></div>
         <p className="text-sm text-text-secondary">{entry.type} · Reservation expires {entry.expiresAt?.toLocaleString('en-IN')}</p>
-        {entry.initiatorUserId === uid && (confirm === entry.id ? <div className="flex flex-wrap gap-2"><span>Cancel this pending registration?</span><Button variant="danger" isLoading={busy} onClick={() => void remove(entry.id)}>Confirm removal</Button><Button variant="ghost" disabled={busy} onClick={() => setConfirm('')}>Keep entry</Button></div> : <Button variant="secondary" disabled={busy || Boolean(confirm)} onClick={() => setConfirm(entry.id)}>Remove from cart</Button>)}
+        {entry.initiatorUserId === uid && (confirm === entry.id ? <div className="flex flex-wrap gap-2"><span>Cancel this pending registration?</span><Button variant="danger" disabled={busy} isLoading={busy} onClick={() => void remove(entry.id)}>Confirm removal</Button><Button variant="ghost" disabled={busy} onClick={() => setConfirm('')}>Keep entry</Button></div> : <Button variant="secondary" disabled={busy || Boolean(confirm)} onClick={() => setConfirm(entry.id)}>Remove from cart</Button>)}
       </Panel>)}
-      <Panel className="space-y-3 p-5"><div className="flex justify-between font-bold"><span>Total payable</span><span>{currency.format(cart.totalAmountPaise / 100)}</span></div><Alert tone="info">Online checkout is not active yet. This total is a preview of server-recorded fees; no payment has been collected.</Alert><Button disabled>Proceed to payment</Button></Panel>
+      <Panel className="space-y-3 p-5"><div className="flex justify-between font-bold"><span>Total payable</span><span>{currency.format(cart.totalAmountPaise / 100)}</span></div><Alert tone="info">Online payment is not active yet. Review the server-verified total before payment becomes available.</Alert>{checkoutError && <Alert tone="error">{checkoutError}</Alert>}{cart.entries.length > 50 && <Alert tone="info">Checkout supports at most 50 entries at a time.</Alert>}<Button disabled={busy || Boolean(confirm) || !cart.entries.length || cart.entries.length > 50} onClick={() => void reviewCheckout()}>Review checkout</Button>{activeQuote && <div className="space-y-2 border-t border-border pt-3"><p className="font-semibold">Server-verified total: {currency.format(activeQuote.amountPaise / 100)}</p><p className="text-sm text-text-secondary">Valid until {new Date(activeQuote.expiresAt).toLocaleString('en-IN')}. No payment order created.</p></div>}<Button variant="secondary" disabled>Proceed to payment</Button></Panel>
       <Link className="font-semibold text-primary" to={'/editions/' + editionId + '/events'}>Explore events →</Link>
     </>}
   </div>
