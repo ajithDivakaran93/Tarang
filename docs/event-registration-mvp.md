@@ -73,3 +73,9 @@ The single existing event fee is interpreted as the fee per registration entry. 
 - Capacity waitlists, cross-event participation conflicts and per-category aggregate limits are TBD.
 - Company Account verification, seven-day invitation expiry, batch submission, participant consent, capacity/expiry handling and consolidated checkout preparation are implemented in Module C. Staged batches above the atomic submission limit remain deferred.
 - Payment provider, trusted order creation/settlement, retries and receipts remain Module D. Paid Module B entries therefore remain unconfirmed.
+
+## Module D.2 — consolidated checkout preparation
+
+The authenticated `prepareParticipantCheckout` callable accepts only an edition ID and 1–50 distinct registration IDs. It reads the active user, edition membership and registrations in one transaction, checks payer ownership, pending payment and consent state, and returns a server-calculated INR amount with the earliest reservation expiry. The deterministic quote ID is for review/correlation only, not an authorization token or a payment order. Quote creation performs no writes. The client may review the verified amount but cannot initiate payment yet.
+
+The existing company batch preparation remains available through its separate company-authorized callable. Gateway order creation, atomic association with registrations, duplicate order prevention across overlapping selections, cancellation/expiry coordination, signed settlement and reconciliation remain mandatory before enabling payment. A future order creator must repeat authoritative validation within its own transaction; a previously returned quote is never sufficient to authorize payment. The 50-entry cap is an initial bounded checkout policy; it does not change event participation limits.
