@@ -28,6 +28,7 @@ import { PublicEventDetailPage } from '@/features/events/pages/PublicEventDetail
 import { PublicEventListPage } from '@/features/events/pages/PublicEventListPage'
 import { EventRegistrationPage } from '@/features/registrations/pages/EventRegistrationPage'
 import { EventRegistrationDetailPage } from '@/features/registrations/pages/EventRegistrationDetailPage'
+import { RegistrationCartPage } from '@/features/registrations/pages/RegistrationCartPage'
 import { MyEventRegistrationsPage } from '@/features/registrations/pages/MyEventRegistrationsPage'
 import { AdminCompanyRequestsPage } from '@/features/membership/pages/AdminCompanyRequestsPage'
 import { EditionRegistrationEntryPage } from '@/features/membership/pages/EditionRegistrationEntryPage'
@@ -53,6 +54,7 @@ export function AppRoutes() {
         <Route path="profile" element={<ProfileRoute><ProfileCompletionPage /></ProfileRoute>} />
         <Route path="account-unavailable" element={<AccountUnavailablePage />} />
         <Route path="participant/*" element={<ProtectedRoute><ParticipantHomePage /></ProtectedRoute>} />
+        <Route path="participant/editions/:editionId/cart" element={<ProtectedRoute><RegistrationCartPage /></ProtectedRoute>} />
         <Route path="participant/editions/:editionId/events" element={<ProtectedRoute><MyEventRegistrationsPage /></ProtectedRoute>} />
         <Route path="participant/editions/:editionId/registrations/:registrationId" element={<ProtectedRoute><EventRegistrationDetailPage /></ProtectedRoute>} />
         <Route path="company/*" element={<ProtectedRoute preserveCurrentPath><CompanyHomePage /></ProtectedRoute>} />
