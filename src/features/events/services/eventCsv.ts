@@ -66,3 +66,18 @@ export function parseEventCsv(text: string) {
     } catch (error) { throw new Error('Data row ' + (index + 1) + ': ' + (error instanceof Error ? error.message : 'Invalid event.')) }
   })
 }
+
+export function serializeEventCsv(events: FestivalEventInput[]) {
+  const quote = (value: string) => {
+    if (/^[=+@\-\t\r]/.test(value)) throw new Error('A field begins with a spreadsheet formula character. Review it before export.')
+    return '"' + value.replace(/"/g, '""') + '"'
+  }
+  const lines = events.map((event) => EVENT_CSV_HEADER.map((key) => {
+    if (key === 'feeRupees') return quote((event.feeAmountPaise / 100).toFixed(2))
+    if (key === 'judgingCriteria') return quote(event.judgingCriteria.join('\n'))
+    if (key === 'prizes') return quote(event.prizes.map((p) => p.position + ' | ' + p.label + ' | ' + p.points).join('\n'))
+    const value = event[key]
+    return quote(value instanceof Date ? value.toISOString() : String(value ?? ''))
+  }).join(','))
+  return '\uFEFF' + [EVENT_CSV_HEADER.join(','), ...lines].join('\r\n')
+}
