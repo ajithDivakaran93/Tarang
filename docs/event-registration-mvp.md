@@ -91,3 +91,6 @@ The existing maxParticipants field accepts null for GROUP only. The admin form u
 
 ### Structured gender-category eligibility
 Optional genderEligibility is OPEN/MEN/WOMEN. Legacy missing rule means OPEN; omitted CSV field preserves existing draft rule on upsert, explicit OPEN clears restriction. CSV adds an optional final column and accepts the old header. Private edition participantEligibility records are organizer-confirmed competition categories, not a global gender identity profile. Restricted entries fail closed until matched; no changes to existing confirmed entries. The verification and correction procedure must be agreed before public registration.
+
+### Supporting model roles
+Optional modelRequired is individual-only; absent means false. CSV accepts YES/NO or omission (preserve on update). Model grants/revokes consent from their own account for a competitor's Tarang ID. Initial scope is one same-company edition member; models do not occupy competing participant slots, counters, entry fees or scoring. Direct creation and HR submission snapshot the model assignment; final HR consent revalidates the original model. Consent is reusable for the same competitor/event; revocation does not automatically cancel already finalized registrations. Model visibility, certificates and post-registration replacement/revocation resolution are pending.
