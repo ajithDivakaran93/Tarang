@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { appendCompanyEntries, scopeCompanyPortal, summarizeCompanyBatches } from '../services/hrWorkspace'
@@ -41,23 +41,27 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
   const [requestKey, setRequestKey] = useState(() => `company-batch-${crypto.randomUUID()}`)
   const [editingBatchId, setEditingBatchId] = useState('')
 
+  const refreshSequence = useRef(0)
   const refresh = useCallback(async () => {
+    const sequence=++refreshSequence.current
     try {
       const [portal, published] = await Promise.all([
         companyPortalService.snapshot(editionId),
         eventService.listPublished(editionId),
       ])
+      if(sequence!==refreshSequence.current)return
       setSnapshot(portal)
       setEvents(published)
       setError('')
     } catch {
+      if(sequence!==refreshSequence.current)return
       setSnapshot(null)
       setInviteLink('')
       setError('Company workspace could not be loaded or access is not approved.')
     }
   }, [editionId])
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => { void refresh(); return ()=>{refreshSequence.current+=1} }, [refresh])
 
   const account = companyId ? snapshot?.accounts.find(item=>item.companyId===companyId) : snapshot?.accounts.find(item=>item.status==='APPROVED') ?? snapshot?.accounts[0]
   const scoped = useMemo(()=>snapshot&&account ? scopeCompanyPortal(snapshot,account.companyId) : {associates:[],invitations:[],batches:[]},[snapshot,account])
@@ -65,7 +69,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
   const matches = (value:string,query:string)=>value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   const visibleEmployees = scoped.associates.filter(item=>matches(item.fullName+' '+item.tarangId,employeeSearch))
   const totals = summarizeCompanyBatches(scoped.batches,new Date())
-  function switchCompany(id:string){setCompanyId(id);setDraftItems([]);setPreview(null);setEditingBatchId('');setSelectedAssociates([]);setSelectedEvent('');setInviteLink('');setNotice('');setError('');setRequestKey('company-batch-'+crypto.randomUUID());setTab('overview')}
+  function switchCompany(id:string){if(draftItems.length&&!window.confirm('Discard unsaved changes and switch company?'))return;setCompanyId(id);setDraftItems([]);setPreview(null);setEditingBatchId('');setSelectedAssociates([]);setSelectedEvent('');setInviteLink('');setNotice('');setError('');setRequestKey('company-batch-'+crypto.randomUUID());setTab('overview')}
 
   async function invite(type: 'ASSOCIATE' | 'REPRESENTATIVE') {
     if (!account) return
@@ -162,6 +166,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
       setDraftItems([])
       setEditingBatchId('')
       setRequestKey(`company-batch-${crypto.randomUUID()}`)
+      setTab('registrations')
       setNotice(editingBatchId ? 'Reviewed draft updated.' : 'Reviewed draft saved. Submit it only after checking every entry.')
       await refresh()
     } catch {
@@ -172,6 +177,8 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
   }
 
   function editBatch(batch: CompanyPortalSnapshot['batches'][number]) {
+    if (draftItems.length && !window.confirm('Replace the unsaved draft with this saved batch?')) return
+    setSelectedEvent('');setSelectedAssociates([])
     setDraftItems(batch.items.map(({ eventId, participantUserIds }) => ({ eventId, participantUserIds })))
     setEditingBatchId(batch.id)
     setPreview(null)
@@ -215,7 +222,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
       <header className="rounded-panel bg-public-purple p-6 text-white sm:p-8"><p className="text-xs font-bold uppercase tracking-widest text-festival-cyan">Company / HR workspace</p><h1 className="mt-2 text-3xl font-bold">{account.companyName}</h1><p className="mt-2 text-sm text-white/80">Approved company account · {account.role?.replace('_',' ')}</p></header>
       <div className="flex flex-wrap items-center justify-between gap-3"><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary" to="/company">← Company editions</Link>{snapshot.accounts.filter(a=>a.status==='APPROVED').length>1&&<label className="text-sm font-semibold">Company <select disabled={Boolean(busy)} className="min-h-11 max-w-full rounded-lg border border-border bg-surface px-3" value={account.companyId} onChange={e=>switchCompany(e.target.value)}>{snapshot.accounts.filter(a=>a.status==='APPROVED').map(a=><option key={a.companyId} value={a.companyId}>{a.companyName}</option>)}</select></label>}<Button variant="secondary" disabled={Boolean(busy)} onClick={()=>void refresh()}>Refresh</Button></div>
       <nav aria-label="Company workspace sections" className="flex flex-wrap gap-2 border-b border-border pb-2">{([['overview','Overview'],['employees','Employees'],['bulk','Bulk Registration'],['registrations','Registrations'],['payments','Payments']] as const).map(([id,name])=><button key={id} type="button" aria-pressed={tab===id} disabled={Boolean(busy)} onClick={()=>{setTab(id);setError('');setNotice('')}} className={'min-h-11 rounded-lg px-3 text-sm font-semibold '+(tab===id?'bg-primary text-text-on-primary':'text-text-secondary hover:bg-background')}>{name}</button>)}</nav>
-      {tab==='overview'&&<><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Linked employees',scoped.associates.length],['Verified employees',verified.length],['Draft batches',totals.drafts],['Awaiting consent',totals.awaitingConsent],['Confirmed batch entries',totals.confirmed],['Payment-ready batches',totals.readyCount]].map(([name,value])=><Panel key={name} className="p-4"><p className="text-xs font-semibold text-text-secondary">{name}</p><p className="mt-2 text-2xl font-bold text-primary">{value}</p></Panel>)}</div><Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Consolidated fees ready for payment</h2><p className="text-3xl font-bold text-primary">{formatCurrency(totals.readyFees)}</p><p className="text-sm text-text-secondary">Only unexpired, payment-ready HR batches in the loaded workspace are included.</p><Button onClick={()=>setTab('payments')}>Review fees</Button><p className="text-xs text-text-secondary">Independent employee registrations are not included in these batch statistics.</p></Panel></>}
+      {tab==='overview'&&<><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Linked employees',scoped.associates.length],['Verified employees',verified.length],['Draft batches',totals.drafts],['Awaiting consent',totals.awaitingConsent],['Confirmed batch entries',totals.confirmed],['Payment-ready batches',totals.readyCount]].map(([name,value])=><Panel key={name} className="p-4"><p className="text-xs font-semibold text-text-secondary">{name}</p><p className="mt-2 text-2xl font-bold text-primary">{value}</p></Panel>)}</div><Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Consolidated fees ready for payment</h2><p className="text-3xl font-bold text-primary">{formatCurrency(totals.readyFees)}</p><p className="text-sm text-text-secondary">Only unexpired, payment-ready HR batches in the loaded workspace are included.</p><Button onClick={()=>setTab('payments')}>Review fees</Button><p className="text-xs text-text-secondary">Independent employee registrations are not included in these batch statistics. The current service returns up to 100 linked employees and 100 batches per company.</p></Panel></>}
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
       <div hidden={tab!=='employees'}>
@@ -242,7 +249,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
       </div>
       <div hidden={tab!=='registrations'&&tab!=='payments'}><Panel className="p-6">
         <h2 className="text-xl font-bold text-primary">{tab==='payments'?'Consolidated payments':'HR registration batches'}</h2>{tab==='payments'&&<p className="mt-2 text-sm text-text-secondary">Ready for payment: {formatCurrency(totals.readyFees)}</p>}
-        {scoped.batches.filter(b=>tab!=='payments'||['READY_FOR_PAYMENT','PENDING_PAYMENT','CONFIRMED'].includes(b.status)).length === 0 ? <p className="mt-3 text-text-secondary">No company batches yet.</p> : <div className="mt-4 space-y-3">{scoped.batches.filter(b=>tab!=='payments'||['READY_FOR_PAYMENT','PENDING_PAYMENT','CONFIRMED'].includes(b.status)).map((batch) => <div key={batch.id} className="rounded-xl border border-border p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-xs">{batch.id.slice(0, 16)}…</p><p className="mt-2 font-semibold">{batch.itemCount} entr{batch.itemCount === 1 ? 'y' : 'ies'} · {formatCurrency(batch.totalAmountPaise)}</p><p className="mt-1 text-sm text-text-secondary">Consent: {batch.consentAcceptedCount}/{batch.consentRequiredCount}{batch.failureReason ? ` · ${batch.failureReason.replaceAll('_', ' ')}` : ''}</p></div><StatusBadge>{batch.status.replaceAll('_', ' ')}</StatusBadge></div><div className="mt-3 flex flex-wrap gap-2">{batch.status === 'DRAFT' && <><Button variant="secondary" disabled={Boolean(busy)} onClick={() => editBatch(batch)}>Edit draft</Button><Button isLoading={busy === `submit-${batch.id}`} disabled={Boolean(busy)} onClick={() => void submitBatch(batch.id)}>Submit for consent</Button></>}{batch.status === 'READY_FOR_PAYMENT' && <Button isLoading={busy === `checkout-${batch.id}`} disabled={Boolean(busy)} onClick={() => void prepareCheckout(batch.id)}>Prepare checkout</Button>}</div></div>)}</div>}
+        {scoped.batches.filter(b=>tab!=='payments'||['READY_FOR_PAYMENT','PENDING_PAYMENT','CONFIRMED'].includes(b.status)).length === 0 ? <p className="mt-3 text-text-secondary">No company batches yet.</p> : <div className="mt-4 space-y-3">{scoped.batches.filter(b=>tab!=='payments'||['READY_FOR_PAYMENT','PENDING_PAYMENT','CONFIRMED'].includes(b.status)).map((batch) => <div key={batch.id} className="rounded-xl border border-border p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-xs">{batch.id.slice(0, 16)}…</p><p className="mt-2 font-semibold">{batch.itemCount} entr{batch.itemCount === 1 ? 'y' : 'ies'} · {formatCurrency(batch.totalAmountPaise)}</p><p className="mt-1 text-sm text-text-secondary">Consent: {batch.consentAcceptedCount}/{batch.consentRequiredCount}{batch.failureReason ? ` · ${batch.failureReason.replaceAll('_', ' ')}` : ''}</p></div><StatusBadge>{batch.status.replaceAll('_', ' ')}</StatusBadge></div>{batch.expiresAt&&<p className="mt-2 text-xs text-text-secondary">Deadline: {new Date(batch.expiresAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>}<details className="mt-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-primary">View batch entries</summary>{batch.items.map((item,index)=><div key={index} className="border-t border-border py-2 text-sm"><p className="font-semibold">{events.find(e=>e.id===item.eventId)?.name??item.eventId} · {formatCurrency(item.amountPaise)}</p><p className="text-text-secondary">{item.participantUserIds.map(id=>scoped.associates.find(a=>a.userId===id)?.fullName??'Employee unavailable').join(', ')}</p></div>)}</details><div className="mt-3 flex flex-wrap gap-2">{batch.status === 'DRAFT' && <><Button variant="secondary" disabled={Boolean(busy)} onClick={() => editBatch(batch)}>Edit draft</Button><Button isLoading={busy === `submit-${batch.id}`} disabled={Boolean(busy)} onClick={() => void submitBatch(batch.id)}>Submit for consent</Button></>}{batch.status === 'READY_FOR_PAYMENT' && <Button isLoading={busy === `checkout-${batch.id}`} disabled={Boolean(busy)} onClick={() => void prepareCheckout(batch.id)}>Prepare checkout</Button>}</div></div>)}</div>}
         <div className="mt-5"><Alert tone="info">Payment settlement remains disabled until a gateway is approved. Checkout preparation never marks a batch paid.</Alert></div>
       </Panel></div>
     </div>
