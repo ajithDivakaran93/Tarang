@@ -1,3 +1,4 @@
+import { reserveSoloSlots } from './soloRegistrationLimit'
 import { requireTestAccess } from './testEditionAccess'
 import { readRequiredModel, modelAssignmentRef } from './modelRoles'
 import { requireSharedCompanyQuota } from './sharedCompanyQuota'
@@ -151,6 +152,7 @@ export function createIndividualEventRegistrationHandler(database: Firestore) {
         counterLimit(aggregate, event.capacity, 'This event has reached capacity.')
         const model = await readRequiredModel(database, event, uid, membership.companyId, transaction)
         await requireSharedCompanyQuota(database, transaction, input.editionId, membership.companyId, new Map([[input.eventId, 1]]))
+        await reserveSoloSlots(database, transaction, input.editionId, new Map([[uid, 1]]))
         const free = event.feeAmountPaise === 0
         const contract: EventRegistrationContract = {
           id: registrationRef.id, editionId: input.editionId, eventId: input.eventId,
