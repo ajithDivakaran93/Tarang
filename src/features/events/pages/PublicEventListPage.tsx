@@ -33,7 +33,6 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
   const search = params.get('q') ?? ''
   const category = params.get('category') ?? 'ALL'
   const type = params.get('type') ?? 'ALL'
-  const listView = params.get('view') === 'list'
   const hasFilters = Boolean(search || category !== 'ALL' || type !== 'ALL')
   const [state, setState] = useState<'LOADING' | 'READY' | 'NOT_FOUND' | 'ERROR'>('LOADING')
   const [summary, setSummary] = useState<{ scope: string; joined: boolean; entries: EventRegistration[] } | null>(null)
@@ -49,6 +48,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
   const participant = '/participant/editions/' + encodeURIComponent(editionId)
   function filter(key: string, value: string) {
     const next = new URLSearchParams(params)
+    next.delete('view')
     if (!value || value === 'ALL') next.delete(key); else next.set(key, value)
     setParams(next, { replace: true })
   }
@@ -125,21 +125,17 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
         <div className="min-w-0 flex-1 lg:flex-none">
           <label htmlFor="event-category" className="sr-only">Category</label><select id="event-category" value={category} onChange={(e) => filter('category', e.target.value)} className="min-h-11 w-full max-w-full rounded-lg border border-border bg-surface px-3 text-sm lg:w-44"><option value="ALL">All categories</option>{categories.map((item) => <option key={item}>{item}</option>)}</select>
         </div>
-        <div className="inline-flex shrink-0 rounded-lg border border-border bg-surface p-0.5" aria-label="Programme layout">
-          <button type="button" aria-label="Grid view" title="Grid view" aria-pressed={!listView} onClick={() => filter('view','')} className={`flex min-h-11 min-w-11 items-center justify-center rounded-md ${!listView ? 'bg-primary text-white' : 'text-text-secondary'}`}><svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="12" y="3" width="5" height="5" rx="1"/><rect x="3" y="12" width="5" height="5" rx="1"/><rect x="12" y="12" width="5" height="5" rx="1"/></svg></button>
-          <button type="button" aria-label="List view" title="List view" aria-pressed={listView} onClick={() => filter('view','list')} className={`flex min-h-11 min-w-11 items-center justify-center rounded-md ${listView ? 'bg-primary text-white' : 'text-text-secondary'}`}><svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M6 5h11M6 10h11M6 15h11M3 5h.1M3 10h.1M3 15h.1"/></svg></button>
-        </div>
       </div>
-      <div className="flex min-h-11 items-center justify-between gap-2"><p aria-live="polite" className="text-sm text-text-secondary">{hasFilters ? visible.length + ' of ' + events.length : events.length} events</p>{hasFilters && <button type="button" onClick={() => { const next = new URLSearchParams(params); ['q','type','category'].forEach((key) => next.delete(key)); setParams(next, { replace: true }) }} className="min-h-11 text-sm font-semibold text-primary">Clear filters</button>}</div>
+      <div className="flex min-h-11 items-center justify-between gap-2"><p aria-live="polite" className="text-sm text-text-secondary">{hasFilters ? visible.length + ' of ' + events.length : events.length} events</p>{hasFilters && <button type="button" onClick={() => { const next = new URLSearchParams(params); ['q','type','category','view'].forEach((key) => next.delete(key)); setParams(next, { replace: true }) }} className="min-h-11 text-sm font-semibold text-primary">Clear filters</button>}</div>
     </section>
-    {visible.length === 0 ? <Panel className="p-8 text-center">{events.length ? 'No matching events. Try another search or clear filters.' : 'Events will be announced soon.'}</Panel> : <div className={listView ? 'grid gap-2' : 'grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+    {visible.length === 0 ? <Panel className="p-8 text-center">{events.length ? 'No matching events. Try another search or clear filters.' : 'Events will be announced soon.'}</Panel> : <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {visible.map((item) => {
         const entry = activeEntries.find((registration) => registration.eventId === item.id)
         const available = canEnterEventRegistration(edition, item, now)
         const path = base + '/events/' + encodeURIComponent(item.id)
         const full = own && item.type === 'INDIVIDUAL' && explorerSoloCount(own.entries) >= 5
-        return <article key={item.id} className={`min-w-0 rounded-xl border border-border bg-surface-elevated transition-colors hover:border-primary/40 ${listView ? 'sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center' : 'flex flex-col'}`}>
-          <div className={`flex items-start gap-3 p-4 pb-3 ${listView ? 'sm:pb-4' : 'min-h-[112px]'}`}>
+        return <article key={item.id} className="flex min-w-0 flex-col rounded-xl border border-border bg-surface-elevated transition-colors hover:border-primary/40">
+          <div className="flex min-h-[112px] items-start gap-3 p-4 pb-3">
             <DisciplineMark category={item.category} />
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-action">{eventDiscipline(item.category)}</p>
@@ -147,7 +143,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
               <p className="mt-1 text-xs font-semibold text-text-secondary">{participationLabel(item)}</p>
             </div>
           </div>
-          <div className={`space-y-2 px-4 pb-3 ${listView ? 'sm:py-3' : ''} `}>
+          <div className="space-y-2 px-4 pb-3">
             {(item.genderEligibility === 'MEN' || item.genderEligibility === 'WOMEN' || item.modelRequired) && <p className="text-xs font-semibold text-text-secondary">{[item.genderEligibility === 'MEN' ? 'Men only' : item.genderEligibility === 'WOMEN' ? 'Women only' : '', item.modelRequired ? 'Supporting model required' : ''].filter(Boolean).join(' · ')}</p>}
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-text-secondary">
               <span className="inline-flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M6 2v4m8-4v4M3 8h14"/></svg>{formatEventDateRange(item.startsAt, item.endsAt)}</span>
@@ -155,7 +151,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
             </div>
             <details className="group text-sm"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-primary [&::-webkit-details-marker]:hidden">Event guidelines <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m5 7 5 5 5-5"/></svg></summary><div className="space-y-2 whitespace-pre-line break-words pb-2 text-xs leading-5 text-text-secondary">{item.description?.trim() && <p>{item.description}</p>}{item.rules?.trim() && <p className="whitespace-pre-line">{item.rules}</p>}{item.eligibility?.trim() && <p>{item.eligibility}</p>}{item.venue?.trim() && <p>Venue: {item.venue}</p>}{(!item.description?.trim() || !item.rules?.trim() || !item.venue?.trim()) && <p>Further event details will be announced.</p>}<Link to={path} state={returnState} className="inline-flex min-h-11 items-center font-bold text-primary">Full event details →</Link></div></details>
           </div>
-          <div className={`flex min-h-16 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 ${listView ? 'sm:min-w-40 sm:border-l sm:border-t-0' : ''} `}>
+          <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2">
             {entry && item.maxEntriesPerParticipant === 1 ? <><span className={`text-xs font-semibold ${entry.status === 'CONFIRMED' ? 'text-success' : 'text-warning'}`}>{entry.status === 'CONFIRMED' ? 'Registered' : entry.status === 'PENDING_PAYMENT' ? 'Awaiting payment' : 'Awaiting consent'}</span><Link to={participant + '/registrations/' + entry.id} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">View entry →</Link></> : available && !full && own?.joined && item.type === 'INDIVIDUAL' && !item.modelRequired && item.maxEntriesPerParticipant === 1 ? (pendingEvent === scope + ':' + item.id ? <div className="w-full space-y-2"><p className="text-sm">Confirm your registration for {item.name}?</p>{item.rules && <p className="text-xs text-text-secondary">Review the rules above before confirming.</p>}<button type="button" disabled={busy} onClick={() => void quickRegister(item)} className="min-h-11 w-full rounded-lg bg-primary px-3 font-semibold text-white hover:bg-primary-hover disabled:opacity-50">{busy ? 'Submitting…' : 'Confirm Registration'}</button><button type="button" disabled={busy} onClick={() => setPendingEvent(null)} className="min-h-11 w-full text-sm font-bold text-primary">Cancel</button></div> : <button type="button" disabled={busy} onClick={() => { setPendingEvent(scope + ':' + item.id); setNotice(null) }} className="ml-auto min-h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50">Register</button>) : available && !full ? <Link to={path + '/register'} state={returnState} className="ml-auto inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover">{item.type === 'GROUP' ? 'Register Group' : 'Register'}</Link> : <p className="text-sm font-semibold text-text-secondary">{full ? 'Solo registration limit reached' : eventRegistrationMessage(edition, item, now)}</p>}
           </div>
         </article>
