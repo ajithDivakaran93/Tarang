@@ -96,3 +96,6 @@ Authorized private test editions now discovered via listMyTestEditions callable 
 
 ### Test edition visibility across public surfaces
 Home and Editions pages now render a separate authorized test edition section for signed-in testers, reusing listMyTestEditions discovery. Public hero/archive unchanged. Validation pending.
+
+### Admin registration directory (UC-23)
+Initial read-only directory on feature/admin-registration-directory. Edition-scoped paged reads, statistics, search/filters, CSV and on-demand private roster inspection. Build, tests, emulator authorization and hosted acceptance pending. Organizer verification workflow and independent roster deadlines remain future work.
