@@ -1,3 +1,4 @@
+import { AuthorizedTestEditions } from '@/features/editions/components/AuthorizedTestEditions'
 import { useEffect, useState } from 'react'
 import type { Edition } from '@/features/editions/types/edition'
 import { publicEditionService } from '@/features/editions/services/publicEditionServiceInstance'
@@ -81,6 +82,8 @@ export function PublicHomePage({ service = publicEditionService }: { service?: F
           </div>
         </PageContainer>
       </section>
+
+      <PageContainer className="empty:hidden py-6"><AuthorizedTestEditions /></PageContainer>
 
       <section className="bg-public-deep pb-20 text-white sm:pb-28">
         <PageContainer>
