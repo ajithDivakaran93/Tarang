@@ -191,3 +191,5 @@ Dashboard test discovery fix: deploy listMyTestEditions callable before Hosting.
 Test edition Home/Edition visibility is Hosting-only after listMyTestEditions is deployed. Verify signed-in authorized tester, normal user, guest, revoked grant after reload and sign-out; public hero remains unchanged.
 
 Admin directory rollout: deploy listAdminRegistrations and getAdminRegistrationRoster before Hosting. Existing rules unchanged. Validate frontend/functions build, unit and emulator authorization tests, edition isolation, pagination, private roster, exports and responsive hosted view before release.
+
+Event-specific admin registration view is Hosting-only; existing listAdminRegistrations and getAdminRegistrationRoster required. Verify direct event links, zero-registration events, scoped counts/CSV and edition switching. No new backend or rules.
