@@ -1,3 +1,4 @@
+import { requireTestAccess } from './testEditionAccess'
 import { readRequiredModel, modelAssignmentRef } from './modelRoles'
 import { requireSharedCompanyQuota } from './sharedCompanyQuota'
 import { requireGenderEligibility } from './genderEligibility'
@@ -132,6 +133,7 @@ export function createIndividualEventRegistrationHandler(database: Firestore) {
         const [user, edition, membershipDoc, eventDoc, idem, participantDoc, aggregateDoc] = await Promise.all([
           transaction.get(userRef), transaction.get(editionRef), transaction.get(membershipRef), transaction.get(eventRef), transaction.get(idemRef), transaction.get(participantRef), transaction.get(aggregateRef),
         ])
+        await requireTestAccess(database, input.editionId, [uid], transaction)
         requireEligibleGlobalUser(user, uid)
         const retry = await existingIdempotentResult(transaction, idem, registrations, input.editionId, uid, input.idempotencyKey, fingerprint)
         if (retry) return retry
@@ -193,6 +195,7 @@ export function createGroupEventRegistrationHandler(database: Firestore) {
         const [user, edition, initiatorDoc, eventDoc, idem, participantDoc] = await Promise.all([
           transaction.get(userRef), transaction.get(editionRef), transaction.get(initiatorMembershipRef), transaction.get(eventRef), transaction.get(idemRef), transaction.get(participantRef),
         ])
+        await requireTestAccess(database, input.editionId, [uid], transaction)
         requireEligibleGlobalUser(user, uid)
         const retry = await existingIdempotentResult(transaction, idem, registrations, input.editionId, uid, input.idempotencyKey, fingerprint)
         if (retry) return retry
@@ -206,6 +209,7 @@ export function createGroupEventRegistrationHandler(database: Firestore) {
         if (members.some((member) => member.userId === uid) || new Set(members.map((member) => member.userId)).size !== members.length) invalid('Group members must be unique and must not repeat the initiator.')
         if (members.some((member) => member.companyId !== initiator.companyId)) throw new HttpsError('failed-precondition', 'All group members must belong to the same edition company.')
         const participantIds = [uid, ...members.map((member) => member.userId)]
+        await requireTestAccess(database, input.editionId, participantIds, transaction)
         await requireGenderEligibility(database, event, input.editionId, participantIds, transaction)
         if (participantIds.length < event.minParticipants || (event.maxParticipants !== null && participantIds.length > event.maxParticipants)) throw new HttpsError('failed-precondition', `This event requires ${event.minParticipants}${event.maxParticipants === null ? ' or more' : '–' + event.maxParticipants} participants.`)
         const participant = readCounter(participantDoc, { editionId: input.editionId, eventId: input.eventId, userId: uid })
@@ -282,6 +286,7 @@ export function respondToGroupEventRegistrationHandler(database: Firestore) {
         const [edition, eventDoc, aggregateDoc, companyDoc] = snapshots
         const offset = 4; const userDocs = snapshots.slice(offset, offset + userRefs.length); const membershipDocs = snapshots.slice(offset + userRefs.length, offset + userRefs.length + membershipRefs.length); const participantDocs = snapshots.slice(offset + userRefs.length + membershipRefs.length)
         const callerIndex = registration.participantIds.indexOf(uid)
+        await requireTestAccess(database, editionId, decision === 'ACCEPT' ? registration.participantIds : [uid], transaction)
         requireEligibleGlobalUser(userDocs[callerIndex], uid); requireEligibleEdition(edition, editionId)
         const membership = requireMembership(membershipDocs[callerIndex], editionId, uid)
         if (membership.companyId !== registration.companyId) throw new HttpsError('failed-precondition', 'Your edition company no longer matches this group entry.')
@@ -345,6 +350,7 @@ export function cancelEventRegistrationHandler(database: Firestore) {
         if (!['PENDING_MEMBER_CONFIRMATION', 'PENDING_PAYMENT'].includes(registration.status)) throw new HttpsError('failed-precondition', 'This registration can no longer be cancelled.')
         const userRef = database.doc(`users/${uid}`); const participantRefs = registration.confirmedParticipantIds.map((id) => participantCounterRef(database, editionId, registration.eventId, id)); const aggregateRef = eventCounterRef(database, editionId, registration.eventId); const companyRef = companyCounterRef(database, editionId, registration.eventId, registration.companyId)
         const [user, aggregateDoc, companyDoc, ...participantDocs] = await Promise.all([transaction.get(userRef), transaction.get(aggregateRef), transaction.get(companyRef), ...participantRefs.map((ref) => transaction.get(ref))])
+        await requireTestAccess(database, editionId, [uid], transaction)
         requireEligibleGlobalUser(user, uid); const now = nowTimestamp()
         await releaseRegistration(database, transaction, registration, participantDocs, aggregateDoc, companyDoc, now)
         const updated = { ...registration, status: 'CANCELLED' as const, paymentStatus: registration.paymentStatus === 'PENDING' ? 'EXPIRED' as const : registration.paymentStatus, expiresAt: null, cancelledAt: now.toDate(), cancelledByUid: uid }
@@ -365,6 +371,7 @@ export function listMyEventRegistrationsHandler(database: Firestore) {
         database.doc(`users/${uid}`).get(), database.doc(`editions/${editionId}/memberships/${uid}`).get(),
         database.collection(`editions/${editionId}/eventRegistrations`).where('participantIds', 'array-contains', uid).limit(100).get(),
       ])
+      await requireTestAccess(database, editionId, [uid])
       requireEligibleGlobalUser(user, uid); requireMembership(membership, editionId, uid)
       return { registrations: registrations.docs.map((snapshot) => { const parsed = parseRegistration(snapshot, editionId); return sanitizedRegistration(parsed.contract, parsed.createdAt.toDate(), parsed.updatedAt.toDate()).registration }).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }
     } catch (error) { throwSanitizedCallableError(error, 'Unable to load event registrations.') }
