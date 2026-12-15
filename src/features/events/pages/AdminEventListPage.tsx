@@ -6,6 +6,7 @@ import { Panel } from '@/shared/ui/Panel'
 import { Button } from '@/shared/ui/Button'
 import { serializeEventCsv } from '../services/eventCsv'
 import { ParticipantEligibilityAdmin } from '../components/ParticipantEligibilityAdmin'
+import { SharedQuotaAdmin } from '../components/SharedQuotaAdmin'
 import { BulkEventImport } from '../components/BulkEventImport'
 import { bulkPublishEvents, type EventPublishResult } from '../services/bulkEventService'
 import { EventStatusBadge } from '../components/EventStatusBadge'
@@ -56,6 +57,7 @@ export function AdminEventListPage() {
       <label className="text-sm">Category <select className="rounded-xl border border-border bg-surface p-2" value={category} onChange={(event) => { setCategory(event.target.value); setSelected([]); setConfirmPublish(false) }} disabled={publishing}><option value="">All categories</option>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
     </div>
     <details><summary className="cursor-pointer text-sm font-semibold text-primary">Manage participant competition eligibility</summary><ParticipantEligibilityAdmin key={editionId} editionId={editionId} /></details>
+    {state === 'READY' && <details><summary className="cursor-pointer text-sm font-semibold text-primary">Manage shared company quotas</summary><SharedQuotaAdmin key={editionId} editionId={editionId} events={events} /></details>}
     {showImport && <BulkEventImport key={editionId} editionId={editionId} onImported={refresh} onBusyChange={setImportBusy} />}
     {selected.length > 0 && <Panel className="space-y-3 p-4"><p className="text-sm">{selected.length} drafts selected. Publication is irreversible through the ordinary admin UI; only fully configured drafts can be published.</p><label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={publishing || importBusy} checked={confirmPublish} onChange={(event) => setConfirmPublish(event.target.checked)} />I reviewed these drafts and confirm publication.</label><Button disabled={!confirmPublish || publishing || importBusy} onClick={() => void publishSelected()}>Publish selected drafts</Button></Panel>}
     {publishError && <Alert tone="error">{publishError}</Alert>}

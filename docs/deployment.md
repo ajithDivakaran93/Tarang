@@ -162,3 +162,5 @@ Deploy the updated event configuration, bulk preview/import/publication, partici
 
 ### Gender eligibility rollout
 Deploy setParticipantEligibility, event create/update/publish and bulk event callables, participant individual/group creation and group response, and company portal preview/create/update and batch submission/consent callables in a coordinated release before Hosting. Keep public registration closed until legacy compatibility, restricted eligibility, HR/participant enforcement, rule denial and privacy acceptance are verified. No migration is needed for legacy events or global users.
+
+Shared quota rollout: deploy saveSharedCompanyQuota, listSharedCompanyQuotas, createIndividualEventRegistration, respondToGroupEventRegistration and respondToCompanyRegistrationConsent before matching Hosting. Keep registration closed during rollout; test concurrent quota acquisitions and release on private fixtures before public opening.
