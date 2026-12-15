@@ -21,6 +21,7 @@ export interface FestivalEventInput {
   description: string
   rules: string
   eligibility: string
+  genderEligibility?: 'OPEN' | 'MEN' | 'WOMEN'
   minParticipants: number
   maxParticipants: number | null
   maxEntriesPerParticipant: number
