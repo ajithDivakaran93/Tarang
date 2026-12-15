@@ -10,6 +10,7 @@ export function AppLayout() {
   const location = useLocation()
   const isImmersive = immersivePaths.some((path) => location.pathname.startsWith(path))
   const isHome = location.pathname === '/'
+  const isEventExplorer = /^\/editions\/[^/]+\/events\/?$/.test(location.pathname)
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
@@ -20,7 +21,7 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-background text-text-primary">
       <SiteHeader />
-      <main id="main-content">{isHome ? <Outlet /> : <PageContainer className="py-8 sm:py-12 lg:py-16"><Outlet /></PageContainer>}</main>
+      <main id="main-content">{isHome ? <Outlet /> : <PageContainer className={isEventExplorer ? 'py-5 sm:py-8' : 'py-8 sm:py-12 lg:py-16'}><Outlet /></PageContainer>}</main>
       <SiteFooter />
     </div>
   )
