@@ -22,7 +22,7 @@ export interface FestivalEventInput {
   rules: string
   eligibility: string
   minParticipants: number
-  maxParticipants: number
+  maxParticipants: number | null
   maxEntriesPerParticipant: number
   maxEntriesPerCompany: number | null
   capacity: number | null
