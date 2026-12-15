@@ -79,7 +79,7 @@ export class FirestoreEditionRepository implements EditionRepository, PublicEdit
       const snapshot = await getDoc(doc(this.collection, id))
       if (!snapshot.exists()) return null
       const edition = mapEdition(snapshot.data(), snapshot.id)
-      return edition.isPublic ? edition : null
+      return edition.isPublic || edition.isTest === true ? edition : null
     } catch (error) {
       // Private editions must be indistinguishable from missing editions to public clients.
       if (error instanceof FirebaseError && error.code === 'permission-denied') return null
@@ -103,6 +103,7 @@ export class FirestoreEditionRepository implements EditionRepository, PublicEdit
       id: reference.id,
       ...editableData(input),
       code: input.code,
+      isTest: input.isTest === true,
       status: 'DRAFT',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
