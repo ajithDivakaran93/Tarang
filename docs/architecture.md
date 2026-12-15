@@ -69,4 +69,4 @@ Group event maxParticipants is now nullable; existing documents with numeric lim
 
 Gender eligibility adds optional event.genderEligibility and backend-only editions/{editionId}/participantEligibility/{uid} plus participantEligibilityAudit. Global profile schema remains unchanged. Admin category changes are transactional; registration reads the edition-specific category inside trusted mutation transactions. Legacy event documents remain supported.
 
-Supporting models use backend-only eventModelConsents keyed by edition/event/competitor and eventModelAssignments keyed by registration ID under the edition. Event configuration adds optional modelRequired. Assignment writes are atomic with registration; competing participant lists and counters are unchanged. No legacy registration migration.
+Shared company quotas use editions/{editionId}/eventCompanyQuotas/{quotaId} and eventQuotaMemberships/{eventId}; configuration and reverse mapping update atomically. Existing eventCompanyRegistrationCounters supply held totals; no separate quota counters or expiry migration.
