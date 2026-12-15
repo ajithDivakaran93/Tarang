@@ -114,11 +114,22 @@ service cloud.firestore {
         || (previous == 'COMPLETED' && next == 'ARCHIVED');
     }
 
+    function hasTesterAccess(editionId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/editions/$(editionId)/testAccess/$(request.auth.uid))
+        && get(/databases/$(database)/documents/editions/$(editionId)/testAccess/$(request.auth.uid)).data.active == true;
+    }
+
+    function canReadEdition(editionId) {
+      let edition = get(/databases/$(database)/documents/editions/$(editionId)).data;
+      return edition.isPublic == true || (edition.get('isTest', false) == true && hasTesterAccess(editionId));
+    }
+
     function hasOnlyEditionFields() {
       return request.resource.data.keys().hasOnly([
         'id', 'name', 'code', 'seasonLabel', 'status',
         'startDate', 'endDate', 'registrationOpenAt', 'registrationCloseAt',
-        'isPublic', 'isFeatured', 'branding', 'featureFlags', 'createdAt', 'updatedAt'
+        'isPublic', 'isFeatured', 'isTest', 'branding', 'featureFlags', 'createdAt', 'updatedAt'
       ]);
     }
 
@@ -170,13 +181,16 @@ service cloud.firestore {
         && validEditionStatus(request.resource.data.status)
         && request.resource.data.isPublic is bool
         && request.resource.data.isFeatured is bool
+        && request.resource.data.get('isTest', false) is bool
+        && (request.resource.data.get('isTest', false) == false || (request.resource.data.isPublic == false && request.resource.data.isFeatured == false))
         && validEditionDates()
         && validEditionBranding()
         && validEditionFeatureFlags();
     }
 
     match /editions/{editionId} {
-      allow get, list: if isAdmin() || resource.data.isPublic == true;
+      allow list: if isAdmin() || resource.data.isPublic == true;
+      allow get: if isAdmin() || resource.data.isPublic == true || (resource.data.get('isTest', false) == true && hasTesterAccess(editionId));
 
       allow create: if isAdmin()
         && validEdition(editionId)
@@ -215,14 +229,14 @@ service cloud.firestore {
           && resource.data.editionId == editionId
           && resource.data.status == 'PUBLISHED'
           && exists(/databases/$(database)/documents/editions/$(editionId))
-          && get(/databases/$(database)/documents/editions/$(editionId)).data.isPublic == true
+          && canReadEdition(editionId)
         );
       allow list: if isAdmin()
         || (
           resource.data.editionId == editionId
           && resource.data.status == 'PUBLISHED'
           && exists(/databases/$(database)/documents/editions/$(editionId))
-          && get(/databases/$(database)/documents/editions/$(editionId)).data.isPublic == true
+          && canReadEdition(editionId)
         );
 
       // Event configuration mutations are trusted-backend operations. The backend
@@ -244,6 +258,7 @@ service cloud.firestore {
             request.auth != null
             && request.auth.uid in resource.data.participantIds
             && isActiveGlobalUser(request.auth.uid)
+            && (get(/databases/$(database)/documents/editions/$(editionId)).data.get('isTest', false) == false || hasTesterAccess(editionId))
           )
         );
       allow list: if isAdmin();
@@ -301,16 +316,16 @@ service cloud.firestore {
     match /editions/{editionId}/memberships/{userId} {
       allow get: if (
           !exists(/databases/$(database)/documents/editions/$(editionId)/memberships/$(userId))
-          && (isAdmin() || isActiveGlobalUser(userId))
+          && (isAdmin() || (isActiveGlobalUser(userId) && (get(/databases/$(database)/documents/editions/$(editionId)).data.get('isTest', false) == false || hasTesterAccess(editionId))))
         )
         || (
           resource.data.editionId == editionId
           && resource.data.userId == userId
-          && (isAdmin() || isActiveGlobalUser(userId))
+          && (isAdmin() || (isActiveGlobalUser(userId) && (get(/databases/$(database)/documents/editions/$(editionId)).data.get('isTest', false) == false || hasTesterAccess(editionId))))
         );
       allow list: if resource.data.editionId == editionId
         && resource.data.userId == userId
-        && (isAdmin() || isActiveGlobalUser(userId));
+        && (isAdmin() || (isActiveGlobalUser(userId) && (get(/databases/$(database)/documents/editions/$(editionId)).data.get('isTest', false) == false || hasTesterAccess(editionId))));
 
       // Membership and Tarang ID creation are trusted-backend operations.
       allow create, update, delete: if false;
@@ -319,7 +334,7 @@ service cloud.firestore {
     match /editions/{editionId}/companyRequests/{requestId} {
       allow read: if resource.data.editionId == editionId
         && resource.data.userId is string
-        && (isAdmin() || isActiveGlobalUser(resource.data.userId));
+        && (isAdmin() || (isActiveGlobalUser(resource.data.userId) && (get(/databases/$(database)/documents/editions/$(editionId)).data.get('isTest', false) == false || hasTesterAccess(editionId))));
 
       // Submission and resolution will be trusted-backend operations.
       allow create, update, delete: if false;
