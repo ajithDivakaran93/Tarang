@@ -103,3 +103,6 @@ New paid individual entries, fully accepted groups and consent-complete HR batch
 
 ### UC-20 — Editorial catalogue presentation
 Participant browses compact programme cards with category motif, event title, one participation label, eligibility/model requirements, schedule and secondary fee. Expand guidelines without stretching neighbouring cards; registration and status actions retain the existing flow. Raw category filtering and backend requirements unchanged. Header scrolls away on catalogue route, with no stacked sticky navigation. Acceptance: desktop/tablet/mobile layout, no overlap or clipped long titles, single type label, accurate status and fee, keyboard-accessible details/buttons, inline registration and existing group/model flows. No new authorization or business policy.
+
+### UC-20 — Compact programme controls
+Participants switch Grid/List layouts, combine search/category/type, and clear active filters without losing their selected layout. URL retains view and filter state. Missing event information is summarized without hiding available rules or eligibility. Verify desktop single-row toolbar, mobile wrapping, keyboard controls, long categories/titles, empty results, registration actions and return navigation. No domain or authorization changes.
