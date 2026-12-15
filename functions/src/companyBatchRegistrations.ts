@@ -1,3 +1,4 @@
+import { readRequiredModel, modelAssignmentRef } from './modelRoles'
 import { requireGenderEligibility } from './genderEligibility'
 import { Timestamp, type DocumentData, type DocumentSnapshot, type Firestore, type Transaction } from 'firebase-admin/firestore'
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
@@ -114,9 +115,11 @@ export function submitCompanyBatchHandler(database: Firestore) {
         if (registrationSnapshots.some((snapshot) => snapshot.exists) || consentSnapshots.some((snapshot) => snapshot.exists)) throw new HttpsError('failed-precondition', 'Batch registration state already exists.')
         let cursor = 0; let total = 0
         const contracts: EventRegistrationContract[] = []
+        const models: Awaited<ReturnType<typeof readRequiredModel>>[] = []
         for (const [index, item] of batch.items.entries()) {
           const event = requireRegistrationEvent(eventSnapshots[index], editionId, item.eventId, now.toDate())
           await requireGenderEligibility(database, event, editionId, item.participantUserIds, transaction)
+          models.push(await readRequiredModel(database, event, item.participantUserIds[0], companyId, transaction))
           if ((event.type === 'INDIVIDUAL' && item.participantUserIds.length !== 1) || item.participantUserIds.length < event.minParticipants || (event.maxParticipants !== null && item.participantUserIds.length > event.maxParticipants)) throw new HttpsError('failed-precondition', 'Participant count does not match the event.')
           const members = participantSnapshots.slice(cursor, cursor + item.participantUserIds.length); cursor += item.participantUserIds.length
           const memberships = members.map((member) => { if (!member.associate.exists || member.associate.data()?.status !== 'VERIFIED') throw new HttpsError('failed-precondition', 'Every participant must remain a verified company associate.'); requireEligibleGlobalUser(member.user, member.userId); const membership = requireMembership(member.membership, editionId, member.userId); if (membership.companyId !== companyId) throw new HttpsError('failed-precondition', 'Every participant must belong to this company.'); const counter = readCounter(member.counter, { editionId, eventId: item.eventId, userId: member.userId }); if (event.maxEntriesPerParticipant !== null && counter.heldEntries >= event.maxEntriesPerParticipant) throw new HttpsError('resource-exhausted', 'A participant event-entry limit has been reached.'); return membership })
@@ -125,7 +128,11 @@ export function submitCompanyBatchHandler(database: Firestore) {
           contracts.push({ id: registrationIds[index], editionId, eventId: item.eventId, eventCodeSnapshot: event.code, eventNameSnapshot: event.name, type: event.type, participantIds: item.participantUserIds, participantTarangIds: memberships.map((membership) => membership.tarangId), confirmedParticipantIds: [], pendingParticipantIds: item.participantUserIds, initiatorUserId: uid, companyId, companyNameSnapshot: authority.company.name, origin: 'COMPANY', paymentResponsibility: { type: 'COMPANY', userId: null, companyId, batchId }, paymentOrderId: null, amountPaise: event.feeAmountPaise, currency: 'INR', status: 'PENDING_MEMBER_CONFIRMATION', paymentStatus: 'NOT_STARTED', idempotencyKey: `company:${batchId}:${index}`, expiresAt: consentExpiry.toDate(), cancelledAt: null, cancelledByUid: null })
         }
         if (total !== batch.totalAmountPaise) throw new HttpsError('failed-precondition', 'Batch pricing changed. Revalidate the draft batch.')
-        for (const [index, contract] of contracts.entries()) transaction.create(registrationRefs[index], registrationDocument(contract, now))
+        for (const [index, contract] of contracts.entries()) {
+          transaction.create(registrationRefs[index], registrationDocument(contract, now))
+          const model = models[index]
+          if (model) transaction.create(modelAssignmentRef(database, editionId, contract.id), { editionId, eventId: contract.eventId, registrationId: contract.id, competitorUid: contract.participantIds[0], ...model, createdAt: now })
+        }
         let consentIndex = 0
         for (const contract of contracts) for (const userId of contract.participantIds) { const ref = consentRefs[consentIndex++]; transaction.create(ref, { id: ref.id, editionId, registrationId: contract.id, batchId, companyId, userId, status: 'PENDING', createdAt: now, updatedAt: now, expiresAt: consentExpiry, respondedAt: null }) }
         for (const item of participantSnapshots) { const current = readCounter(item.counter, { editionId, eventId: item.eventId, userId: item.userId }); writeCounter(transaction, item.counter.ref, { editionId, eventId: item.eventId, userId: item.userId }, { heldEntries: current.heldEntries + 1, confirmedEntries: current.confirmedEntries }, now) }
@@ -179,6 +186,11 @@ async function finalizeConsentedBatch(database: Firestore, transaction: Transact
     const eventIndex = registrations.findIndex((registration) => registration.eventId === item.registration.eventId)
     const event = requireRegistrationEvent(eventSnapshots[eventIndex], batch.editionId, item.registration.eventId, now.toDate())
     await requireGenderEligibility(database, event, batch.editionId, [item.userId], transaction)
+    if (event.modelRequired) {
+      const model = await readRequiredModel(database, event, item.userId, batch.companyId, transaction)
+      const assignment = (await transaction.get(modelAssignmentRef(database, batch.editionId, item.registration.id))).data()
+      if (!model || !assignment || assignment.modelUid !== model.modelUid || assignment.competitorUid !== item.userId || assignment.editionId !== batch.editionId || assignment.eventId !== event.id || assignment.registrationId !== item.registration.id) throw new HttpsError('failed-precondition', 'Model consent changed; submit a new batch.')
+    }
     const counter = readCounter(item.counter, { editionId: batch.editionId, eventId: item.registration.eventId, userId: item.userId })
     if (event.maxEntriesPerParticipant !== null && counter.heldEntries > event.maxEntriesPerParticipant) throw new HttpsError('resource-exhausted', 'A participant event-entry limit has been reached.')
     const isCurrent = item.registration.id === currentRegistrationId && item.userId === currentUid
