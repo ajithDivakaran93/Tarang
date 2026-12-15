@@ -41,3 +41,9 @@ The broad January–February 2027 period is presentation copy, not a substitute 
 ## Scope boundary
 
 This configuration does not create the Season 4 edition, alter security rules or indexes, publish an edition, approve a Season 4 logo, configure participant identity allocation, or open registration. Those remain explicit administrative or separately reviewed actions.
+
+## Participant ID configuration in edition settings
+
+The admin edition edit page provides an independent Tarang ID configuration form. Existing valid participant identity policies (including manually provisioned ones) are loaded without migration. Choose a prefix, sequence padding (1–12 digits), and starting sequence that fits the padding. The preview represents the first configured ID, not a live allocator counter. No Season 4 prefix is automatically saved.
+
+The admin-only get/save callables use the existing policy schema and transactional reads of the edition, policy, allocator, and first membership. Writes are permitted only in DRAFT or CONFIGURATION with no allocator or memberships; registration opening permanently locks normal admin edits. Existing client-write denials remain unchanged. Do not manually reset the allocator or change a policy after allocation. Deploy the reviewed Functions and Hosting build before using the panel. Configure the identity policy before moving to REGISTRATION_OPEN.

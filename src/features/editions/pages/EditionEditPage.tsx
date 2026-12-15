@@ -4,6 +4,7 @@ import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { LoadingIndicator } from '@/shared/ui/LoadingIndicator'
 import { Panel } from '@/shared/ui/Panel'
+import { TarangIdConfiguration } from '../components/TarangIdConfiguration'
 import { EditionForm } from '../components/EditionForm'
 import { EditionStatusBadge } from '../components/EditionStatusBadge'
 import { formatEditionStatus } from '../components/editionStatusPresentation'
@@ -56,6 +57,7 @@ export function EditionEditPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><Link to="/admin/editions" className="text-sm font-semibold text-primary">← Editions</Link><h1 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">{edition.name}</h1><p className="mt-2 font-mono text-xs text-text-secondary">{edition.code}</p></div><div className="flex flex-wrap items-center gap-3"><EditionStatusBadge status={edition.status} /><Link to={`/admin/editions/${edition.id}/company-requests`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-primary">Company Requests</Link><Link to={`/admin/editions/${edition.id}/company-accounts`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-primary">Company Accounts</Link><Link to={`/admin/editions/${edition.id}/events`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-primary">Manage events</Link></div></header>
       <LifecyclePanel edition={edition} isSaving={isSaving} onConfirm={transition} />
+      <TarangIdConfiguration key={edition.id + ':' + edition.status} editionId={edition.id} />
       <EditionForm key={`${edition.id}-${edition.updatedAt.toISOString()}`} edition={edition} isSaving={isSaving} errors={errors} submitError={submitError} onSubmit={save} />
     </div>
   )
