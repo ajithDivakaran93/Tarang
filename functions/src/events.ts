@@ -40,7 +40,8 @@ function parseEventInput(value: unknown): FestivalEventInput {
     'maxParticipants', 'maxEntriesPerParticipant', 'maxEntriesPerCompany', 'capacity', 'feeAmountPaise',
     'registrationOpenAt', 'registrationCloseAt', 'startsAt', 'endsAt', 'venue', 'judgingCriteria', 'prizes',
   ] as const
-  exact(value, Object.prototype.hasOwnProperty.call(value, 'genderEligibility') ? [...fields, 'genderEligibility'] : fields)
+  exact(value, [...fields, ...['genderEligibility', 'modelRequired'].filter((key) => Object.prototype.hasOwnProperty.call(value, key))])
+  if ('modelRequired' in value && typeof value.modelRequired !== 'boolean') invalid('Invalid model requirement.')
   if ('genderEligibility' in value && !['OPEN', 'MEN', 'WOMEN'].includes(value.genderEligibility as string)) invalid('Invalid gender eligibility.')
   if (
     typeof value.name !== 'string' || typeof value.code !== 'string' || typeof value.category !== 'string'
@@ -61,6 +62,7 @@ function parseEventInput(value: unknown): FestivalEventInput {
   const input: FestivalEventInput = {
     name: value.name.trim(), code: value.code.trim(), category: value.category.trim(), type: value.type as FestivalEventInput['type'], mode: value.mode as FestivalEventInput['mode'],
     description: value.description.trim(), rules: value.rules.trim(), eligibility: value.eligibility.trim(),
+    ...(value.modelRequired === undefined ? {} : { modelRequired: value.modelRequired as boolean }),
     ...(value.genderEligibility === undefined ? {} : { genderEligibility: value.genderEligibility as FestivalEventInput['genderEligibility'] }),
     minParticipants: value.minParticipants, maxParticipants: value.maxParticipants, maxEntriesPerParticipant: value.maxEntriesPerParticipant,
     maxEntriesPerCompany: value.maxEntriesPerCompany, capacity: value.capacity, feeAmountPaise: value.feeAmountPaise,
@@ -93,11 +95,12 @@ function storedData(input: FestivalEventInput) {
 export function parseStoredEvent(snapshot: DocumentSnapshot, editionId: string, eventId: string) {
   if (!snapshot.exists) throw new HttpsError('not-found', 'Event was not found.')
   const data = snapshot.data() as DocumentData
-  if (!hasExactFields(data, Object.prototype.hasOwnProperty.call(data, 'genderEligibility') ? [...EVENT_FIELDS, 'genderEligibility'] : EVENT_FIELDS) || data.id !== eventId || data.editionId !== editionId || !['DRAFT', 'PUBLISHED'].includes(data.status) || data.currency !== 'INR') {
+  if (!hasExactFields(data, [...EVENT_FIELDS, ...['genderEligibility', 'modelRequired'].filter((key) => Object.prototype.hasOwnProperty.call(data, key))]) || data.id !== eventId || data.editionId !== editionId || !['DRAFT', 'PUBLISHED'].includes(data.status) || data.currency !== 'INR') {
     throw new HttpsError('failed-precondition', 'Event configuration is invalid.')
   }
   const input: FestivalEventInput = {
     name: data.name, code: data.code, category: data.category, type: data.type, mode: data.mode, description: data.description,
+    ...(data.modelRequired === undefined ? {} : { modelRequired: data.modelRequired }),
     ...(data.genderEligibility === undefined ? {} : { genderEligibility: data.genderEligibility }),
     rules: data.rules, eligibility: data.eligibility, minParticipants: data.minParticipants, maxParticipants: data.maxParticipants,
     maxEntriesPerParticipant: data.maxEntriesPerParticipant, maxEntriesPerCompany: data.maxEntriesPerCompany, capacity: data.capacity,
@@ -251,7 +254,7 @@ export function createBulkEventHandler(database: Firestore, preview: boolean) {
           if (mode === 'CREATE') return { status: 'EXISTS', message: 'Existing event preserved.' }
           if (current.data.status !== 'DRAFT') return { status: 'SKIPPED', message: 'Published event is immutable.' }
           // Blank optional values preserve existing configuration. Required fields are explicit replacements.
-          const next = { ...input, ...(input.genderEligibility === undefined && current.input.genderEligibility !== undefined ? { genderEligibility: current.input.genderEligibility } : {}) }
+          const next = { ...input, ...(input.modelRequired === undefined && current.input.modelRequired !== undefined ? { modelRequired: current.input.modelRequired } : {}), ...(input.genderEligibility === undefined && current.input.genderEligibility !== undefined ? { genderEligibility: current.input.genderEligibility } : {}) }
           for (const key of ['description', 'rules', 'eligibility', 'venue'] as const) if (!next[key]) next[key] = current.input[key]
           for (const key of ['maxEntriesPerCompany', 'capacity', 'registrationOpenAt', 'registrationCloseAt', 'startsAt', 'endsAt'] as const) {
             if (next[key] === null) Object.assign(next, { [key]: current.input[key] })

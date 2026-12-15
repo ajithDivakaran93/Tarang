@@ -1,7 +1,7 @@
 import { EVENT_TYPES, EVENT_MODES, type FestivalEventInput } from '../types/event'
 import { validateEventInput } from './eventValidation'
 
-export const EVENT_CSV_HEADER = ['name','code','category','type','mode','description','rules','eligibility','minParticipants','maxParticipants','maxEntriesPerParticipant','maxEntriesPerCompany','capacity','feeRupees','registrationOpenAt','registrationCloseAt','startsAt','endsAt','venue','judgingCriteria','prizes','genderEligibility'] as const
+export const EVENT_CSV_HEADER = ['name','code','category','type','mode','description','rules','eligibility','minParticipants','maxParticipants','maxEntriesPerParticipant','maxEntriesPerCompany','capacity','feeRupees','registrationOpenAt','registrationCloseAt','startsAt','endsAt','venue','judgingCriteria','prizes','genderEligibility','modelRequired'] as const
 
 export function parseEventCsv(text: string) {
   const rows: string[][] = []
@@ -24,12 +24,12 @@ export function parseEventCsv(text: string) {
   if (quoted) throw new Error('Unclosed quoted CSV field.')
   if (field || row.length || closed) pushRow()
   const header = rows.shift()?.join(',')
-  const legacy = header === EVENT_CSV_HEADER.slice(0, -1).join(',')
-  if (!legacy && header !== EVENT_CSV_HEADER.join(',')) throw new Error('Use the exact downloaded CSV template header.')
+  const columnCount = [EVENT_CSV_HEADER.length, EVENT_CSV_HEADER.length - 1, EVENT_CSV_HEADER.length - 2].find((count) => header === EVENT_CSV_HEADER.slice(0, count).join(','))
+  if (!columnCount) throw new Error('Use the exact downloaded CSV template header.')
   if (!rows.length || rows.length > 500) throw new Error('Upload 1–500 event rows.')
   return rows.map((cells, index) => {
     try {
-      if (cells.length !== EVENT_CSV_HEADER.length - (legacy ? 1 : 0)) throw new Error('Incorrect number of columns.')
+      if (cells.length !== columnCount) throw new Error('Incorrect number of columns.')
       const get = (key: typeof EVENT_CSV_HEADER[number]) => (cells[EVENT_CSV_HEADER.indexOf(key)] ?? '').trim()
       const integer = (key: typeof EVENT_CSV_HEADER[number]) => {
         const value = get(key)
@@ -55,7 +55,10 @@ export function parseEventCsv(text: string) {
         if (parts.length !== 3 || !/^\d+$/.test(parts[0]) || !/^\d+$/.test(parts[2])) throw new Error('Prizes must be position | label | points, one per line.')
         return { position: Number(parts[0]), label: parts[1], points: Number(parts[2]) }
       })
+      const model = get('modelRequired')
+      if (model && model !== 'YES' && model !== 'NO') throw new Error('modelRequired must be YES or NO.')
       const event: FestivalEventInput = {
+        ...(model ? { modelRequired: model === 'YES' } : {}),
         ...(get('genderEligibility') ? { genderEligibility: get('genderEligibility') as FestivalEventInput['genderEligibility'] } : {}),
         name: get('name'), code: get('code'), category: get('category'), type, mode, description: get('description'), rules: get('rules'), eligibility: get('eligibility'),
         minParticipants: integer('minParticipants'), maxParticipants: get('maxParticipants') === 'UNLIMITED' ? null : integer('maxParticipants'), maxEntriesPerParticipant: integer('maxEntriesPerParticipant'),
@@ -80,6 +83,7 @@ export function serializeEventCsv(events: FestivalEventInput[]) {
     if (key === 'judgingCriteria') return quote(event.judgingCriteria.join('\n'))
     if (key === 'prizes') return quote(event.prizes.map((p) => p.position + ' | ' + p.label + ' | ' + p.points).join('\n'))
     if (key === 'maxParticipants' && event.maxParticipants === null) return quote('UNLIMITED')
+    if (key === 'modelRequired') return quote(event.modelRequired === undefined ? '' : event.modelRequired ? 'YES' : 'NO')
     const value = event[key]
     return quote(value instanceof Date ? value.toISOString() : String(value ?? ''))
   }).join(','))

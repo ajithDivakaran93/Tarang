@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EVENT_CSV_HEADER, parseEventCsv, serializeEventCsv } from './eventCsv'
 
 const row = ['Sample Solo','sample-solo','Music','INDIVIDUAL','LIVE','','','','1','1','1','','','200.50','','','','','','','']
-const csv = (cells: string[]) => (cells.length === EVENT_CSV_HEADER.length ? EVENT_CSV_HEADER : EVENT_CSV_HEADER.slice(0, -1)).join(',') + '\r\n' + cells.map((cell) => '"' + cell.replace(/"/g, '""') + '"').join(',')
+const csv = (cells: string[]) => EVENT_CSV_HEADER.slice(0, cells.length).join(',') + '\r\n' + cells.map((cell) => '"' + cell.replace(/"/g, '""') + '"').join(',')
 
 describe('event CSV import', () => {
   it('converts INR to paise and leaves optional dates and limits unset', () => {
@@ -61,5 +61,18 @@ describe('gender eligibility CSV', () => {
   })
   it('rejects unknown eligibility categories', () => {
     expect(() => parseEventCsv(csv([...row, 'UNKNOWN']))).toThrow()
+  })
+})
+
+describe('supporting model configuration', () => {
+  it('round trips one required model for an individual event', () => {
+    const events = parseEventCsv(csv([...row, 'OPEN', 'YES']))
+    expect(events[0].modelRequired).toBe(true)
+    expect(parseEventCsv(serializeEventCsv(events))).toEqual(events)
+  })
+  it('rejects group model configuration and unknown values', () => {
+    const group = [...row, 'OPEN', 'YES']; group[3] = 'GROUP'; group[8] = '2'; group[9] = '2'
+    expect(() => parseEventCsv(csv(group))).toThrow()
+    expect(() => parseEventCsv(csv([...row, 'OPEN', 'MAYBE']))).toThrow()
   })
 })

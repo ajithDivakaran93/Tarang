@@ -1,3 +1,4 @@
+import { createGrantModelConsentHandler } from './modelRoles'
 import { createSaveSharedQuotaHandler, createListSharedQuotasHandler } from './sharedCompanyQuota'
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
@@ -146,5 +147,6 @@ export const publishBulkEvents = onCall({ ...callableOptions, timeoutSeconds: 12
 
 export const setParticipantEligibility = onCall(callableOptions, createSetParticipantEligibilityHandler(database))
 
+export const grantModelConsent = onCall(callableOptions, createGrantModelConsentHandler(database))
 export const saveSharedCompanyQuota = onCall(callableOptions, createSaveSharedQuotaHandler(database))
 export const listSharedCompanyQuotas = onCall(callableOptions, createListSharedQuotasHandler(database))

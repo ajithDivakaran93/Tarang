@@ -52,5 +52,7 @@ Implemented on feature/event-unbounded-group-size; review, compile, automated in
 ### Gender eligibility extension
 Implemented on feature/event-gender-eligibility; compile, tests, review and hosted acceptance pending. Optional event rule, private edition-category administration and trusted participant/HR enforcement. Organizer-confirmed category by UID is an initial implementation decision, not a finalized verification policy. Participant-facing request/correction and retention process remain pending. Shared cross-event quota and model/assistant roles remain pending. See UC-15.
 
+### Supporting model roles
+Initial individual-event model consent and separate assignments implemented on feature/event-model-roles. UC-17; compile/test/review/hosted acceptance pending. One same-company model with Tarang ID is a provisional policy; certificates, assignment visibility, replacement, finalized-entry revocation and retention remain open. Shared quota PR #13 is separate; reconcile overlapping files and validate both after merging. Public registration remains closed.
 ### Shared company quotas
 Implementation on feature/shared-company-event-quota, review/build/integration/hosted checks pending. UC-16. Configure shared limits separately in event builder after draft import. Model roles remain pending.

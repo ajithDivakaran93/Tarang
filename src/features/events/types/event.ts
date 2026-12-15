@@ -21,6 +21,7 @@ export interface FestivalEventInput {
   description: string
   rules: string
   eligibility: string
+  modelRequired?: boolean
   genderEligibility?: 'OPEN' | 'MEN' | 'WOMEN'
   minParticipants: number
   maxParticipants: number | null

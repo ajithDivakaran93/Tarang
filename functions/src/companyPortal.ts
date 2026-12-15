@@ -1,3 +1,4 @@
+import { readRequiredModel } from './modelRoles'
 import { requireGenderEligibility } from './genderEligibility'
 import { createHash, randomBytes } from 'node:crypto'
 import { Timestamp, type DocumentData, type DocumentSnapshot, type Firestore, type Transaction } from 'firebase-admin/firestore'
@@ -250,6 +251,7 @@ async function validateBatch(database: Firestore, editionId: string, companyId: 
       const eventSnapshot = await database.doc(`editions/${editionId}/events/${item.eventId}`).get(); const parsed = parseStoredEvent(eventSnapshot, editionId, item.eventId); const event = requireRegistrationEvent(eventSnapshot, editionId, item.eventId, new Date())
       if ((parsed.input.type === 'INDIVIDUAL' && item.participantUserIds.length !== 1) || item.participantUserIds.length < event.minParticipants || (event.maxParticipants !== null && item.participantUserIds.length > event.maxParticipants)) throw new HttpsError('failed-precondition', 'Participant count does not match the event.')
       await requireGenderEligibility(database, event, editionId, item.participantUserIds)
+      if (event.modelRequired) await readRequiredModel(database, event, item.participantUserIds[0], companyId)
       for (const userId of item.participantUserIds) { const [associate, membership, user] = await Promise.all([database.doc(`editions/${editionId}/companyAccounts/${companyId}/associates/${userId}`).get(), database.doc(`editions/${editionId}/memberships/${userId}`).get(), database.doc(`users/${userId}`).get()]); if (!associate.exists || associate.data()?.status !== 'VERIFIED') throw new HttpsError('failed-precondition', 'Every participant must be a verified company associate.'); const member = requireMembership(membership, editionId, userId); if (member.companyId !== companyId) throw new HttpsError('failed-precondition', 'Every participant must belong to this company.'); requireEligibleGlobalUser(user, userId) }
       results.push({ index, eventId: item.eventId, valid: true, message: null, amountPaise: event.feeAmountPaise })
     } catch (error) { results.push({ index, eventId: item.eventId, valid: false, message: error instanceof HttpsError ? error.message : 'Entry could not be validated.', amountPaise: null }) }
