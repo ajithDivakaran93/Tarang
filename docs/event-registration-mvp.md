@@ -105,3 +105,6 @@ Publication validates core event inputs but does not require operational details
 
 ### Restricted hosted testing
 Use a newly created test edition and direct link after tester grant and OTP login. Same event CSV may be imported but all edition membership, event IDs, counters, registrations and company accounts are independent. Grant access by UID before join. Registration remains subject to lifecycle, dates and event rules. Test reporting exclusion and negative-path acceptance pending.
+
+### Five-solo-entry guard
+Direct creation and HR batch submission share an edition/participant transactional lock and query existing registration documents before any writes. No counter migration; active legacy entries count. HR draft preview remains advisory and does not enforce combined quota until submission. Group and supporting model roles do not count. Existing over-limit registrations are not cancelled automatically. Expired holds release when terminal status cleanup runs.
