@@ -90,3 +90,6 @@ Initial implementation on feature/coordinator-group-roster. Direct participant g
 ### Participant dashboard
 UC-21 owner-reported hosted functional acceptance: 15/15 passed (zero-member entry, listing, single fee, 48-hour hold, member CRUD, validation, independent solo quota, privacy, withdrawal). Automated integration/security/concurrency and final organizer verification remain pending.
 UC-22 participant dashboard implemented on feature/participant-dashboard: edition selector, membership, registration counts, fee summary/deadline, incomplete roster and invitation actions, confirmed upcoming schedules and profile. Build/tests/hosted acceptance pending.
+
+### Dashboard test edition discovery fix
+Authorized private test editions now discovered via listMyTestEditions callable and existing protected edition reads. Fix branch fix/dashboard-test-edition-discovery; tests and deployment pending.
