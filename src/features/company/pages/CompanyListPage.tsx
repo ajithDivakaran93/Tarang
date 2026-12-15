@@ -5,11 +5,14 @@ import { LoadingIndicator } from '@/shared/ui/LoadingIndicator'
 import { Panel } from '@/shared/ui/Panel'
 import { StatusBadge } from '@/shared/ui/StatusBadge'
 import { TextInput } from '@/shared/ui/TextInput'
+import { BulkCompanyImport } from '../components/BulkCompanyImport'
 import { companyService } from '../services/companyServiceInstance'
 import type { Company } from '../types/company'
 
 export function CompanyListPage() {
   const [companies, setCompanies] = useState<Company[]>([])
+  const [revision, setRevision] = useState(0)
+  const [showImport, setShowImport] = useState(false)
   const [search, setSearch] = useState('')
   const [state, setState] = useState<'LOADING' | 'READY' | 'ERROR'>('LOADING')
   const filtered = useMemo(() => {
@@ -21,11 +24,13 @@ export function CompanyListPage() {
     let active = true
     void companyService.list().then((items) => { if (active) { setCompanies(items); setState('READY') } }).catch(() => active && setState('ERROR'))
     return () => { active = false }
-  }, [])
+  }, [revision])
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Global directory</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-text-primary">Company Master</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-text-secondary">Canonical companies shared across future Tarang editions.</p></div><Link to="/admin/companies/new" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-text-on-primary hover:bg-primary-hover">Add company</Link></header>
+      <button type="button" className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-primary" onClick={() => setShowImport(true)}>Bulk import companies</button>
+      {showImport && <BulkCompanyImport onImported={() => setRevision((value) => value + 1)} />}
       {state === 'LOADING' && <Panel className="p-8"><LoadingIndicator label="Loading companies" /></Panel>}
       {state === 'ERROR' && <Alert tone="error">Unable to load Company Master. Confirm your admin authorization and Firebase connection.</Alert>}
       {state === 'READY' && companies.length === 0 && <Panel className="p-8 text-center sm:p-12"><p className="text-lg font-bold text-text-primary">No companies yet</p><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-text-secondary">Add the first canonical company record. Participants cannot create Company Master records.</p></Panel>}
