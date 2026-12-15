@@ -179,3 +179,5 @@ Festival registration experience rollout: deploy createIndividualEventRegistrati
 Editorial event catalogue is Hosting-only. Run lint/typecheck/tests/build and hosted checks at 375, 768, 1024 and 1440px; verify header scrolling, guidelines expansion, long titles, existing registrations, fee/status and protected form links. No Functions or rules change.
 
 Compact programme toolbar is Hosting-only. Validate lint/typecheck/tests/build and hosted layout at 375, 768, 1024 and 1440px; test both views, search and clear filters, expanded guidelines and registration actions. No backend or rules deployment.
+
+Grid-only explorer is Hosting-only. Verify old list URLs render the grid, no layout toggle appears, compact filters remain functional and mobile/desktop cards are usable. Run frontend validation before deployment.
