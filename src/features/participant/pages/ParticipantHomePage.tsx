@@ -74,6 +74,7 @@ function EditionDashboard({uid,edition,now}:{uid:string;edition:Edition;now:Date
   const [membership,setMembership]=useState<EditionMembership|null>(null)
   const [entries,setEntries]=useState<EventRegistration[]>([])
   const [events,setEvents]=useState<FestivalEvent[]>([])
+  const [scheduleUnavailable,setScheduleUnavailable]=useState(false)
   const [state,setState]=useState<'loading'|'ready'|'error'>('loading')
   const [rosters,setRosters]=useState<Record<string,'incomplete'|'complete'|'unknown'|'legacy'>>({})
   useEffect(()=>{
@@ -83,10 +84,10 @@ function EditionDashboard({uid,edition,now}:{uid:string;edition:Edition;now:Date
       if(!active)return
       setMembership(member)
       if(!member){setState('ready');return}
-      const [registrations,published]=await Promise.all([eventRegistrationService.listMine(edition.id),eventService.listPublished(edition.id)])
+      const [registrations,published]=await Promise.all([eventRegistrationService.listMine(edition.id),eventService.listPublished(edition.id).catch(()=>null)])
       if(!active)return
-      setEntries(registrations);setEvents(published);setState('ready')
-      const groups=registrations.filter(e=>e.origin==='PARTICIPANT'&&e.type==='GROUP'&&e.initiatorUserId===uid&&['CONFIRMED','PENDING_PAYMENT'].includes(e.status))
+      setEntries(registrations);setEvents(published ?? []);setScheduleUnavailable(published === null);setState('ready')
+      const groups=registrations.filter(e=>e.editionId===edition.id&&e.origin==='PARTICIPANT'&&e.type==='GROUP'&&e.initiatorUserId===uid&&['CONFIRMED','PENDING_PAYMENT'].includes(e.status))
       for(const group of groups){
         if(!active)return
         try { const roster=await getGroupRoster(edition.id,group.id);if(active)setRosters(old=>({...old,[group.id]:roster?(roster.complete?'complete':'incomplete'):'legacy'})) }
@@ -109,9 +110,9 @@ function EditionDashboard({uid,edition,now}:{uid:string;edition:Edition;now:Date
     </div>
     <section className="grid gap-4 lg:grid-cols-2">
       <Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Registration fees</h2><p className="text-2xl font-bold text-primary">{money.format(data.payable.totalAmountPaise/100)}</p><p className="text-sm text-text-secondary">{data.payable.entries.length} self-paid entries awaiting payment.</p>{data.earliestDeadline&&<p className="text-sm font-semibold text-warning">Next deadline: {date.format(data.earliestDeadline)} IST</p>}<p className="text-xs text-text-secondary">Online payment is not available yet.</p><Link className={secondary} to={participant+'/cart'}>Registration Summary →</Link></Panel>
-      <Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Action required</h2>{!incomplete.length&&!data.invitations.length&&<p className="text-sm text-text-secondary">No known pending member actions.</p>}{incomplete.map(e=><Link key={e.id} className="flex min-h-11 items-center justify-between gap-2 border-b border-border text-sm" to={participant+'/registrations/'+e.id}><span>{e.eventNameSnapshot}</span><span className="font-semibold text-primary">Manage Members →</span></Link>)}{data.invitations.map(e=><Link key={e.id} className={secondary} to={participant+'/registrations/'+e.id}>{e.eventNameSnapshot} · Respond to invitation →</Link>)}{data.active.some(e=>e.type==='GROUP'&&e.origin==='PARTICIPANT'&&e.initiatorUserId===uid&&['CONFIRMED','PENDING_PAYMENT'].includes(e.status)&&(!rosters[e.id]||rosters[e.id]==='unknown'))&&<p className="text-xs text-text-secondary">Some group member details have not been checked.</p>}</Panel>
+      <Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Action required</h2>{!incomplete.length&&!data.invitations.length&&<p className="text-sm text-text-secondary">No pending member actions found.</p>}{incomplete.map(e=><Link key={e.id} className="flex min-h-11 items-center justify-between gap-2 border-b border-border text-sm" to={participant+'/registrations/'+e.id}><span>{e.eventNameSnapshot}</span><span className="font-semibold text-primary">Manage Members →</span></Link>)}{data.invitations.map(e=><Link key={e.id} className={secondary} to={participant+'/registrations/'+e.id}>{e.eventNameSnapshot} · Respond to invitation →</Link>)}{data.active.some(e=>e.type==='GROUP'&&e.origin==='PARTICIPANT'&&e.initiatorUserId===uid&&['CONFIRMED','PENDING_PAYMENT'].includes(e.status)&&(!rosters[e.id]||rosters[e.id]==='unknown'))&&<p className="text-xs text-text-secondary">Some group member details have not been checked.</p>}</Panel>
     </section>
     <Panel className="space-y-3 p-5"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">My Registrations</h2><Link className={secondary} to={participant+'/events'}>View all →</Link></div>{!data.active.length&&<p className="text-sm text-text-secondary">No active registrations yet.</p>}{data.active.map(e=><Link key={e.id} to={participant+'/registrations/'+e.id} className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-border py-3"><div><p className="font-semibold">{e.eventNameSnapshot}</p><p className="text-xs text-text-secondary">{e.type==='GROUP'?'Group':'Solo'}{rosters[e.id]==='incomplete'?' · Member details incomplete':rosters[e.id]==='complete'?' · Details complete, verification pending':''}</p></div><RegistrationStatusBadge status={e.status}/></Link>)}</Panel>
-    <Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Upcoming confirmed events</h2>{!data.upcoming.length&&<p className="text-sm text-text-secondary">No upcoming confirmed events with announced start times.</p>}{data.upcoming.map(e=><Link key={e.id} to={base+'/events/'+e.id} className="block min-h-11 border-t border-border py-3"><p className="font-semibold">{e.name}</p><p className="text-sm text-text-secondary">{date.format(e.startsAt!)} IST · {e.venue || 'Venue pending'}</p></Link>)}</Panel>
+    <Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Upcoming confirmed events</h2>{scheduleUnavailable&&<p className="text-sm text-text-secondary">Schedule could not be loaded. Refresh to try again.</p>}{!scheduleUnavailable&&!data.upcoming.length&&<p className="text-sm text-text-secondary">No upcoming confirmed events with announced start times.</p>}{data.upcoming.map(e=><Link key={e.id} to={base+'/events/'+e.id} className="block min-h-11 border-t border-border py-3"><p className="font-semibold">{e.name}</p><p className="text-sm text-text-secondary">{date.format(e.startsAt!)} IST · {e.venue || 'Venue pending'}</p></Link>)}</Panel>
   </div>
 }
