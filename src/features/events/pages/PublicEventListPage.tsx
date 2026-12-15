@@ -108,6 +108,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
       </div>
     </header>
     <nav aria-label="Edition registration navigation" className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-border">
+      {uid && <Link className="inline-flex min-h-12 items-center text-sm font-semibold text-text-secondary hover:text-primary" to={'/participant?edition=' + encodeURIComponent(editionId)}>My Dashboard</Link>}
       <span aria-current="page" className="inline-flex min-h-12 items-center border-b-2 border-action text-sm font-bold text-primary">Explore Events</span>
       <Link className="inline-flex min-h-12 items-center text-sm font-semibold text-text-secondary hover:text-primary" to={participant + '/events'}>My Registrations{own ? ' (' + activeEntries.length + ')' : ''}</Link>
       <Link className="inline-flex min-h-12 items-center text-sm font-semibold text-text-secondary hover:text-primary" to={participant + '/cart'}>Registration Summary{own ? ' (' + cart.entries.length + ')' : ''}</Link>
