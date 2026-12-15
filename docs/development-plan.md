@@ -42,3 +42,6 @@ Hosted testing is performed against https://tarang-website.web.app. User-reporte
 
 ### Bulk event administration (feature branch)
 CSV draft import, server preview, category filter and selected publication implemented on feature/event-master-bulk-import; PR review, compilation, automated and hosted acceptance pending. Bulk fee changes and copy-from-edition remain pending. Actual Season 4 event data must be supplied/reviewed before import. See UC-13.
+
+### Event master follow-up
+Draft override and CSV export implemented on feature/event-master-upsert-export, pending review, build, tests and hosted acceptance. Remaining registration design work: optional/unbounded group size with safe operational bounds, shared cross-event company quotas, gender eligibility with verified profile data, and participant/model roles. These require coordinated participant and HR validation, consent, counters, expiry and scoring; no provisional rules are activated. Copy previous edition remains pending.

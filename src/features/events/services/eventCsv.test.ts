@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EVENT_CSV_HEADER, parseEventCsv } from './eventCsv'
+import { EVENT_CSV_HEADER, parseEventCsv, serializeEventCsv } from './eventCsv'
 
 const row = ['Sample Solo','sample-solo','Music','INDIVIDUAL','LIVE','','','','1','1','1','','','200.50','','','','','','','']
 const csv = (cells: string[]) => EVENT_CSV_HEADER.join(',') + '\r\n' + cells.map((cell) => '"' + cell.replace(/"/g, '""') + '"').join(',')
@@ -21,5 +21,16 @@ describe('event CSV import', () => {
       const input = [...row]; input[index] = value
       expect(() => parseEventCsv(csv(input))).toThrow()
     }
+  })
+})
+
+describe('event CSV export', () => {
+  it('round trips an imported event without changing configuration', () => {
+    const events = parseEventCsv(csv(row))
+    expect(parseEventCsv(serializeEventCsv(events))).toEqual(events)
+  })
+  it('rejects formula-like spreadsheet cells', () => {
+    const events = parseEventCsv(csv(row))
+    expect(() => serializeEventCsv([{ ...events[0], name: '=1+1' }])).toThrow()
   })
 })

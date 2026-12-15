@@ -204,40 +204,72 @@ export function publishEditionEventHandler(database: Firestore) {
 
 
 export function createBulkEventHandler(database: Firestore, preview: boolean) {
-  const create = createEditionEventHandler(database)
   return async (request: CallableRequest<unknown>) => {
-    requireAdminUid(request)
+    const uid = requireAdminUid(request)
     if (!isRecord(request.data)) invalid('Edition and rows are required.')
-    exact(request.data, ['editionId', 'rows'])
-    const editionId = identifier(request.data.editionId, 'Edition ID')
-    if (!Array.isArray(request.data.rows) || request.data.rows.length < 1 || request.data.rows.length > 20) invalid('Provide 1–20 events per batch.')
+    const data = request.data
+    exact(data, ['editionId', 'rows', 'mode', 'expected'])
+    const editionId = identifier(data.editionId, 'Edition ID')
+    const mode = data.mode
+    if (mode !== 'CREATE' && mode !== 'UPDATE' && mode !== 'UPSERT') invalid('Invalid import mode.')
+    if (!Array.isArray(data.rows) || data.rows.length < 1 || data.rows.length > 20) invalid('Provide 1–20 events per batch.')
+    if (!Array.isArray(data.expected) || (preview ? data.expected.length !== 0 : data.expected.length !== data.rows.length)) invalid('Preview versions are required.')
+    const expected = data.expected
     const editionRef = database.doc(`editions/${editionId}`)
-    requireConfigurableEdition(await editionRef.get(), editionId)
     const seen = new Set<string>()
     const results = []
-    for (const [index, row] of request.data.rows.entries()) {
+    for (const [index, row] of data.rows.entries()) {
       try {
         const input = parseEventInput(row)
         if (seen.has(input.code)) {
           results.push({ index, status: 'DUPLICATE', message: 'Repeated event code in batch.' }); continue
         }
         seen.add(input.code)
-        if (preview) {
-          const reservation = editionRef.collection('eventCodeReservations').doc(input.code)
-          const matches = editionRef.collection('events').where('code', '==', input.code).limit(2)
-          await database.runTransaction(async (transaction) => {
-            const [edition, reserved, existing] = await Promise.all([transaction.get(editionRef), transaction.get(reservation), transaction.get(matches)])
-            requireConfigurableEdition(edition, editionId)
+        const reservation = editionRef.collection('eventCodeReservations').doc(input.code)
+        const events = editionRef.collection('events')
+        const matches = events.where('code', '==', input.code).limit(2)
+        const newRef = events.doc()
+        const result = await database.runTransaction(async (transaction) => {
+          const [edition, reserved, existing] = await Promise.all([transaction.get(editionRef), transaction.get(reservation), transaction.get(matches)])
+          requireConfigurableEdition(edition, editionId)
+          if (existing.empty) {
             requireCodeAvailable(reserved, existing, input.code)
-          })
-          results.push({ index, status: 'READY', message: 'Valid draft; publication requires separate review.' })
-        } else {
-          await create({ ...request, data: { editionId, event: row } })
-          results.push({ index, status: 'CREATED', message: 'Draft created.' })
-        }
+            if (mode === 'UPDATE') return { status: 'SKIPPED', message: 'No matching event.' }
+            if (preview) return { status: 'READY', message: 'New draft.', version: 'NEW' }
+            if (expected[index] !== 'NEW') throw new HttpsError('failed-precondition', 'Event changed since preview; preview again.')
+            transaction.create(newRef, { id: newRef.id, editionId, ...storedData(input), status: 'DRAFT', publishedAt: null, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() })
+            transaction.create(reservation, { editionId, code: input.code, eventId: newRef.id, createdAt: FieldValue.serverTimestamp() })
+            return { status: 'CREATED', message: 'Draft created.' }
+          }
+          if (existing.size !== 1) throw new HttpsError('failed-precondition', 'Ambiguous event code.')
+          const doc = existing.docs[0]
+          requireCodeOwned(reserved, existing, editionId, input.code, doc.id)
+          const current = parseStoredEvent(doc, editionId, doc.id)
+          if (mode === 'CREATE') return { status: 'EXISTS', message: 'Existing event preserved.' }
+          if (current.data.status !== 'DRAFT') return { status: 'SKIPPED', message: 'Published event is immutable.' }
+          // Blank optional values preserve existing configuration. Required fields are explicit replacements.
+          const next = { ...input }
+          for (const key of ['description', 'rules', 'eligibility', 'venue'] as const) if (!next[key]) next[key] = current.input[key]
+          for (const key of ['maxEntriesPerCompany', 'capacity', 'registrationOpenAt', 'registrationCloseAt', 'startsAt', 'endsAt'] as const) {
+            if (next[key] === null) Object.assign(next, { [key]: current.input[key] })
+          }
+          if (!next.judgingCriteria.length) next.judgingCriteria = current.input.judgingCriteria
+          if (!next.prizes.length) next.prizes = current.input.prizes
+          if (hasEventValidationErrors(validateEventInput(next))) invalid('Merged event configuration is invalid.')
+          const changes = Object.keys(next).filter((key) => JSON.stringify(next[key as keyof FestivalEventInput]) !== JSON.stringify(current.input[key as keyof FestivalEventInput])).map((key) => ({ field: key, before: JSON.stringify(current.input[key as keyof FestivalEventInput]), after: JSON.stringify(next[key as keyof FestivalEventInput]) }))
+          const timestamp = doc.updateTime
+          if (!timestamp) throw new HttpsError('failed-precondition', 'Event version unavailable.')
+          const version = doc.id + ':' + timestamp.seconds + ':' + timestamp.nanoseconds
+          if (!changes.length) return { status: 'UNCHANGED', message: 'No changes.' }
+          if (preview) return { status: 'UPDATE_READY', message: 'Existing draft will be updated.', version, changes }
+          if (expected[index] !== version) throw new HttpsError('failed-precondition', 'Event changed since preview; preview again.')
+          transaction.update(doc.ref, { ...storedData(next), updatedAt: FieldValue.serverTimestamp() })
+          transaction.create(editionRef.collection('eventImportAudit').doc(), { editionId, eventId: doc.id, code: input.code, actorUid: uid, changes, createdAt: FieldValue.serverTimestamp() })
+          return { status: 'UPDATED', message: 'Draft updated.' }
+        })
+        results.push({ index, ...result })
       } catch (error) {
-        const exists = error instanceof HttpsError && error.code === 'already-exists'
-        results.push({ index, status: exists ? 'EXISTS' : 'FAILED', message: error instanceof HttpsError ? error.message : 'Unable to process event.' })
+        results.push({ index, status: 'FAILED', message: error instanceof HttpsError ? error.message : 'Unable to process event.' })
       }
     }
     return { results }

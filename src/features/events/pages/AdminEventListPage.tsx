@@ -4,6 +4,7 @@ import { Alert } from '@/shared/ui/Alert'
 import { LoadingIndicator } from '@/shared/ui/LoadingIndicator'
 import { Panel } from '@/shared/ui/Panel'
 import { Button } from '@/shared/ui/Button'
+import { serializeEventCsv } from '../services/eventCsv'
 import { BulkEventImport } from '../components/BulkEventImport'
 import { bulkPublishEvents, type EventPublishResult } from '../services/bulkEventService'
 import { EventStatusBadge } from '../components/EventStatusBadge'
@@ -25,6 +26,14 @@ export function AdminEventListPage() {
   const categories = [...new Set(events.map((item) => item.category))].sort()
   const visible = events.filter((item) => !category || item.category === category)
   const refresh = () => setRevision((value) => value + 1)
+  function exportEvents() {
+    try {
+      setPublishError('')
+      const csv = serializeEventCsv(events)
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+      const link = document.createElement('a'); link.href = url; link.download = 'tarang-events-' + editionId + '.csv'; link.click(); URL.revokeObjectURL(url)
+    } catch (error) { setPublishError(error instanceof Error ? error.message : 'Unable to export events.') }
+  }
   async function publishSelected() {
     if (!confirmPublish || !selected.length || publishing || importBusy) return
     setPublishing(true); setConfirmPublish(false); setPublishResults([]); setPublishError('')
@@ -42,6 +51,7 @@ export function AdminEventListPage() {
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><Link to={`/admin/editions/${editionId}`} className="text-sm font-semibold text-primary">← Edition</Link><h1 className="mt-3 text-3xl font-bold text-text-primary">Event builder</h1><p className="mt-2 text-sm text-text-secondary">Edition-scoped drafts, publication validation and immutable published configuration.</p></div><Link to={`/admin/editions/${editionId}/events/new`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action px-5 py-3 text-sm font-semibold text-white">Create event</Link></header>
     <div className="flex flex-wrap items-center gap-3">
       <Button variant="secondary" disabled={publishing || importBusy} onClick={() => setShowImport((value) => !value)}>{showImport ? 'Hide import' : 'Bulk import events'}</Button>
+      <Button variant="secondary" disabled={state !== 'READY' || !events.length || publishing || importBusy} onClick={exportEvents}>Export all events CSV</Button>
       <label className="text-sm">Category <select className="rounded-xl border border-border bg-surface p-2" value={category} onChange={(event) => { setCategory(event.target.value); setSelected([]); setConfirmPublish(false) }} disabled={publishing}><option value="">All categories</option>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
     </div>
     {showImport && <BulkEventImport key={editionId} editionId={editionId} onImported={refresh} onBusyChange={setImportBusy} />}
