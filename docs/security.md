@@ -70,3 +70,5 @@ Participant identity configuration get/save requires the admin claim, validates 
 Bulk event preview/import/publication require admin claims. Each draft creation and publication goes through the existing trusted event handler; edition lifecycle and reservation ownership are checked transactionally. Preview does not authorize future writes; no published configuration is overwritten. Direct client writes remain denied. Integration and concurrency verification for the new bulk endpoints remains pending.
 
 Bulk draft override validates ownership and lifecycle inside the same transaction as the update and audit creation. Preview versions use event ID and Firestore update time; stale versions fail closed. eventImportAudit is backend-only under default-deny rules. No published event modifications or direct client writes are granted.
+
+Nullable group maximum does not bypass authentication, membership, consent, technical request caps or counter transactions. Individual event maximum must remain one. Automated integration and negative-path verification for nullable limits remains pending.
