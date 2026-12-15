@@ -68,3 +68,6 @@ Initial code on feature/controlled-test-edition-access: private immutable test f
 
 ### BUG-001 — Edition solo registration limit
 Hosted test: 9/10 individual acceptance cases passed; sixth solo registration incorrectly succeeded. Fix branch fix/edition-solo-registration-limit adds shared trusted transactional guard for direct creation and HR batch submission. Existing records counted without migration. Tests added, not executed. Deployment and hosted retest pending; release blocker remains until verified.
+
+### Participant event explorer UX
+Feature branch feature/participant-event-explorer: searchable/filterable event cards, inline confirmation for ordinary single-entry solo events, active solo usage and cart summary, direct group/model registration routes, return navigation. UC-20. Unit tests added; compile, automated tests, responsive and hosted acceptance pending.
