@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FestivalEventInput } from '../types/event'
-import { hasEventValidationErrors, validateEventInput } from './eventValidation'
+import { hasEventValidationErrors, validateEventInput, validateEventExecution } from './eventValidation'
 
 function validInput(overrides: Partial<FestivalEventInput> = {}): FestivalEventInput {
   return {
@@ -33,9 +33,12 @@ describe('eventValidation', () => {
     expect(errors.prizes).toBeTruthy()
   })
 
-  it('allows incomplete drafts but requires operational detail for publication', () => {
+  it('allows registration-ready publication without operational detail', () => {
     const input = validInput({ description: '', rules: '', eligibility: '', registrationOpenAt: null, registrationCloseAt: null, startsAt: null, endsAt: null, venue: '', judgingCriteria: [], prizes: [] })
     expect(hasEventValidationErrors(validateEventInput(input))).toBe(false)
-    expect(hasEventValidationErrors(validateEventInput(input, true))).toBe(true)
+    expect(hasEventValidationErrors(validateEventInput(input, true))).toBe(false)
+    expect(validateEventExecution(input).startsAt).toBeTruthy()
+    expect(validateEventExecution(input).judgingCriteria).toBeTruthy()
+    expect(validateEventInput({ ...input, feeAmountPaise: -1 }, true).feeAmountPaise).toBeTruthy()
   })
 })

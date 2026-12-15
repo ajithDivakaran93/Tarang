@@ -13,3 +13,11 @@ describe('event registration presentation', () => {
     expect(eventRegistrationMessage(edition, event, new Date('2027-02-01'))).toBe('Event registration has closed')
   })
 })
+
+it('inherits edition dates and never extends beyond them', () => {
+  const limited = { ...edition, registrationOpenAt: new Date('2027-01-10'), registrationCloseAt: new Date('2027-01-20') }
+  const undated = { ...event, registrationOpenAt: null, registrationCloseAt: null }
+  expect(canEnterEventRegistration(limited, undated, new Date('2027-01-15'))).toBe(true)
+  expect(canEnterEventRegistration(limited, undated, new Date('2027-01-05'))).toBe(false)
+  expect(canEnterEventRegistration(limited, event, new Date('2027-01-25'))).toBe(false)
+})

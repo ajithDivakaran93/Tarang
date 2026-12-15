@@ -59,3 +59,6 @@ Implementation on feature/shared-company-event-quota, review/build/integration/h
 
 ### Hosted event import acceptance — 2026-12-15
 Product owner reports successful Season 4 draft event import on tarang-website after resolving the preview request interruption. The prepared source CSV contains 114 rows; actual created/updated/skipped counts have not been independently verified. Draft import is owner-reported working; publication, CSV override/export regression, shared quota configuration, gender/model consent and participant/HR registration acceptance remain pending. Review provisional participant counts, fees (INR 1 individual / INR 2 group), classification, eligibility, rules, judging criteria, dates, venue and prizes before publication. No automated validation, production approval or additional database changes are implied.
+
+### Registration-ready publication
+Feature branch feature/registration-ready-publication separates publication from operational readiness; bulk readiness summary and individual operational editing implemented. Build, automated tests and hosted acceptance pending. Execution lifecycle gate, post-publication rules editing and bulk operational updates remain pending. Shared quota UI owner reports working after deployment; enforcement remains unverified. UC-18.

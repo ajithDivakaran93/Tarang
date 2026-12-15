@@ -128,6 +128,11 @@ export function requireEligibleEdition(snapshot: DocumentSnapshot, editionId: st
   if (data.status !== 'REGISTRATION_OPEN' || data.isPublic !== true) {
     throw new HttpsError('failed-precondition', 'This edition is not open for public registration.')
   }
+  const now = Timestamp.now().toMillis()
+  const open = data.registrationOpenAt; const close = data.registrationCloseAt
+  if ((open != null && !(open instanceof Timestamp)) || (close != null && !(close instanceof Timestamp))) throw new HttpsError('failed-precondition', 'Edition registration dates are invalid.')
+  if (open instanceof Timestamp && now < open.toMillis()) throw new HttpsError('failed-precondition', 'Edition registration has not opened.')
+  if (close instanceof Timestamp && now > close.toMillis()) throw new HttpsError('failed-precondition', 'Edition registration has closed.')
 }
 
 export function parseCanonicalCompany(

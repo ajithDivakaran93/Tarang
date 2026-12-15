@@ -12,8 +12,10 @@ function optionalPositiveInteger(value: number | null) {
   return value === null || positiveInteger(value)
 }
 
-export function validateEventInput(input: FestivalEventInput, forPublication = false) {
+export function validateEventInput(input: FestivalEventInput, _forPublication = false) {
   const errors: EventValidationErrors = {}
+  if (!['INDIVIDUAL', 'GROUP'].includes(input.type)) errors.type = 'Choose a valid entry type.'
+  if (!['LIVE', 'SUBMISSION', 'HYBRID'].includes(input.mode)) errors.mode = 'Choose a valid event format.'
   const name = input.name.trim()
   const code = input.code.trim()
   const category = input.category.trim()
@@ -49,21 +51,20 @@ export function validateEventInput(input: FestivalEventInput, forPublication = f
     return invalid
   })) errors.prizes = 'Prize positions must be unique positive numbers with a label and non-negative points.'
 
-  if (forPublication) {
-    if (!input.description.trim()) errors.description = 'Description is required before publication.'
-    if (!input.rules.trim()) errors.rules = 'Rules are required before publication.'
-    if (!input.eligibility.trim()) errors.eligibility = 'Eligibility is required before publication.'
-    if (!input.registrationOpenAt) errors.registrationOpenAt = 'Registration opening is required before publication.'
-    if (!input.registrationCloseAt) errors.registrationCloseAt = 'Registration closing is required before publication.'
-    if (!input.startsAt) errors.startsAt = 'Event start is required before publication.'
-    if (!input.endsAt) errors.endsAt = 'Event end is required before publication.'
-    if (input.mode !== 'SUBMISSION' && !input.venue.trim()) errors.venue = 'Venue is required for live and hybrid events.'
-    if (input.judgingCriteria.length === 0) errors.judgingCriteria = 'At least one judging criterion is required before publication.'
-    if (input.prizes.length === 0) errors.prizes = 'At least one prize position is required before publication.'
-  }
   return errors
 }
 
 export function hasEventValidationErrors(errors: EventValidationErrors) {
   return Object.keys(errors).length > 0
+}
+
+export function validateEventExecution(input: FestivalEventInput) {
+  const errors = validateEventInput(input)
+  if (!input.rules.trim()) errors.rules = 'Finalize event rules before execution.'
+  if (!input.startsAt) errors.startsAt = 'Event start is required before execution.'
+  if (!input.endsAt) errors.endsAt = 'Event end is required before execution.'
+  if (input.mode !== 'SUBMISSION' && !input.venue.trim()) errors.venue = 'Venue is required for live and hybrid events.'
+  if (!input.judgingCriteria.length) errors.judgingCriteria = 'Finalize judging criteria before execution.'
+  if (!input.prizes.length) errors.prizes = 'Finalize prize points before results.'
+  return errors
 }

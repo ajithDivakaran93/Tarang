@@ -13,6 +13,8 @@ export function canEnterEventRegistration(edition: Edition, event: FestivalEvent
     && edition.status === 'REGISTRATION_OPEN'
     && event.status === 'PUBLISHED'
     && event.editionId === edition.id
+    && (!edition.registrationOpenAt || now >= edition.registrationOpenAt)
+    && (!edition.registrationCloseAt || now <= edition.registrationCloseAt)
     && (!event.registrationOpenAt || now >= event.registrationOpenAt)
     && (!event.registrationCloseAt || now <= event.registrationCloseAt)
 }
@@ -20,7 +22,7 @@ export function canEnterEventRegistration(edition: Edition, event: FestivalEvent
 export function eventRegistrationMessage(edition: Edition, event: FestivalEvent, now = new Date()) {
   if (canEnterEventRegistration(edition, event, now)) return 'Registration available'
   if (edition.status !== 'REGISTRATION_OPEN') return 'Edition registration is not open'
-  if (event.registrationOpenAt && now < event.registrationOpenAt) return 'Event registration opens soon'
-  if (event.registrationCloseAt && now > event.registrationCloseAt) return 'Event registration has closed'
+  if ((edition.registrationOpenAt && now < edition.registrationOpenAt) || (event.registrationOpenAt && now < event.registrationOpenAt)) return 'Event registration opens soon'
+  if ((edition.registrationCloseAt && now > edition.registrationCloseAt) || (event.registrationCloseAt && now > event.registrationCloseAt)) return 'Event registration has closed'
   return 'Registration unavailable'
 }

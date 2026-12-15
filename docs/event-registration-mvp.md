@@ -99,3 +99,6 @@ An edition-scoped quota links 2–20 events to one combined positive entry maxim
 
 ### Hosted acceptance note — 2026-12-15
 Season 4 draft import reported successful by the product owner using the corrected event master. Source file has 114 events; actual import result counts are unverified. Keep events as drafts until the organizer confirms all provisional settings and operational fields. UC-13 successful import path is owner-reported; negative paths and upsert/export/publication tests remain pending.
+
+### Registration-ready publication (supersedes earlier full-configuration publication requirement)
+Publication validates core event inputs but does not require operational details. Missing dates/venue display as to be announced. Edition dates bound all registrations; event dates can narrow that window. Admin individual edit allows only description, startsAt, endsAt, venue, judgingCriteria and prizes on published events during CONFIGURATION, REGISTRATION_OPEN and REGISTRATION_CLOSED. Rules, eligibility, fees, code, participant limits and other registration fields remain locked; CSV upsert remains draft-only. Execution validation is surfaced as an informational checklist; lifecycle transition and results enforcement remain pending. Review actual business rules before publication, especially where imported text is absent.

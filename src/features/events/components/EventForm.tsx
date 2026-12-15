@@ -49,7 +49,7 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
   return (
     <form onSubmit={(formEvent) => void submit(formEvent)} noValidate className="space-y-6">
       {submitError && <Alert tone="error">{submitError}</Alert>}
-      {locked && <Alert tone="info">Published event configuration is immutable. A future controlled correction/versioning workflow is TBD.</Alert>}
+      {locked && <Alert tone="info">Registration settings are locked. Description, schedule, venue, judging criteria and prizes may be edited before the edition goes live.</Alert>}
       <Panel className="p-5 sm:p-7">
         <h2 className="text-xl font-bold text-text-primary">Core configuration</h2>
         <div className="mt-6 grid gap-5 md:grid-cols-2">
@@ -60,7 +60,7 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
             <FormField htmlFor="event-type" label="Entry type"><select id="event-type" disabled={locked} value={value.type} onChange={(e) => set('type', e.target.value)} className="min-h-12 w-full rounded-xl border border-border bg-surface px-4"><option value="INDIVIDUAL">Individual</option><option value="GROUP">Group</option></select></FormField>
             <FormField htmlFor="event-mode" label="Format"><select id="event-mode" disabled={locked} value={value.mode} onChange={(e) => set('mode', e.target.value)} className="min-h-12 w-full rounded-xl border border-border bg-surface px-4"><option value="LIVE">Live</option><option value="SUBMISSION">Submission</option><option value="HYBRID">Hybrid</option></select></FormField>
           </div>
-          <div className="md:col-span-2"><FormField htmlFor="event-description" label="Description" error={errors.description}><textarea id="event-description" disabled={locked} value={value.description} maxLength={2000} onChange={(e) => set('description', e.target.value)} className={textareaClass} /></FormField></div>
+          <div className="md:col-span-2"><FormField htmlFor="event-description" label="Description" error={errors.description}><textarea id="event-description" disabled={isSaving} value={value.description} maxLength={2000} onChange={(e) => set('description', e.target.value)} className={textareaClass} /></FormField></div>
           <div><FormField htmlFor="event-rules" label="Rules" error={errors.rules}><textarea id="event-rules" disabled={locked} value={value.rules} maxLength={5000} onChange={(e) => set('rules', e.target.value)} className={textareaClass} /></FormField></div>
           <FormField htmlFor="event-model" label="Supporting model" error={errors.modelRequired}><select id="event-model" disabled={locked} value={value.modelRequired} onChange={(e) => set('modelRequired', e.target.value)} className="min-h-12 w-full rounded-xl border border-border bg-surface px-4"><option value="NO">Not required</option><option value="YES">One supporting model required (individual)</option></select></FormField>
           <FormField htmlFor="event-gender" label="Gender eligibility" error={errors.genderEligibility}><select id="event-gender" disabled={locked} value={value.genderEligibility} onChange={(e) => set('genderEligibility', e.target.value)} className="min-h-12 w-full rounded-xl border border-border bg-surface px-4"><option value="OPEN">Open to all</option><option value="MEN">Men only</option><option value="WOMEN">Women only</option></select></FormField>
@@ -74,8 +74,8 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {([['minParticipants', 'Minimum participants'], ['maxParticipants', 'Maximum participants (blank = no competition limit)'], ['maxEntriesPerParticipant', 'Entries per participant'], ['maxEntriesPerCompany', 'Entries per company (optional)'], ['capacity', 'Total capacity (optional)']] as const).map(([key, label]) => <FormField key={key} htmlFor={`event-${key}`} label={label} error={errors[key]}><TextInput id={`event-${key}`} disabled={locked} type="number" min="1" value={value[key]} onChange={(e) => set(key, e.target.value)} /></FormField>)}
           <FormField htmlFor="event-fee" label="Registration fee (INR)" error={errors.feeAmountPaise}><TextInput id="event-fee" disabled={locked} type="number" min="0" step="0.01" value={value.feeRupees} onChange={(e) => set('feeRupees', e.target.value)} /></FormField>
-          {([['registrationOpenAt', 'Registration opens'], ['registrationCloseAt', 'Registration closes'], ['startsAt', 'Event starts'], ['endsAt', 'Event ends']] as const).map(([key, label]) => <FormField key={key} htmlFor={`event-${key}`} label={label} error={errors[key]}><TextInput id={`event-${key}`} disabled={locked} type="datetime-local" value={value[key]} onChange={(e) => set(key, e.target.value)} /></FormField>)}
-          <FormField htmlFor="event-venue" label="Venue" optional={value.mode === 'SUBMISSION'} error={errors.venue}><TextInput id="event-venue" disabled={locked} value={value.venue} maxLength={160} onChange={(e) => set('venue', e.target.value)} /></FormField>
+          {([['registrationOpenAt', 'Registration opens'], ['registrationCloseAt', 'Registration closes'], ['startsAt', 'Event starts'], ['endsAt', 'Event ends']] as const).map(([key, label]) => <FormField key={key} htmlFor={`event-${key}`} label={label} error={errors[key]}><TextInput id={`event-${key}`} disabled={isSaving || (locked && (key === 'registrationOpenAt' || key === 'registrationCloseAt'))} type="datetime-local" value={value[key]} onChange={(e) => set(key, e.target.value)} /></FormField>)}
+          <FormField htmlFor="event-venue" label="Venue" optional error={errors.venue}><TextInput id="event-venue" disabled={isSaving} value={value.venue} maxLength={160} onChange={(e) => set('venue', e.target.value)} /></FormField>
         </div>
       </Panel>
 
@@ -83,11 +83,11 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
         <h2 className="text-xl font-bold text-text-primary">Judging and prizes</h2>
         <p className="mt-2 text-sm text-text-secondary">Enter one judging criterion per line. Enter prizes as position | label | points. Tied winners will each receive the configured points; group points apply once per group entry.</p>
         <div className="mt-6 grid gap-5 md:grid-cols-2">
-          <FormField htmlFor="event-criteria" label="Judging criteria" error={errors.judgingCriteria}><textarea id="event-criteria" disabled={locked} value={value.judgingCriteria} onChange={(e) => set('judgingCriteria', e.target.value)} className={textareaClass} placeholder={'Technique\nPresentation'} /></FormField>
-          <FormField htmlFor="event-prizes" label="Prize positions" error={errors.prizes}><textarea id="event-prizes" disabled={locked} value={value.prizes} onChange={(e) => set('prizes', e.target.value)} className={textareaClass} placeholder={'1 | First | 10\n2 | Second | 7'} /></FormField>
+          <FormField htmlFor="event-criteria" label="Judging criteria" error={errors.judgingCriteria}><textarea id="event-criteria" disabled={isSaving} value={value.judgingCriteria} onChange={(e) => set('judgingCriteria', e.target.value)} className={textareaClass} placeholder={'Technique\nPresentation'} /></FormField>
+          <FormField htmlFor="event-prizes" label="Prize positions" error={errors.prizes}><textarea id="event-prizes" disabled={isSaving} value={value.prizes} onChange={(e) => set('prizes', e.target.value)} className={textareaClass} placeholder={'1 | First | 10\n2 | Second | 7'} /></FormField>
         </div>
       </Panel>
-      {!locked && <div className="flex justify-end"><Button type="submit" isLoading={isSaving} loadingLabel="Saving event">{event ? 'Save draft' : 'Create draft'}</Button></div>}
+      {<div className="flex justify-end"><Button type="submit" isLoading={isSaving} loadingLabel="Saving event">{locked ? 'Save operational details' : event ? 'Save draft' : 'Create draft'}</Button></div>}
     </form>
   )
 }
