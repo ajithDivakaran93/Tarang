@@ -60,7 +60,7 @@ Any future payment webhook must re-read the registration inside its settlement t
 
 Functions v2 callables in `us-central1` provide creation, group response, cancellation and owner listing. Exact Tarang IDs resolve group members without returning profiles. Every invited participant must authenticate and accept. Cross-company groups are unresolved, so the implementation fails closed and permits same-company groups only.
 
-Backend-only idempotency documents and per-event, per-participant and per-company counters enforce retries, capacity and configured limits transactionally. Paid holds expire after 15 minutes; incomplete group confirmation expires after 24 hours. A bounded scheduled worker transactionally rechecks and releases expired holds. These durations are explicit initial operational policy and may become configurable only after product review.
+Backend-only idempotency documents and per-event, per-participant and per-company counters enforce retries, capacity and configured limits transactionally. New paid holds expire after 48 hours; incomplete group confirmation expires after 24 hours. A bounded scheduled worker transactionally rechecks and releases expired holds. These durations are explicit initial operational policy and may become configurable only after product review.
 
 The single existing event fee is interpreted as the fee per registration entry. A different per-person/group fee policy requires an explicit event-schema decision. The organizer-authored `eligibility` text is displayed but is not machine-readable; automated age, gender or employment checks remain TBD and are not inferred from prose.
 
@@ -111,3 +111,6 @@ Direct creation and HR batch submission share an edition/participant transaction
 
 ### Participant event explorer
 Event cards show fee, entry type, participant requirements, gender/model requirements and expandable rules. Search, category and type stored in URL. Joined users may confirm ordinary single-entry solo events inline using existing idempotent callable; group/model and multi-entry events retain protected registration form. Cart and My events links are surfaced throughout. Summary uses existing listMine and cart helper; only active statuses count toward solo usage, expired reservations excluded from cart by timestamp. No change to payment settlement or data schema. Auth redirects may reset filters, and first-time join still requires an explicit onboarding step.
+
+### Festival registration language and payment window
+New paid reservations are valid for 48 hours from creation (individual) or final consent (group and company batch). Existing deadlines remain unchanged; no revival of expired entries. Group and HR consent windows remain 24 hours. Registration Summary replaces shopping-cart wording in participant UI; internal routes and payment contracts unchanged. Payment gateway remains disabled.
