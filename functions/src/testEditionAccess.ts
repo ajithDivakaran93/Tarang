@@ -5,6 +5,10 @@ import { validateFirebaseIdentifier } from '../../src/features/membership/servic
 
 const validId = (value: unknown): value is string => typeof value === 'string' && !validateFirebaseIdentifier(value, 'ID')
 
+export function isValidTesterGrant(data: unknown, editionId: string, uid: string) {
+  return isRecord(data) && data.active === true && data.uid === uid && data.editionId === editionId
+}
+
 export async function requireTestAccess(database: Firestore, editionId: string, userIds: string[], transaction?: Transaction) {
   const ref = database.doc(`editions/${editionId}`)
   const edition = await (transaction ? transaction.get(ref) : ref.get())
@@ -16,7 +20,7 @@ export async function requireTestAccess(database: Firestore, editionId: string, 
     const grant = ref.collection('testAccess').doc(id)
     return transaction ? transaction.get(grant) : grant.get()
   }))
-  if (grants.some((grant, index) => grant.data()?.active !== true || grant.data()?.uid !== ids[index] || grant.data()?.editionId !== editionId)) throw new HttpsError('permission-denied', 'Tester authorization required.')
+  if (grants.some((grant, index) => !isValidTesterGrant(grant.data(), editionId, ids[index]))) throw new HttpsError('permission-denied', 'Tester authorization required.')
 }
 
 export function createManageTestAccessHandler(database: Firestore) {
