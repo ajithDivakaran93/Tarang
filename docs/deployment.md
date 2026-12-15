@@ -175,3 +175,5 @@ BUG-001 rollout: deploy createIndividualEventRegistration and submitCompanyBatch
 Participant explorer rollout is Hosting-only after BUG-001 backend deployment. Run frontend typecheck, lint, tests and build, then hosted manual acceptance at 375/768/1024/1440 widths. No schema/rules migration. Verify existing protected routes and restricted test edition behavior.
 
 Festival registration experience rollout: deploy createIndividualEventRegistration, respondToGroupEventRegistration and respondToCompanyRegistrationConsent together before matching Hosting. Existing reservations keep their stored deadlines. Verify 48-hour timestamps, cancellation and expiry, and participant labels before release.
+
+Editorial event catalogue is Hosting-only. Run lint/typecheck/tests/build and hosted checks at 375, 768, 1024 and 1440px; verify header scrolling, guidelines expansion, long titles, existing registrations, fee/status and protected form links. No Functions or rules change.
