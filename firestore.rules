@@ -267,6 +267,11 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // Private coordinator roster contains employee identifiers and mobile numbers.
+    match /editions/{editionId}/groupRosters/{registrationId} {
+      allow read, write: if false;
+    }
+
     match /editions/{editionId}/eventRegistrationCounters/{eventId} {
       allow read, write: if false;
     }
