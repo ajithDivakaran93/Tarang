@@ -36,3 +36,7 @@ This is an emulator-only bootstrap step. Never add `isAdmin` to `users/{uid}` or
 Firebase Hosting build, emulator, preview-channel, live-approval, rollback and custom-domain procedures are documented in [`docs/deployment.md`](docs/deployment.md). Hosting preview and live scripts always rebuild with an explicitly validated environment before deployment.
 
 See `docs/` for architecture and product boundaries. Firebase data access belongs in services/repositories, not UI components.
+
+## Documentation and handoff
+
+Read [AGENTS.md](AGENTS.md) before changes. Maintain the [development plan](docs/development-plan.md), [use cases and acceptance criteria](docs/use-cases.md), and relevant feature, security and deployment documents in each feature PR. Hosted manual acceptance uses `tarang-website`; see the deployment runbook. Automated validation remains required before release.
