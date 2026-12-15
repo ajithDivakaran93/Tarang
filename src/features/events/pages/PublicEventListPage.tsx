@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { publicEditionService } from '@/features/editions/services/publicEditionServiceInstance'
@@ -7,6 +7,7 @@ import { membershipService } from '@/features/membership/services/membershipServ
 import { eventRegistrationService } from '@/features/registrations/services/eventRegistrationServiceInstance'
 import type { EventRegistration } from '@/features/registrations/types/eventRegistration'
 import { buildRegistrationCart } from '@/features/registrations/services/registrationCart'
+import { eventRegistrationErrorMessage } from '@/features/registrations/services/EventRegistrationService'
 import { Alert } from '@/shared/ui/Alert'
 import { LoadingIndicator } from '@/shared/ui/LoadingIndicator'
 import { Panel } from '@/shared/ui/Panel'
@@ -32,6 +33,11 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
   const type = params.get('type') ?? 'ALL'
   const [state, setState] = useState<'LOADING' | 'READY' | 'NOT_FOUND' | 'ERROR'>('LOADING')
   const [summary, setSummary] = useState<{ scope: string; joined: boolean; entries: EventRegistration[] } | null>(null)
+  const [pendingEvent, setPendingEvent] = useState<string | null>(null)
+  const [notice, setNotice] = useState<{ scope: string; error: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const inFlight = useRef(false)
+  const requestKeys = useRef(new Map<string, string>())
   const [now, setNow] = useState(() => new Date())
   const scope = editionId + ':' + uid
   const own = summary?.scope === scope ? summary : null
@@ -69,6 +75,20 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
   if (state === 'LOADING') return <Panel className="p-10"><LoadingIndicator label="Loading events" /></Panel>
   if (state === 'NOT_FOUND') return <Alert tone="info">This edition is unavailable. <Link to="/auth" className="font-bold underline">Sign in</Link> if you have been invited.</Alert>
   if (state === 'ERROR' || !edition) return <Alert tone="error">Events could not be loaded. Refresh to try again.</Alert>
+  async function quickRegister(item: FestivalEvent) {
+    if (!own?.joined || !uid || !edition || item.type !== 'INDIVIDUAL' || item.modelRequired || inFlight.current || !canEnterEventRegistration(edition, item, new Date())) return
+    const key = scope + ':' + item.id
+    const requestKey = requestKeys.current.get(key) ?? globalThis.crypto?.randomUUID?.() ?? ('request-' + Date.now() + '-' + Math.random().toString(36).slice(2))
+    requestKeys.current.set(key, requestKey)
+    inFlight.current = true; setBusy(true); setNotice(null)
+    try {
+      const result = await eventRegistrationService.createIndividual(editionId, item.id, requestKey)
+      setSummary((previous) => previous?.scope === scope ? { ...previous, entries: [...previous.entries.filter((entry) => entry.id !== result.id), result] } : previous)
+      setNotice({ scope, error: false, text: item.name + (result.status === 'CONFIRMED' ? ' — registered successfully.' : ' — reserved and added to cart. Payment is still pending.') })
+      requestKeys.current.delete(key); setPendingEvent(null); setNow(new Date())
+    } catch (error) { setNotice({ scope, error: true, text: eventRegistrationErrorMessage(error) }) }
+    finally { inFlight.current = false; setBusy(false) }
+  }
   const returnState = { explorerSearch: params.toString() }
   const activeEntries = own?.entries.filter(isActiveExplorerEntry) ?? []
   return <div className="space-y-6">
@@ -84,6 +104,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
       <Link className="inline-flex min-h-11 items-center rounded-xl bg-action px-3 text-sm font-bold text-white" to={participant + '/cart'}>Cart{own ? ' · ' + cart.entries.length + ' · ' + eventFeeLabel(cart.totalAmountPaise) : ''}</Link>
       {own && !own.joined && <Link className="inline-flex min-h-11 items-center text-sm font-bold text-primary" to={base + '/register'}>Join edition</Link>}
     </nav>
+    {notice?.scope === scope && <div role="status"><Alert tone={notice.error ? 'error' : 'info'}>{notice.text}</Alert></div>}
     <section aria-label="Event filters" className="space-y-3">
       <label htmlFor="event-search" className="text-sm font-bold">Search events</label>
       <input id="event-search" type="search" value={search} onChange={(e) => filter('q', e.target.value)} placeholder="Search by name or category" className="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-text-primary" />
@@ -104,7 +125,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
           <p className="text-sm text-text-secondary">{formatEventDateRange(item.startsAt, item.endsAt)}</p>
           <details className="text-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary">Rules & event details</summary><div className="space-y-2 whitespace-pre-line break-words text-text-secondary"><p>{item.description || 'Description to be announced.'}</p><p>{item.rules || 'Rules to be announced.'}</p>{item.eligibility && <p>{item.eligibility}</p>}<p>Venue: {item.venue || 'To be announced'}</p><Link to={path} state={returnState} className="inline-flex min-h-11 items-center font-bold text-primary">Full event details →</Link></div></details>
           <div className="mt-auto space-y-2">
-            {entry ? <Link to={participant + '/registrations/' + entry.id} className="flex min-h-12 items-center justify-center rounded-xl border border-border px-3 text-sm font-bold text-primary">{entry.status === 'CONFIRMED' ? 'Registered' : entry.status === 'PENDING_PAYMENT' ? 'Reserved · View entry' : 'Awaiting consent · View entry'}</Link> : available && !full ? <Link to={path + '/register'} state={returnState} className="flex min-h-12 items-center justify-center rounded-xl bg-action px-3 text-sm font-bold text-white">{item.type === 'GROUP' ? 'Register group' : 'Register'}</Link> : <p className="text-sm font-semibold text-text-secondary">{full ? 'Solo limit reached' : eventRegistrationMessage(edition, item, now)}</p>}
+            {entry ? <Link to={participant + '/registrations/' + entry.id} className="flex min-h-12 items-center justify-center rounded-xl border border-border px-3 text-sm font-bold text-primary">{entry.status === 'CONFIRMED' ? 'Registered' : entry.status === 'PENDING_PAYMENT' ? 'Reserved · View entry' : 'Awaiting consent · View entry'}</Link> : available && !full && own?.joined && item.type === 'INDIVIDUAL' && !item.modelRequired ? (pendingEvent === item.id ? <div className="space-y-2"><p className="text-sm">Confirm {item.name} for {eventFeeLabel(item.feeAmountPaise)}?</p>{item.rules && <p className="text-xs text-text-secondary">Review the rules above before confirming.</p>}<button type="button" disabled={busy} onClick={() => void quickRegister(item)} className="min-h-12 w-full rounded-xl bg-action px-3 font-bold text-white disabled:opacity-50">{busy ? 'Submitting…' : item.feeAmountPaise === 0 ? 'Confirm entry' : 'Confirm & add to cart'}</button><button type="button" disabled={busy} onClick={() => setPendingEvent(null)} className="min-h-11 w-full text-sm font-bold text-primary">Cancel</button></div> : <button type="button" disabled={busy} onClick={() => { setPendingEvent(item.id); setNotice(null) }} className="min-h-12 w-full rounded-xl bg-action px-3 text-sm font-bold text-white disabled:opacity-50">{item.feeAmountPaise === 0 ? 'Register' : 'Add to cart'}</button>) : available && !full ? <Link to={path + '/register'} state={returnState} className="flex min-h-12 items-center justify-center rounded-xl bg-action px-3 text-sm font-bold text-white">{item.type === 'GROUP' ? 'Register group' : 'Register'}</Link> : <p className="text-sm font-semibold text-text-secondary">{full ? 'Solo limit reached' : eventRegistrationMessage(edition, item, now)}</p>}
           </div>
         </Panel></article>
       })}
