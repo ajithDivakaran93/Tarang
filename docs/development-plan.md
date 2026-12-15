@@ -99,3 +99,6 @@ Home and Editions pages now render a separate authorized test edition section fo
 
 ### Admin registration directory (UC-23)
 Initial read-only directory on feature/admin-registration-directory. Edition-scoped paged reads, statistics, search/filters, CSV and on-demand private roster inspection. Build, tests, emulator authorization and hosted acceptance pending. Organizer verification workflow and independent roster deadlines remain future work.
+
+### Event-specific admin registrations
+UC-23 event selector, direct event list/edit shortcuts, scoped totals, filters and CSV added on feature/event-specific-admin-registrations. Validation pending.
