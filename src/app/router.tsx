@@ -1,3 +1,4 @@
+import { AdminRegistrationsPage } from '@/features/admin/pages/AdminRegistrationsPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminLayout } from '@/features/admin/components/AdminLayout'
 import { AdminRoute } from '@/features/admin/components/AdminRoute'
@@ -65,6 +66,7 @@ export function AppRoutes() {
         <Route path="judge/*" element={<ProtectedRoute><JudgeHomePage /></ProtectedRoute>} />
         <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminLayout /></AdminRoute></ProtectedRoute>}>
           <Route index element={<AdminHomePage />} />
+          <Route path="registrations" element={<AdminRegistrationsPage />} />
           <Route path="editions" element={<EditionListPage />} />
           <Route path="editions/new" element={<EditionCreatePage />} />
           <Route path="editions/:editionId" element={<EditionEditPage />} />
