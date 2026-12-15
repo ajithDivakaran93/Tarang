@@ -199,7 +199,7 @@ export function createGroupEventRegistrationHandler(database: Firestore) {
         if (members.some((member) => member.userId === uid) || new Set(members.map((member) => member.userId)).size !== members.length) invalid('Group members must be unique and must not repeat the initiator.')
         if (members.some((member) => member.companyId !== initiator.companyId)) throw new HttpsError('failed-precondition', 'All group members must belong to the same edition company.')
         const participantIds = [uid, ...members.map((member) => member.userId)]
-        if (participantIds.length < event.minParticipants || participantIds.length > event.maxParticipants) throw new HttpsError('failed-precondition', `This event requires ${event.minParticipants}–${event.maxParticipants} participants.`)
+        if (participantIds.length < event.minParticipants || (event.maxParticipants !== null && participantIds.length > event.maxParticipants)) throw new HttpsError('failed-precondition', `This event requires ${event.minParticipants}${event.maxParticipants === null ? ' or more' : '–' + event.maxParticipants} participants.`)
         const participant = readCounter(participantDoc, { editionId: input.editionId, eventId: input.eventId, userId: uid })
         counterLimit(participant, event.maxEntriesPerParticipant, 'Your entry limit for this event has been reached.')
         const contract: EventRegistrationContract = {
