@@ -80,3 +80,6 @@ Owner supplied hosted screenshot showing oversized repeated cards and header ove
 
 ### Compact programme toolbar
 Feature branch feature/compact-programme-toolbar reduces filter height, adds responsive grid/list layouts and consolidates missing event details. UC-20; build, tests and hosted responsive acceptance pending.
+
+### Grid-only event explorer
+Owner requested removal of list layout and view-switch controls. Responsive grid and compact toolbar retained. Feature fix on fix/grid-only-event-explorer; validation and deployment pending.
