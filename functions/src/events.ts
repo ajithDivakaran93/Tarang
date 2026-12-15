@@ -40,7 +40,8 @@ function parseEventInput(value: unknown): FestivalEventInput {
     'maxParticipants', 'maxEntriesPerParticipant', 'maxEntriesPerCompany', 'capacity', 'feeAmountPaise',
     'registrationOpenAt', 'registrationCloseAt', 'startsAt', 'endsAt', 'venue', 'judgingCriteria', 'prizes',
   ] as const
-  exact(value, fields)
+  exact(value, Object.prototype.hasOwnProperty.call(value, 'genderEligibility') ? [...fields, 'genderEligibility'] : fields)
+  if ('genderEligibility' in value && !['OPEN', 'MEN', 'WOMEN'].includes(value.genderEligibility as string)) invalid('Invalid gender eligibility.')
   if (
     typeof value.name !== 'string' || typeof value.code !== 'string' || typeof value.category !== 'string'
     || typeof value.description !== 'string' || typeof value.rules !== 'string' || typeof value.eligibility !== 'string'
@@ -60,6 +61,7 @@ function parseEventInput(value: unknown): FestivalEventInput {
   const input: FestivalEventInput = {
     name: value.name.trim(), code: value.code.trim(), category: value.category.trim(), type: value.type as FestivalEventInput['type'], mode: value.mode as FestivalEventInput['mode'],
     description: value.description.trim(), rules: value.rules.trim(), eligibility: value.eligibility.trim(),
+    ...(value.genderEligibility === undefined ? {} : { genderEligibility: value.genderEligibility as FestivalEventInput['genderEligibility'] }),
     minParticipants: value.minParticipants, maxParticipants: value.maxParticipants, maxEntriesPerParticipant: value.maxEntriesPerParticipant,
     maxEntriesPerCompany: value.maxEntriesPerCompany, capacity: value.capacity, feeAmountPaise: value.feeAmountPaise,
     registrationOpenAt: nullableDate(value.registrationOpenAt, 'Registration opening'), registrationCloseAt: nullableDate(value.registrationCloseAt, 'Registration closing'),
@@ -91,11 +93,12 @@ function storedData(input: FestivalEventInput) {
 export function parseStoredEvent(snapshot: DocumentSnapshot, editionId: string, eventId: string) {
   if (!snapshot.exists) throw new HttpsError('not-found', 'Event was not found.')
   const data = snapshot.data() as DocumentData
-  if (!hasExactFields(data, EVENT_FIELDS) || data.id !== eventId || data.editionId !== editionId || !['DRAFT', 'PUBLISHED'].includes(data.status) || data.currency !== 'INR') {
+  if (!hasExactFields(data, Object.prototype.hasOwnProperty.call(data, 'genderEligibility') ? [...EVENT_FIELDS, 'genderEligibility'] : EVENT_FIELDS) || data.id !== eventId || data.editionId !== editionId || !['DRAFT', 'PUBLISHED'].includes(data.status) || data.currency !== 'INR') {
     throw new HttpsError('failed-precondition', 'Event configuration is invalid.')
   }
   const input: FestivalEventInput = {
     name: data.name, code: data.code, category: data.category, type: data.type, mode: data.mode, description: data.description,
+    ...(data.genderEligibility === undefined ? {} : { genderEligibility: data.genderEligibility }),
     rules: data.rules, eligibility: data.eligibility, minParticipants: data.minParticipants, maxParticipants: data.maxParticipants,
     maxEntriesPerParticipant: data.maxEntriesPerParticipant, maxEntriesPerCompany: data.maxEntriesPerCompany, capacity: data.capacity,
     feeAmountPaise: data.feeAmountPaise, registrationOpenAt: data.registrationOpenAt instanceof Timestamp ? data.registrationOpenAt.toDate() : null,
@@ -248,7 +251,7 @@ export function createBulkEventHandler(database: Firestore, preview: boolean) {
           if (mode === 'CREATE') return { status: 'EXISTS', message: 'Existing event preserved.' }
           if (current.data.status !== 'DRAFT') return { status: 'SKIPPED', message: 'Published event is immutable.' }
           // Blank optional values preserve existing configuration. Required fields are explicit replacements.
-          const next = { ...input }
+          const next = { ...input, ...(input.genderEligibility === undefined && current.input.genderEligibility !== undefined ? { genderEligibility: current.input.genderEligibility } : {}) }
           for (const key of ['description', 'rules', 'eligibility', 'venue'] as const) if (!next[key]) next[key] = current.input[key]
           for (const key of ['maxEntriesPerCompany', 'capacity', 'registrationOpenAt', 'registrationCloseAt', 'startsAt', 'endsAt'] as const) {
             if (next[key] === null) Object.assign(next, { [key]: current.input[key] })
@@ -256,7 +259,7 @@ export function createBulkEventHandler(database: Firestore, preview: boolean) {
           if (!next.judgingCriteria.length) next.judgingCriteria = current.input.judgingCriteria
           if (!next.prizes.length) next.prizes = current.input.prizes
           if (hasEventValidationErrors(validateEventInput(next))) invalid('Merged event configuration is invalid.')
-          const changes = Object.keys(next).filter((key) => JSON.stringify(next[key as keyof FestivalEventInput]) !== JSON.stringify(current.input[key as keyof FestivalEventInput])).map((key) => ({ field: key, before: JSON.stringify(current.input[key as keyof FestivalEventInput]), after: JSON.stringify(next[key as keyof FestivalEventInput]) }))
+          const changes = Object.keys(next).filter((key) => JSON.stringify(next[key as keyof FestivalEventInput]) !== JSON.stringify(current.input[key as keyof FestivalEventInput])).map((key) => ({ field: key, before: JSON.stringify(current.input[key as keyof FestivalEventInput] ?? null), after: JSON.stringify(next[key as keyof FestivalEventInput] ?? null) }))
           const timestamp = doc.updateTime
           if (!timestamp) throw new HttpsError('failed-precondition', 'Event version unavailable.')
           const version = doc.id + ':' + timestamp.seconds + ':' + timestamp.nanoseconds
