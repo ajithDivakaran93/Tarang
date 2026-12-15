@@ -29,6 +29,7 @@ export function validateEventInput(input: FestivalEventInput, forPublication = f
   if (input.venue.trim().length > 160) errors.venue = 'Venue must be 160 characters or fewer.'
 
   if (input.genderEligibility !== undefined && !['OPEN', 'MEN', 'WOMEN'].includes(input.genderEligibility)) errors.genderEligibility = 'Invalid gender eligibility.'
+  if (input.modelRequired !== undefined && (typeof input.modelRequired !== 'boolean' || (input.modelRequired && input.type !== 'INDIVIDUAL'))) errors.modelRequired = 'A supporting model is supported only for individual events.'
   if (!positiveInteger(input.minParticipants)) errors.minParticipants = 'Minimum participants must be a positive whole number.'
   if (input.maxParticipants !== null && (!positiveInteger(input.maxParticipants) || input.maxParticipants < input.minParticipants)) errors.maxParticipants = 'Maximum participants must be at least the minimum.'
   if (input.type === 'INDIVIDUAL' && (input.minParticipants !== 1 || input.maxParticipants !== 1)) errors.maxParticipants = 'Individual events must have exactly one participant per entry.'
