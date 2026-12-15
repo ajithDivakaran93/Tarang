@@ -1,0 +1,70 @@
+# Use cases and acceptance coverage
+
+This index tracks implemented and planned workflows. Detailed contracts and security rules remain in [architecture](architecture.md), [security](security.md), [registration MVP](event-registration-mvp.md), [Season 4 configuration](season-4-configuration.md) and [bulk import](company-bulk-import.md). Acceptance criteria below are requirements to verify, not a claim that tests have passed. Status is tracked in [development plan](development-plan.md).
+
+## UC-01 — Mobile sign-in and global profile
+Actor: participant or administrator. Preconditions: Phone provider, permitted SMS region, billing as required, authorized domain and matching Firebase project.
+Flow: request OTP, verify, create or complete own global profile, restore session on refresh. Existing users retain UID across editions.
+Alternates: invalid/expired OTP, failed reCAPTCHA, throttling, suspended account, incomplete profile. Show recoverable errors; do not grant access prematurely.
+Acceptance: successful hosted OTP, retry after failure, logout, direct protected route, owner-only profile write; another UID cannot read/write private profile. Admin claim is server-issued, not a profile field.
+
+## UC-02 — Create and configure an edition
+Actor: admin. Preconditions: authenticated admin claim.
+Flow: create unique stable code and generated document ID; save branding, dates, visibility and feature flags; progress DRAFT → CONFIGURATION → REGISTRATION_OPEN → REGISTRATION_CLOSED → LIVE → RESULT_FINALIZATION → COMPLETED → ARCHIVED through explicit transitions.
+Alternates: duplicate code, invalid dates, unauthorized writes, invalid lifecycle transitions.
+Acceptance: private edition absent from public discovery; featured selection respects visibility; dates do not automatically open registration; reverse transitions rejected.
+
+## UC-03 — Configure participant IDs
+Actor: admin. Preconditions: edition DRAFT or CONFIGURATION, no allocator or memberships.
+Flow: open edition settings, load existing policy, enter uppercase alphanumeric prefix (2–24 characters), 1–12 digits and valid starting sequence; preview first ID and save independently of the edition form.
+Alternates: invalid format, malformed existing policy, authorization failure, allocation or registration opening during editing.
+Acceptance: existing policy loads unchanged; valid policy persists; non-admin callable denied; no client writes; save fails once allocator or membership exists or lifecycle advances; concurrent first allocation cannot race past the lock; preview is not an allocator counter. See [Season 4 configuration](season-4-configuration.md).
+
+## UC-04 — Manage global Company Master
+Actor: admin. Flow: create, rename or deactivate canonical company; normalize names; preserve unique reservation across concurrent writers.
+Alternates: duplicate name, ambiguous legacy ownership, invalid website, inactive company.
+Acceptance: duplicate normalized names cannot be created; existing inactive records retain name ownership; participants see only eligible active companies; existing memberships remain edition-scoped.
+
+## UC-05 — Bulk import companies
+Actor: admin. Preconditions: reviewed CSV with name,shortName,website; deployed bulk callables.
+Flow: upload UTF-8 CSV (up to 5,000 rows / 2 MB), preview, review aliases and eligibility, confirm new rows, view per-row results. New companies are ACTIVE.
+Alternates: malformed CSV, duplicates, existing name, ambiguous legacy state, interrupted request, concurrent writer.
+Acceptance: preview performs no writes; exact normalized duplicates skipped; existing records not overwritten/reactivated; retry preserves existing names; authorization denied to non-admin; rows commit independently and partial results are visible. XLSX and fuzzy alias matching deferred; research metadata stays outside canonical schema. See [bulk import](company-bulk-import.md).
+
+## UC-06 — Join edition and obtain Tarang ID
+Actor: authenticated, eligible, profile-complete participant. Preconditions: public REGISTRATION_OPEN edition, valid identity policy and active company.
+Flow: select existing company, confirm, invoke joinEdition; atomically allocate ID and membership; re-read own membership.
+Alternates: closed edition, missing policy, exhausted sequence, inactive company, existing membership or pending Other Company request.
+Acceptance: one membership per UID/edition; same-company retry returns existing ID; different-company retry rejected; concurrent allocation unique; allocator and membership writes denied to clients.
+
+## UC-07 — Request unlisted company and resolve
+Actors: participant and admin. Flow: participant submits Other Company request; admin maps to existing company, creates canonical company or rejects; approval allocates membership atomically. Participant can withdraw pending request.
+Alternates: duplicate request, race with direct join, inactive company, expired registration, repeated resolution.
+Acceptance: one active request; decision audit preserved; repeat resolution does not allocate twice; only admin can resolve.
+
+## UC-08 — Configure and publish events
+Actor: admin. Flow: create edition-scoped draft, define category/type/mode, fee, rules, capacity and judging/points, publish while CONFIGURATION.
+Alternates: duplicate event code, invalid configuration, published event edit.
+Acceptance: public reads limited to published events under public editions; trusted mutation only; published configuration immutable under current MVP.
+
+## UC-09 — Individual and group entry
+Actor: eligible edition member. Flow: select published event, submit individual entry or same-company group, obtain member consent where required; free entry confirmed, paid entry reserved pending payment.
+Alternates: ineligible membership, closed window, duplicate, capacity exceeded, consent declined/expired, cancellation.
+Acceptance: shared counters and server fees authoritative; group fee per entry; cancellation/expiry releases capacity once; five-solo-event edition-wide restriction must be verified across participant and HR paths before release (branch inclusion unresolved); group entries subject to event rules.
+
+## UC-10 — HR portal and bulk registration
+Actors: approved company account administrator and eligible associates. Flow: account approval, role assignment, invitation acceptance, associate verification, draft batch, submit up to 10 entries/100 participant slots, collect individual consent, confirm free batch or prepare company-paid hold.
+Alternates: revoked role, mismatched membership/company, invalid batch, rejected consent, expiry.
+Acceptance: no HR impersonation of participant consent; atomic submission; shared capacity controls; company payer separate from participant cart.
+
+## UC-11 — Personal cart and checkout review
+Actor: participant payer. Flow: view payable personal holds, cancel an eligible entry, review up to 50 distinct registration IDs via server quote.
+Alternates: expired, cancelled, company-funded, already ordered, unauthorized or consent-pending entry.
+Acceptance: authoritative INR total and earliest expiry; duplicate selections rejected; no payment order created and no settlement; gateway action remains disabled.
+
+## UC-12 — Payment order lifecycle (pending)
+Actors: participant payer, HR payer, trusted gateway. Preconditions: provider and settlement design approved.
+Target: consolidate eligible entries, atomically associate orders, prevent overlapping orders, verify signed settlement, reconcile expiry/cancellation/refunds/receipts. No client-declared payment success. Acceptance details require separate design and implementation review.
+
+## Later use cases (pending detailed review)
+Volunteer verification and chest allocation; judge assignment and anonymity; result entry and correction; scoring/leaderboards; certificate generation; submissions; WhatsApp; optional QR. Define actors, permissions, data ownership, alternate flows and acceptance tests before implementation. Do not infer unapproved rules.
