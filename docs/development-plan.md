@@ -1,6 +1,6 @@
 # Development plan
 
-Current milestone: Module B participant event registration is committed and emulator-validated. Module C is implemented locally and pending review: Company Account approval, explicit roles, secure invitations, associate verification, callable-only workspace reads, editable server-priced drafts, atomic batch submission, participant consent, shared capacity counters, idempotent expiry and checkout preparation are complete. Payment-order creation, gateway settlement, receipts/refunds/reconciliation and staged batches above the reviewed atomic limit remain pending; overall payment delivery is not complete.
+Current milestone (2026-12-15): registration MVP foundation and admin improvements are in develop. Company Master bulk CSV import is merged by commit ancestry; hosted deployment and acceptance are unverified. The product owner reports mobile OTP, admin access, Season 4 creation and Tarang ID configuration completed in tarang-website. Payment-order creation and settlement remain pending. See [use cases](use-cases.md) for acceptance coverage.
 
 1. **Foundation (complete):** TypeScript/Vite/Tailwind, feature structure, route shells, Firebase client, environment templates, emulators, deny-by-default rules and documentation.
 2. **Phase 1A global identity (implemented):** Firebase phone OTP, reCAPTCHA, session restoration, `users/{uid}`, profile completion, account-status blocking, logout, route guards and minimum owner-only rules. Production Firebase configuration and manual acceptance remain deployment activities.
@@ -8,15 +8,34 @@ Current milestone: Module B participant event registration is committed and emul
 4. **Phase 1C.1 security-first data foundation (complete):** production membership/company-request/participant-identity contracts, pure validation, client-denied mutation boundaries and emulator rule coverage.
 5. **Phase 1C.2A existing-company join backend (complete):** Functions v2 TypeScript foundation, authenticated `joinEdition`, trusted eligibility checks, transactional Tarang ID allocation, atomic membership creation, idempotency and emulator-backed concurrency tests.
 6. **Phase 1C.2B.1 Other Company submission/withdrawal (complete):** trusted authenticated submission, deterministic pending reservation, participant withdrawal, preserved history, direct-join coordination and emulator-backed race coverage.
-7. **Phase 1C.2B.2 admin resolution backend (complete):** admin-claim approval/rejection, Company Master mapping/creation, global normalized-name reservation, shared membership/identifier allocation, immutable decision audit and emulator-backed race coverage. No request-resolution UI is included.
+7. **Phase 1C.2B.2 admin resolution backend (complete):** admin-claim approval/rejection, Company Master mapping/creation, global normalized-name reservation, shared membership/identifier allocation, immutable decision audit and emulator-backed race coverage. The initial backend slice excluded request-resolution UI; a later admin screen is implemented.
 8. **Phase 1C.3A edition discovery and registration entry (complete):** public-only edition discovery/details, featured-edition presentation, lifecycle registration states, validated authentication return, exact own-membership reads and a no-write Phase 1C.3B boundary.
 9. **Phase 1C.4A premium public design system (complete):** Season 04 brochure-informed tokens, responsive public shell, optimized organizer-supplied photography, homepage/discovery/detail redesign, registration-entry presentation and accessible media fallbacks. No domain, authorization or backend behavior changes.
-10. **Phase 1C.4B Season 4 preview readiness (implemented, pending review):** reviewed future admin configuration for `tarang-2027`, generated-ID routing verification, nullable-date fallbacks and lifecycle-controlled public/featured/registration presentation. No Firebase edition is created or modified.
+10. **Phase 1C.4B Season 4 preview readiness (implemented, pending review):** reviewed future admin configuration for `tarang-2027`, generated-ID routing verification, nullable-date fallbacks and lifecycle-controlled public/featured/registration presentation. The original slice did not create Firebase records; Season 4 creation has since been reported by the product owner.
 11. **Phase 1C.3B participant registration integration (implemented, pending review):** active Company Master discovery, confirmed existing-company join, authoritative membership confirmation, Other Company submission/pending/withdrawal states, stale-response protection and client regression coverage. Production use still requires the reviewed Functions, rules, indexes, Auth and edition configuration to be deployed and verified.
-12. **Later Phase 1C admin surfaces:** company-request resolution UI remains separately reviewed work.
+12. **Phase 1C admin surfaces (implemented):** company-request resolution UI and edition-specific Tarang ID configuration.
 13. **Edition configuration:** machine-readable eligibility dimensions and edition company participation after their rules are approved; individual/group event types and live/submission/hybrid modes are already part of Module A.
-14. **Registration and operations:** Module B participant individual/group registration is committed. Module C Company/HR bulk registration is implemented locally with a reviewed maximum of 10 entries/100 participant slots per atomic submission; larger staged batches and all payment settlement remain later secured slices. Volunteer verification and chest allocation are also deferred.
+14. **Registration and operations:** Module B participant individual/group registration is committed; participant cart and read-only consolidated checkout are implemented in develop. Module C Company/HR bulk registration is implemented with a reviewed maximum of 10 entries/100 participant slots per atomic submission; larger staged batches and all payment settlement remain later secured slices. Volunteer verification and chest allocation are also deferred.
 15. **Judging and results:** assignments/anonymity, controlled final entry, audit/correction and scoring after TBD decisions resolve.
 16. **Deferred:** payments, WhatsApp, certificate rendering and optional QR each require separate design review.
 
 Every milestone must pass lint, TypeScript, build and relevant automated/emulator tests. Staging validation precedes production.
+
+## Current delivery and acceptance ledger
+
+| Area | Code status | Hosted acceptance |
+| --- | --- | --- |
+| Firebase testing target tarang-website (PR #4) | Implemented | Login reported working |
+| Admin edition and identity configuration (PR #5) | Merged | Owner reports Season 4 and ID configuration complete |
+| Company request admin resolution | Implemented | Pending |
+| Company Master bulk import (PR #6) | Merged (feature commits included in develop) | Pending |
+| Kerala IT company directory | Source research pending completion; no verified import file | Pending |
+| Participant individual/group entry | Implemented | Pending |
+| Edition-wide five-solo-event limit | Separate feature branch; inclusion in develop not verified | Pending; release blocker |
+| Participant cart (PR #2) | Merged | Pending |
+| Consolidated checkout quote (PR #3) | Merged | Pending |
+| HR portal and bulk registration | Implemented | Pending |
+| Persistent payment orders, gateway, settlement | Pending | Disabled |
+| Volunteer, judging, results, certificates, leaderboard, WhatsApp, QR | Later slices; verify each implementation independently | Pending |
+
+Hosted testing is performed against https://tarang-website.web.app. User-reported success is not equivalent to automated test or security approval. This documentation update does not run tests, deploy code, or verify Firebase records. Keep public registration closed until the relevant release prerequisites and negative tests pass.
