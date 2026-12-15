@@ -1,3 +1,4 @@
+import { requireTestAccess } from './testEditionAccess'
 import { FieldValue, type Firestore, type Transaction, type DocumentReference } from 'firebase-admin/firestore'
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
 import { hasExactFields, isRecord, requireAuthenticatedUid, requireEligibleEdition, requireEligibleGlobalUser } from './backendValidation'
@@ -41,6 +42,7 @@ export function createGrantModelConsentHandler(database: Firestore) {
         transaction.delete(ref)
         return
       }
+      await requireTestAccess(database, editionId, [uid, competitor.userId], transaction)
       requireEligibleEdition(edition, editionId)
       const event = requireRegistrationEvent(eventDoc, editionId, eventId, new Date(), 'INDIVIDUAL')
       if (!modelRequired(event)) throw new HttpsError('failed-precondition', 'This event does not require a model.')
@@ -58,6 +60,7 @@ export async function readRequiredModel(database: Firestore, event: FestivalEven
   if (event.type !== 'INDIVIDUAL') throw new HttpsError('failed-precondition', 'Model-based events must be individual events.')
   const data = (await read(consentRef(database, event.editionId, event.id, competitorUid))).data()
   if (!data || data.editionId !== event.editionId || data.eventId !== event.id || data.competitorUid !== competitorUid || data.companyId !== companyId || !validId(data.modelUid) || data.modelUid === competitorUid) throw new HttpsError('failed-precondition', 'A supporting model must first consent for this competitor and event.')
+  await requireTestAccess(database, event.editionId, [competitorUid, data.modelUid], transaction)
   const [user, membershipDoc] = await Promise.all([read(database.doc(`users/${data.modelUid}`)), read(database.doc(`editions/${event.editionId}/memberships/${data.modelUid}`))])
   requireEligibleGlobalUser(user, data.modelUid)
   const membership = requireMembership(membershipDoc, event.editionId, data.modelUid)
