@@ -1,7 +1,7 @@
 import { EVENT_TYPES, EVENT_MODES, type FestivalEventInput } from '../types/event'
 import { validateEventInput } from './eventValidation'
 
-export const EVENT_CSV_HEADER = ['name','code','category','type','mode','description','rules','eligibility','minParticipants','maxParticipants','maxEntriesPerParticipant','maxEntriesPerCompany','capacity','feeRupees','registrationOpenAt','registrationCloseAt','startsAt','endsAt','venue','judgingCriteria','prizes'] as const
+export const EVENT_CSV_HEADER = ['name','code','category','type','mode','description','rules','eligibility','minParticipants','maxParticipants','maxEntriesPerParticipant','maxEntriesPerCompany','capacity','feeRupees','registrationOpenAt','registrationCloseAt','startsAt','endsAt','venue','judgingCriteria','prizes','genderEligibility'] as const
 
 export function parseEventCsv(text: string) {
   const rows: string[][] = []
@@ -23,12 +23,14 @@ export function parseEventCsv(text: string) {
   }
   if (quoted) throw new Error('Unclosed quoted CSV field.')
   if (field || row.length || closed) pushRow()
-  if (rows.shift()?.join(',') !== EVENT_CSV_HEADER.join(',')) throw new Error('Use the exact downloaded CSV template header.')
+  const header = rows.shift()?.join(',')
+  const legacy = header === EVENT_CSV_HEADER.slice(0, -1).join(',')
+  if (!legacy && header !== EVENT_CSV_HEADER.join(',')) throw new Error('Use the exact downloaded CSV template header.')
   if (!rows.length || rows.length > 500) throw new Error('Upload 1–500 event rows.')
   return rows.map((cells, index) => {
     try {
-      if (cells.length !== EVENT_CSV_HEADER.length) throw new Error('Incorrect number of columns.')
-      const get = (key: typeof EVENT_CSV_HEADER[number]) => cells[EVENT_CSV_HEADER.indexOf(key)].trim()
+      if (cells.length !== EVENT_CSV_HEADER.length - (legacy ? 1 : 0)) throw new Error('Incorrect number of columns.')
+      const get = (key: typeof EVENT_CSV_HEADER[number]) => (cells[EVENT_CSV_HEADER.indexOf(key)] ?? '').trim()
       const integer = (key: typeof EVENT_CSV_HEADER[number]) => {
         const value = get(key)
         if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) throw new Error(key + ' must be a whole number.')
@@ -54,6 +56,7 @@ export function parseEventCsv(text: string) {
         return { position: Number(parts[0]), label: parts[1], points: Number(parts[2]) }
       })
       const event: FestivalEventInput = {
+        ...(get('genderEligibility') ? { genderEligibility: get('genderEligibility') as FestivalEventInput['genderEligibility'] } : {}),
         name: get('name'), code: get('code'), category: get('category'), type, mode, description: get('description'), rules: get('rules'), eligibility: get('eligibility'),
         minParticipants: integer('minParticipants'), maxParticipants: get('maxParticipants') === 'UNLIMITED' ? null : integer('maxParticipants'), maxEntriesPerParticipant: integer('maxEntriesPerParticipant'),
         maxEntriesPerCompany: optionalInteger('maxEntriesPerCompany'), capacity: optionalInteger('capacity'), feeAmountPaise: Number(whole) * 100 + Number(fractional.padEnd(2, '0')),

@@ -1,3 +1,4 @@
+import { requireGenderEligibility } from './genderEligibility'
 import { Timestamp, type DocumentData, type DocumentSnapshot, type Firestore, type Transaction } from 'firebase-admin/firestore'
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
 import { validateCompanyBatchSubmissionSize } from '../../src/features/companyPortal/services/companyPortalValidation'
@@ -115,6 +116,7 @@ export function submitCompanyBatchHandler(database: Firestore) {
         const contracts: EventRegistrationContract[] = []
         for (const [index, item] of batch.items.entries()) {
           const event = requireRegistrationEvent(eventSnapshots[index], editionId, item.eventId, now.toDate())
+          await requireGenderEligibility(database, event, editionId, item.participantUserIds, transaction)
           if ((event.type === 'INDIVIDUAL' && item.participantUserIds.length !== 1) || item.participantUserIds.length < event.minParticipants || (event.maxParticipants !== null && item.participantUserIds.length > event.maxParticipants)) throw new HttpsError('failed-precondition', 'Participant count does not match the event.')
           const members = participantSnapshots.slice(cursor, cursor + item.participantUserIds.length); cursor += item.participantUserIds.length
           const memberships = members.map((member) => { if (!member.associate.exists || member.associate.data()?.status !== 'VERIFIED') throw new HttpsError('failed-precondition', 'Every participant must remain a verified company associate.'); requireEligibleGlobalUser(member.user, member.userId); const membership = requireMembership(member.membership, editionId, member.userId); if (membership.companyId !== companyId) throw new HttpsError('failed-precondition', 'Every participant must belong to this company.'); const counter = readCounter(member.counter, { editionId, eventId: item.eventId, userId: member.userId }); if (event.maxEntriesPerParticipant !== null && counter.heldEntries >= event.maxEntriesPerParticipant) throw new HttpsError('resource-exhausted', 'A participant event-entry limit has been reached.'); return membership })
@@ -176,6 +178,7 @@ async function finalizeConsentedBatch(database: Firestore, transaction: Transact
     const consent = parseConsent(item.consent, batch.editionId, item.registration.id, item.userId, batch.id, batch.companyId)
     const eventIndex = registrations.findIndex((registration) => registration.eventId === item.registration.eventId)
     const event = requireRegistrationEvent(eventSnapshots[eventIndex], batch.editionId, item.registration.eventId, now.toDate())
+    await requireGenderEligibility(database, event, batch.editionId, [item.userId], transaction)
     const counter = readCounter(item.counter, { editionId: batch.editionId, eventId: item.registration.eventId, userId: item.userId })
     if (event.maxEntriesPerParticipant !== null && counter.heldEntries > event.maxEntriesPerParticipant) throw new HttpsError('resource-exhausted', 'A participant event-entry limit has been reached.')
     const isCurrent = item.registration.id === currentRegistrationId && item.userId === currentUid

@@ -88,3 +88,6 @@ Bulk import supports CREATE, UPDATE and UPSERT with preview versions. Required f
 
 ### Optional group maximum
 The existing maxParticipants field accepts null for GROUP only. The admin form uses blank and CSV explicitly uses UNLIMITED; blank CSV maximum is rejected. Existing numeric values retain their meaning. The existing direct group cap of 50 including initiator and HR batch bounds remain technical constraints, not competition rules. No larger roster support is added. Participant and HR validation must enforce the minimum and any finite maximum.
+
+### Structured gender-category eligibility
+Optional genderEligibility is OPEN/MEN/WOMEN. Legacy missing rule means OPEN; omitted CSV field preserves existing draft rule on upsert, explicit OPEN clears restriction. CSV adds an optional final column and accepts the old header. Private edition participantEligibility records are organizer-confirmed competition categories, not a global gender identity profile. Restricted entries fail closed until matched; no changes to existing confirmed entries. The verification and correction procedure must be agreed before public registration.

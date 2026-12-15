@@ -48,3 +48,6 @@ Draft override and CSV export implemented on feature/event-master-upsert-export,
 
 ### Registration rule extension — optional group maximum
 Implemented on feature/event-unbounded-group-size; review, compile, automated integration and hosted acceptance pending. Existing direct group 50-person and HR 100-slot batch technical limits remain. Gender eligibility, shared cross-event company quotas and participant/model roles still require implementation. See UC-14. Do not open registration before all required eligibility and quota rules are enforced.
+
+### Gender eligibility extension
+Implemented on feature/event-gender-eligibility; compile, tests, review and hosted acceptance pending. Optional event rule, private edition-category administration and trusted participant/HR enforcement. Organizer-confirmed category by UID is an initial implementation decision, not a finalized verification policy. Participant-facing request/correction and retention process remain pending. Shared cross-event quota and model/assistant roles remain pending. See UC-15.

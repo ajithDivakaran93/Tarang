@@ -159,3 +159,6 @@ After merge and validation, deploy `npx firebase deploy --only "functions:previe
 For bulk draft override deploy updated previewBulkEvents and importBulkEvents together before the matching Hosting build. Old clients with the previous request contract fail closed. Test on a private edition before actual import.
 
 Deploy the updated event configuration, bulk preview/import/publication, participant registration and company portal/batch callables together before the matching Hosting build for nullable group maximum. Use a private test edition and validate finite/unlimited group handling and existing technical bounds before opening registration. Older clients may not present null correctly; coordinated rollout required.
+
+### Gender eligibility rollout
+Deploy setParticipantEligibility, event create/update/publish and bulk event callables, participant individual/group creation and group response, and company portal preview/create/update and batch submission/consent callables in a coordinated release before Hosting. Keep public registration closed until legacy compatibility, restricted eligibility, HR/participant enforcement, rule denial and privacy acceptance are verified. No migration is needed for legacy events or global users.

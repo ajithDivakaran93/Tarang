@@ -54,6 +54,8 @@ import { getParticipantIdentityConfigurationHandler, saveParticipantIdentityConf
 
 import { createBulkCompanyHandler } from './bulkCompanyImport'
 
+import { createSetParticipantEligibilityHandler } from './genderEligibility'
+
 const adminApp = getApps()[0] ?? initializeApp()
 const database = getFirestore(adminApp)
 const callableOptions = { region: 'us-central1' as const }
@@ -140,3 +142,5 @@ export const importBulkCompanies = onCall({ ...callableOptions, timeoutSeconds: 
 export const previewBulkEvents = onCall({ ...callableOptions, timeoutSeconds: 120 }, createBulkEventHandler(database, true))
 export const importBulkEvents = onCall({ ...callableOptions, timeoutSeconds: 120 }, createBulkEventHandler(database, false))
 export const publishBulkEvents = onCall({ ...callableOptions, timeoutSeconds: 120 }, createBulkEventPublishHandler(database))
+
+export const setParticipantEligibility = onCall(callableOptions, createSetParticipantEligibilityHandler(database))
