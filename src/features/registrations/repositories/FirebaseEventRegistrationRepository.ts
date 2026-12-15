@@ -1,3 +1,4 @@
+import type { GroupRosterMember } from '../types/groupRoster'
 import { FirebaseError } from 'firebase/app'
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '@/lib/firebase'
@@ -42,6 +43,7 @@ async function call<Input>(name: string, input: Input) {
 export class FirebaseEventRegistrationRepository implements EventRegistrationRepository {
   async createIndividual(editionId: string, eventId: string, idempotencyKey: string) { return result((await call('createIndividualEventRegistration', { editionId, eventId, idempotencyKey })).data) }
   async createGroup(editionId: string, eventId: string, memberTarangIds: string[], idempotencyKey: string) { return result((await call('createGroupEventRegistration', { editionId, eventId, memberTarangIds, idempotencyKey })).data) }
+  async createCoordinatorGroup(editionId: string, eventId: string, members: GroupRosterMember[], idempotencyKey: string) { return result((await call('createCoordinatorGroupRegistration', { editionId, eventId, members, idempotencyKey })).data) }
   async listMine(editionId: string) {
     const response = (await call('listMyEventRegistrations', { editionId })).data
     if (!response || typeof response !== 'object' || Array.isArray(response) || !Array.isArray((response as { registrations?: unknown }).registrations)) throw new Error('Registration list response is invalid.')
