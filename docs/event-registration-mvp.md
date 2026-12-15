@@ -102,3 +102,6 @@ Season 4 draft import reported successful by the product owner using the correct
 
 ### Registration-ready publication (supersedes earlier full-configuration publication requirement)
 Publication validates core event inputs but does not require operational details. Missing dates/venue display as to be announced. Edition dates bound all registrations; event dates can narrow that window. Admin individual edit allows only description, startsAt, endsAt, venue, judgingCriteria and prizes on published events during CONFIGURATION, REGISTRATION_OPEN and REGISTRATION_CLOSED. Rules, eligibility, fees, code, participant limits and other registration fields remain locked; CSV upsert remains draft-only. Execution validation is surfaced as an informational checklist; lifecycle transition and results enforcement remain pending. Review actual business rules before publication, especially where imported text is absent.
+
+### Restricted hosted testing
+Use a newly created test edition and direct link after tester grant and OTP login. Same event CSV may be imported but all edition membership, event IDs, counters, registrations and company accounts are independent. Grant access by UID before join. Registration remains subject to lifecycle, dates and event rules. Test reporting exclusion and negative-path acceptance pending.
