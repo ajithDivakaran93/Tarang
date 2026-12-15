@@ -35,7 +35,7 @@ function CartWorkspace({ editionId, uid }: { editionId: string; uid: string }) {
     let active = true
     void eventRegistrationService.listMine(editionId).then((entries) => {
       if (active) { setItems(entries); setNow(new Date()) }
-    }).catch(() => { if (active) setError('Unable to load your cart.') })
+    }).catch(() => { if (active) setError('Unable to load your registration summary.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [editionId, revision])
@@ -50,7 +50,7 @@ function CartWorkspace({ editionId, uid }: { editionId: string; uid: string }) {
     if (busy || !cart.entries.length || cart.entries.length > 50) return
     setBusy(true); setQuote(null); setCheckoutError('')
     try { setQuote(await prepareParticipantCheckout(editionId, cart.entries.map((entry) => entry.id))) }
-    catch { setCheckoutError('Checkout could not be verified. Refresh the cart and try again.') }
+    catch { setCheckoutError('Registration fees could not be verified. Refresh and try again.') }
     finally { setBusy(false) }
   }
   async function remove(id: string) {
@@ -61,16 +61,16 @@ function CartWorkspace({ editionId, uid }: { editionId: string; uid: string }) {
     finally { setBusy(false); setConfirm('') }
   }
   return <div className="space-y-6">
-    <header><nav className="flex flex-wrap gap-4" aria-label="Edition navigation"><Link to={'/editions/' + editionId + '/events'} className="inline-flex min-h-11 items-center font-semibold text-primary">← Explore events</Link><Link to={'/participant/editions/' + editionId + '/events'} className="inline-flex min-h-11 items-center font-semibold text-primary">My events</Link></nav><h1 className="mt-3 text-3xl font-bold text-primary">Registration cart</h1><p className="mt-2 text-text-secondary">Review your reserved entries. Group entries appear here after all members accept. Company-paid entries are handled by your company.</p></header>
+    <header><nav className="flex flex-wrap gap-4" aria-label="Edition navigation"><Link to={'/editions/' + editionId + '/events'} className="inline-flex min-h-11 items-center font-semibold text-primary">← Explore events</Link><Link to={'/participant/editions/' + editionId + '/events'} className="inline-flex min-h-11 items-center font-semibold text-primary">My Registrations</Link></nav><h1 className="mt-3 text-3xl font-bold text-primary">Registration Summary</h1><p className="mt-2 text-text-secondary">Review your submitted registrations and complete the combined registration fee when payment becomes available. Group entries appear here after all members accept. Company-paid entries are handled by your company.</p></header>
     {error && <Alert tone="error">{error}</Alert>}
-    <Button variant="secondary" disabled={loading || busy} onClick={refresh}>Refresh cart</Button>
-    {loading ? <LoadingIndicator label="Loading cart" /> : !error && <>
-      {cart.entries.length === 0 ? <Panel className="p-6">Your cart is empty. <Link className="font-bold text-primary underline" to={'/editions/' + editionId + '/events'}>Explore events</Link>.</Panel> : cart.entries.map((entry) => <Panel key={entry.id} className="space-y-3 p-5">
+    <Button variant="secondary" disabled={loading || busy} onClick={refresh}>Refresh registrations</Button>
+    {loading ? <LoadingIndicator label="Loading registrations" /> : !error && <>
+      {cart.entries.length === 0 ? <Panel className="p-6">No registrations awaiting payment. <Link className="font-bold text-primary underline" to={'/editions/' + editionId + '/events'}>Explore events</Link>.</Panel> : cart.entries.map((entry) => <Panel key={entry.id} className="space-y-3 p-5">
         <div className="flex flex-wrap justify-between gap-3"><Link className="font-bold text-primary" to={'/participant/editions/' + editionId + '/registrations/' + entry.id}>{entry.eventNameSnapshot}</Link><span className="font-semibold">{currency.format(entry.amountPaise / 100)}</span></div>
-        <p className="text-sm text-text-secondary">{entry.type} · Reservation expires {entry.expiresAt?.toLocaleString('en-IN')}</p>
-        {entry.initiatorUserId === uid && (confirm === entry.id ? <div className="flex flex-wrap gap-2"><span>Cancel this pending registration?</span><Button variant="danger" disabled={busy} isLoading={busy} onClick={() => void remove(entry.id)}>Confirm removal</Button><Button variant="ghost" disabled={busy} onClick={() => setConfirm('')}>Keep entry</Button></div> : <Button variant="secondary" disabled={busy || Boolean(confirm)} onClick={() => setConfirm(entry.id)}>Remove from cart</Button>)}
+        <p className="text-sm text-text-secondary">{entry.type} · Payment due {entry.expiresAt?.toLocaleString('en-IN')}</p>
+        {entry.initiatorUserId === uid && (confirm === entry.id ? <div className="flex flex-wrap gap-2"><span>Withdraw this pending registration?</span><Button variant="danger" disabled={busy} isLoading={busy} onClick={() => void remove(entry.id)}>Confirm Withdrawal</Button><Button variant="ghost" disabled={busy} onClick={() => setConfirm('')}>Keep Registration</Button></div> : <Button variant="secondary" disabled={busy || Boolean(confirm)} onClick={() => setConfirm(entry.id)}>Withdraw Registration</Button>)}
       </Panel>)}
-      <Panel className="space-y-3 p-5"><div className="flex justify-between font-bold"><span>Total payable</span><span>{currency.format(cart.totalAmountPaise / 100)}</span></div><Alert tone="info">Online payment is not available yet. You can review your total.</Alert>{checkoutError && <Alert tone="error">{checkoutError}</Alert>}{cart.entries.length > 50 && <Alert tone="info">Checkout supports at most 50 entries at a time.</Alert>}<Button disabled={busy || Boolean(confirm) || !cart.entries.length || cart.entries.length > 50} onClick={() => void reviewCheckout()}>Review checkout</Button>{activeQuote && <div className="space-y-2 border-t border-border pt-3"><p className="font-semibold">Server-verified total: {currency.format(activeQuote.amountPaise / 100)}</p><p className="text-sm text-text-secondary">Valid until {new Date(activeQuote.expiresAt).toLocaleString('en-IN')}. No payment order created.</p></div>}<Button variant="secondary" disabled>Proceed to payment</Button></Panel>
+      <Panel className="space-y-3 p-5"><div className="flex justify-between font-bold"><span>Total Registration Fee</span><span>{currency.format(cart.totalAmountPaise / 100)}</span></div><Alert tone="info">Online payment is not available yet. New paid registrations are held for 48 hours; check each payment deadline.</Alert>{checkoutError && <Alert tone="error">{checkoutError}</Alert>}{cart.entries.length > 50 && <Alert tone="info">Checkout supports at most 50 entries at a time.</Alert>}<Button disabled={busy || Boolean(confirm) || !cart.entries.length || cart.entries.length > 50} onClick={() => void reviewCheckout()}>Review Registration Fees</Button>{activeQuote && <div className="space-y-2 border-t border-border pt-3"><p className="font-semibold">Server-verified total: {currency.format(activeQuote.amountPaise / 100)}</p><p className="text-sm text-text-secondary">Valid until {new Date(activeQuote.expiresAt).toLocaleString('en-IN')}. No payment order created.</p></div>}<Button variant="secondary" disabled>Complete Payment</Button></Panel>
       <Link className="font-semibold text-primary" to={'/editions/' + editionId + '/events'}>Explore events →</Link>
     </>}
   </div>
