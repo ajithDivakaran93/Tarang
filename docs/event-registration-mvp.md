@@ -108,3 +108,6 @@ Use a newly created test edition and direct link after tester grant and OTP logi
 
 ### Five-solo-entry guard
 Direct creation and HR batch submission share an edition/participant transactional lock and query existing registration documents before any writes. No counter migration; active legacy entries count. HR draft preview remains advisory and does not enforce combined quota until submission. Group and supporting model roles do not count. Existing over-limit registrations are not cancelled automatically. Expired holds release when terminal status cleanup runs.
+
+### Participant event explorer
+Event cards show fee, entry type, participant requirements, gender/model requirements and expandable rules. Search, category and type stored in URL. Joined users may confirm ordinary single-entry solo events inline using existing idempotent callable; group/model and multi-entry events retain protected registration form. Cart and My events links are surfaced throughout. Summary uses existing listMine and cart helper; only active statuses count toward solo usage, expired reservations excluded from cart by timestamp. No change to payment settlement or data schema. Auth redirects may reset filters, and first-time join still requires an explicit onboarding step.
