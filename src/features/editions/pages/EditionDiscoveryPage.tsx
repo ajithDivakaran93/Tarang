@@ -1,3 +1,4 @@
+import { AuthorizedTestEditions } from '@/features/editions/components/AuthorizedTestEditions'
 import { useEffect, useState } from 'react'
 import { Alert } from '@/shared/ui/Alert'
 import { LoadingIndicator } from '@/shared/ui/LoadingIndicator'
@@ -38,6 +39,8 @@ export function EditionDiscoveryPage({ service = publicEditionService }: { servi
           <p className="mt-5 max-w-2xl text-base leading-7 text-white/70 sm:text-lg">Explore public Tarang editions, actual festival dates and lifecycle-based registration availability across Kerala's technology community.</p>
         </div>
       </header>
+
+      <AuthorizedTestEditions />
 
       {state.status === 'LOADING' && (
         <Panel className="flex min-h-64 items-center justify-center border-primary/10 p-8">

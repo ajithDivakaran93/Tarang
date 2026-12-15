@@ -118,3 +118,6 @@ Authenticated participant selects a public edition or opens a permitted test edi
 
 ### UC-22 — Authorized test edition discovery
 Authenticated active participants see public editions plus private test editions with their own active matching tester grants. Revoked or missing grants exclude the edition; public discovery unchanged. Refresh rechecks grants. Acceptance: authorized tester sees test edition without a direct link, non-tester and revoked tester cannot discover it, unauthenticated caller rejected, public editions remain usable if private discovery fails.
+
+### UC-22 — Consistent tester entry points
+Authorized signed-in testers see a distinct Your test editions section on Home and Editions, with links to event explorer and edition dashboard. Guests and users without active grants see no section. Sign-out/account switch discards private UI state; reload/navigation rechecks grants. Featured public edition remains independent. Acceptance: authorized/non-authorized/revoked sessions, public discovery failure behavior, account switching and links.

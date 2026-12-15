@@ -93,3 +93,6 @@ UC-22 participant dashboard implemented on feature/participant-dashboard: editio
 
 ### Dashboard test edition discovery fix
 Authorized private test editions now discovered via listMyTestEditions callable and existing protected edition reads. Fix branch fix/dashboard-test-edition-discovery; tests and deployment pending.
+
+### Test edition visibility across public surfaces
+Home and Editions pages now render a separate authorized test edition section for signed-in testers, reusing listMyTestEditions discovery. Public hero/archive unchanged. Validation pending.
