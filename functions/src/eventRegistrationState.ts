@@ -20,7 +20,7 @@ import { validateEventRegistrationContract } from '../../src/features/registrati
 import { hasExactFields, parseExistingMembership } from './backendValidation'
 import { parseStoredEvent } from './events'
 
-export const PAYMENT_RESERVATION_MINUTES = 15
+export const PAYMENT_RESERVATION_MINUTES = 48 * 60
 export const GROUP_CONFIRMATION_HOURS = 24
 
 export const REGISTRATION_FIELDS = [

@@ -71,3 +71,6 @@ Hosted test: 9/10 individual acceptance cases passed; sixth solo registration in
 
 ### Participant event explorer UX
 Feature branch feature/participant-event-explorer: searchable/filterable event cards, inline confirmation for ordinary single-entry solo events, active solo usage and cart summary, direct group/model registration routes, return navigation. UC-20. Unit tests added; compile, automated tests, responsive and hosted acceptance pending.
+
+### Festival registration experience
+48-hour payment reservation policy and professional event-card/registration wording implemented on feature/festival-registration-experience. Existing timestamps unchanged; group/HR consent duration unchanged. Tests updated; build and hosted acceptance pending.

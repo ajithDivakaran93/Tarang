@@ -83,3 +83,5 @@ Published event operational updates require admin authorization, code ownership 
 Test edition access: immutable optional isTest flag, private visibility enforced by Firestore rules, per-edition backend-owned testAccess/{uid} grants. Admin-only grant mutation, active verified account required. Trusted join, request, participant, HR, checkout and model paths receive access checks; automated endpoint/rules coverage audit remains mandatory before enabling test registration. Revocation does not remove existing registration history. No real payment settlement enabled.
 
 Solo quota lock documents at editions/{editionId}/soloRegistrationLocks/{hashedUid} are backend-only under default deny. Both direct and HR acquisition transactions read and write the same lock and count current registrations; no client counter or trust in displayed counts. Verify direct/HR race, rules denial and cancellation/expiry regression before release.
+
+The 48-hour reservation window is determined by trusted Functions only; existing deadlines and transactional expiry semantics remain intact. No payment confirmation or client write permissions are introduced.
