@@ -1,6 +1,6 @@
 # Development plan
 
-Current milestone (2026-12-15): registration MVP foundation and admin improvements are in develop. Company Master bulk CSV import is merged by commit ancestry; hosted deployment and acceptance are unverified. The product owner reports mobile OTP, admin access, Season 4 creation and Tarang ID configuration completed in tarang-website. Payment-order creation and settlement remain pending. See [use cases](use-cases.md) for acceptance coverage.
+Current milestone (2026-12-15): registration MVP foundation and admin improvements are in develop. Company Master bulk CSV import is merged by commit ancestry; on 2026-12-15 the product owner reported successful hosted bulk import. Exact created/skipped/failed counts and automated security verification remain pending. The product owner reports mobile OTP, admin access, Season 4 creation and Tarang ID configuration completed in tarang-website. Payment-order creation and settlement remain pending. See [use cases](use-cases.md) for acceptance coverage.
 
 1. **Foundation (complete):** TypeScript/Vite/Tailwind, feature structure, route shells, Firebase client, environment templates, emulators, deny-by-default rules and documentation.
 2. **Phase 1A global identity (implemented):** Firebase phone OTP, reCAPTCHA, session restoration, `users/{uid}`, profile completion, account-status blocking, logout, route guards and minimum owner-only rules. Production Firebase configuration and manual acceptance remain deployment activities.
@@ -28,8 +28,8 @@ Every milestone must pass lint, TypeScript, build and relevant automated/emulato
 | Firebase testing target tarang-website (PR #4) | Implemented | Login reported working |
 | Admin edition and identity configuration (PR #5) | Merged | Owner reports Season 4 and ID configuration complete |
 | Company request admin resolution | Implemented | Pending |
-| Company Master bulk import (PR #6) | Merged (feature commits included in develop) | Pending |
-| Kerala IT company directory | Source research pending completion; no verified import file | Pending |
+| Company Master bulk import (PR #6) | Merged (feature commits included in develop) | Owner reports import completed on 2026-12-15; exact counts unverified |
+| Kerala IT company directory | Initial 350-row candidate CSV prepared; full coverage and alias/eligibility review remain pending | Initial import reported complete; exact imported count unverified |
 | Participant individual/group entry | Implemented | Pending |
 | Edition-wide five-solo-event limit | Separate feature branch; inclusion in develop not verified | Pending; release blocker |
 | Participant cart (PR #2) | Merged | Pending |
