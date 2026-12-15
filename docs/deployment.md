@@ -181,3 +181,5 @@ Editorial event catalogue is Hosting-only. Run lint/typecheck/tests/build and ho
 Compact programme toolbar is Hosting-only. Validate lint/typecheck/tests/build and hosted layout at 375, 768, 1024 and 1440px; test both views, search and clear filters, expanded guidelines and registration actions. No backend or rules deployment.
 
 Grid-only explorer is Hosting-only. Verify old list URLs render the grid, no layout toggle appears, compact filters remain functional and mobile/desktop cards are usable. Run frontend validation before deployment.
+
+Coordinator group rollout: deploy createCoordinatorGroupRegistration, getGroupRoster and updateGroupRoster, Firestore rules and matching Hosting after full build/tests and security regression. Keep actual registration closed during validation. Existing invitation-based groups remain readable; no migration. Test zero roster, adding/editing/removing later, expiry, quota/capacity races, unauthorized access and old HR paths. Do not treat roster completeness as organizer verification.

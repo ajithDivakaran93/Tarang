@@ -1,3 +1,4 @@
+import { createGroupRosterHandler } from './groupRosters'
 import { createManageTestAccessHandler } from './testEditionAccess'
 import { createGrantModelConsentHandler } from './modelRoles'
 import { createSaveSharedQuotaHandler, createListSharedQuotasHandler } from './sharedCompanyQuota'
@@ -26,6 +27,7 @@ import {
 import {
   cancelEventRegistrationHandler,
   createGroupEventRegistrationHandler,
+  createCoordinatorGroupRegistrationHandler,
   createIndividualEventRegistrationHandler,
   listMyEventRegistrationsHandler,
   respondToGroupEventRegistrationHandler,
@@ -153,3 +155,7 @@ export const saveSharedCompanyQuota = onCall(callableOptions, createSaveSharedQu
 export const listSharedCompanyQuotas = onCall(callableOptions, createListSharedQuotasHandler(database))
 
 export const manageTestEditionAccess = onCall(callableOptions, createManageTestAccessHandler(database))
+
+export const createCoordinatorGroupRegistration = onCall(callableOptions, createCoordinatorGroupRegistrationHandler(database))
+export const getGroupRoster = onCall(callableOptions, createGroupRosterHandler(database, false))
+export const updateGroupRoster = onCall(callableOptions, createGroupRosterHandler(database, true))

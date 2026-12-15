@@ -1,3 +1,4 @@
+import { parseRosterMembers } from './groupRosters'
 import { reserveSoloSlots } from './soloRegistrationLimit'
 import { requireTestAccess } from './testEditionAccess'
 import { readRequiredModel, modelAssignmentRef } from './modelRoles'
@@ -25,6 +26,7 @@ import {
 } from './backendValidation'
 import {
   GROUP_CONFIRMATION_HOURS,
+  stableKey,
   PAYMENT_RESERVATION_MINUTES,
   companyCounterRef,
   eventCounterRef,
@@ -225,6 +227,67 @@ export function createGroupEventRegistrationHandler(database: Firestore) {
           idempotencyKey: input.idempotencyKey, expiresAt: later(now, GROUP_CONFIRMATION_HOURS * 60 * 60_000).toDate(), cancelledAt: null, cancelledByUid: null,
         }
         writeCounter(transaction, participantRef, { editionId: input.editionId, eventId: input.eventId, userId: uid }, { heldEntries: participant.heldEntries + 1, confirmedEntries: participant.confirmedEntries }, now)
+        transaction.create(registrationRef, registrationDocument(contract, now))
+        transaction.create(idemRef, { editionId: input.editionId, userId: uid, idempotencyKey: input.idempotencyKey, fingerprint, registrationId: registrationRef.id, createdAt: now })
+        return sanitizedRegistration(contract, now.toDate(), now.toDate())
+      })
+    } catch (error) { throwSanitizedCallableError(error, 'Unable to create the group registration.') }
+  }
+}
+
+export function createCoordinatorGroupRegistrationHandler(database: Firestore) {
+  return async (request: CallableRequest<unknown>): Promise<RegistrationResult> => {
+    const uid = requireAuthenticatedUid(request); const data = request.data
+    if (!isRecord(data)) invalid('Group registration details are required.')
+    exact(data, ['editionId', 'eventId', 'members', 'idempotencyKey'])
+    const input = parseBaseInput({ editionId: data.editionId, eventId: data.eventId, idempotencyKey: data.idempotencyKey })
+    const members = parseRosterMembers(data.members)
+    try {
+      const userRef = database.doc(`users/${uid}`); const editionRef = database.doc(`editions/${input.editionId}`)
+      const initiatorMembershipRef = database.doc(`editions/${input.editionId}/memberships/${uid}`); const eventRef = database.doc(`editions/${input.editionId}/events/${input.eventId}`)
+      const registrations = database.collection(`editions/${input.editionId}/eventRegistrations`); const registrationRef = registrations.doc()
+      const idemRef = idempotencyRef(database, input.editionId, uid, input.idempotencyKey); const participantRef = participantCounterRef(database, input.editionId, input.eventId, uid)
+      const fingerprint = stableKey('COORDINATOR_GROUP', input.editionId, input.eventId, JSON.stringify(members))
+      return await database.runTransaction(async (transaction) => {
+        const [user, edition, initiatorDoc, eventDoc, idem, participantDoc] = await Promise.all([
+          transaction.get(userRef), transaction.get(editionRef), transaction.get(initiatorMembershipRef), transaction.get(eventRef), transaction.get(idemRef), transaction.get(participantRef),
+        ])
+        await requireTestAccess(database, input.editionId, [uid], transaction)
+        requireEligibleGlobalUser(user, uid)
+        const retry = await existingIdempotentResult(transaction, idem, registrations, input.editionId, uid, input.idempotencyKey, fingerprint)
+        if (retry) return retry
+        requireEligibleEdition(edition, input.editionId)
+        const initiator = requireMembership(initiatorDoc, input.editionId, uid); const now = nowTimestamp()
+        const event = requireRegistrationEvent(eventDoc, input.editionId, input.eventId, now.toDate(), 'GROUP')
+        await requireGenderEligibility(database, event, input.editionId, [uid], transaction)
+        const maximum = Math.min(50, event.maxParticipants ?? 50)
+        if (members.length + 1 > maximum) invalid('The group exceeds the maximum participant count.')
+        const coordinatorMobile = String(user.data()?.mobileE164 ?? '').replace(/^\+91/, '')
+        if (members.some(member => member.mobile === coordinatorMobile)) invalid('Do not add the coordinator again.')
+        const aggregateRef = eventCounterRef(database, input.editionId, input.eventId)
+        const companyRef = companyCounterRef(database, input.editionId, input.eventId, initiator.companyId)
+        const [aggregateDoc, companyDoc] = await Promise.all([transaction.get(aggregateRef), transaction.get(companyRef)])
+        const participant = readCounter(participantDoc, { editionId: input.editionId, eventId: input.eventId, userId: uid })
+        const aggregate = readCounter(aggregateDoc, { editionId: input.editionId, eventId: input.eventId })
+        const company = readCounter(companyDoc, { editionId: input.editionId, eventId: input.eventId, companyId: initiator.companyId })
+        counterLimit(participant, event.maxEntriesPerParticipant, 'Your entry limit for this event has been reached.')
+        counterLimit(company, event.maxEntriesPerCompany, 'Your company entry limit for this event has been reached.')
+        counterLimit(aggregate, event.capacity, 'This event has reached capacity.')
+        await requireSharedCompanyQuota(database, transaction, input.editionId, initiator.companyId, new Map([[input.eventId, 1]]))
+        const free = event.feeAmountPaise === 0
+        const participantIds = [uid]
+        const contract: EventRegistrationContract = {
+          id: registrationRef.id, editionId: input.editionId, eventId: input.eventId,
+          eventCodeSnapshot: event.code, eventNameSnapshot: event.name, type: 'GROUP', participantIds,
+          participantTarangIds: [initiator.tarangId], confirmedParticipantIds: [uid], pendingParticipantIds: [],
+          initiatorUserId: uid, ...membershipSnapshot(initiator), origin: 'PARTICIPANT', paymentResponsibility: { type: 'PARTICIPANT', userId: uid, companyId: null, batchId: null }, paymentOrderId: null,
+          amountPaise: event.feeAmountPaise, currency: 'INR', status: free ? 'CONFIRMED' : 'PENDING_PAYMENT', paymentStatus: free ? 'NOT_REQUIRED' : 'PENDING',
+          idempotencyKey: input.idempotencyKey, expiresAt: free ? null : later(now, PAYMENT_RESERVATION_MINUTES * 60_000).toDate(), cancelledAt: null, cancelledByUid: null,
+        }
+        writeCounter(transaction, participantRef, { editionId: input.editionId, eventId: input.eventId, userId: uid }, { heldEntries: participant.heldEntries + 1, confirmedEntries: participant.confirmedEntries + (free ? 1 : 0) }, now)
+        writeCounter(transaction, aggregateRef, { editionId: input.editionId, eventId: input.eventId }, { heldEntries: aggregate.heldEntries + 1, confirmedEntries: aggregate.confirmedEntries + (free ? 1 : 0) }, now)
+        writeCounter(transaction, companyRef, { editionId: input.editionId, eventId: input.eventId, companyId: initiator.companyId }, { heldEntries: company.heldEntries + 1, confirmedEntries: company.confirmedEntries + (free ? 1 : 0) }, now)
+        transaction.create(database.doc(`editions/${input.editionId}/groupRosters/${registrationRef.id}`), { editionId: input.editionId, registrationId: registrationRef.id, coordinatorUid: uid, members, revision: 1, updatedAt: now })
         transaction.create(registrationRef, registrationDocument(contract, now))
         transaction.create(idemRef, { editionId: input.editionId, userId: uid, idempotencyKey: input.idempotencyKey, fingerprint, registrationId: registrationRef.id, createdAt: now })
         return sanitizedRegistration(contract, now.toDate(), now.toDate())
