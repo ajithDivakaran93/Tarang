@@ -39,6 +39,6 @@ export class PublicEditionService {
   async getById(id: string) {
     if (!isValidEditionDocumentId(id)) return null
     const edition = await this.repository.getPublicById(id)
-    return edition?.isPublic ? edition : null
+    return edition && (edition.isPublic || edition.isTest === true) ? edition : null
   }
 }
