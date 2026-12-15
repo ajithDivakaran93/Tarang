@@ -43,6 +43,7 @@ describe('participant event registration transactions', () => {
     await seed('INDIVIDUAL', { feeAmountPaise: 25000 }); const result = await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-paid-entry-01' }))
     expect(result.registration).toMatchObject({ status: 'PENDING_PAYMENT', paymentStatus: 'PENDING', amountPaise: 25000 })
     expect(result.registration.expiresAt).toBeTruthy()
+    expect(new Date(result.registration.expiresAt!).getTime() - new Date(result.registration.createdAt).getTime()).toBe(48 * 60 * 60_000)
   })
 
   it('returns an idempotent retry without consuming capacity twice', async () => {
