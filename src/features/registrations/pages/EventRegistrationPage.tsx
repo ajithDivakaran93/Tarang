@@ -58,6 +58,10 @@ export function EventRegistrationPage({
   if (state.status === 'NOT_FOUND') return <Alert tone="info">This event is unavailable or does not exist.</Alert>
   if (state.status === 'ERROR') return <Alert tone="error">Registration information could not be loaded.</Alert>
   const { edition, event, membership } = state; const available = canEnterEventRegistration(edition, event)
+  async function createGroupEntry() {
+    if (!registrationGateway.createCoordinatorGroup) throw new Error('Group registration unavailable.')
+    return registrationGateway.createCoordinatorGroup(edition.id, event.id, members, keyRef.current)
+  }
   async function submit() {
     if (saving) return
     if (!confirmed) { setError('Confirm that the registration details are correct.'); return }
@@ -65,7 +69,7 @@ export function EventRegistrationPage({
     try {
       const created = event.type === 'INDIVIDUAL'
         ? await registrationGateway.createIndividual(edition.id, event.id, keyRef.current)
-        : await (registrationGateway.createCoordinatorGroup ?? eventRegistrationService.createCoordinatorGroup.bind(eventRegistrationService)).call(registrationGateway, edition.id, event.id, members, keyRef.current)
+        : await createGroupEntry()
       if (requestScopeRef.current === submissionScope) setResult(created)
     } catch (cause) { if (requestScopeRef.current === submissionScope) setError(eventRegistrationErrorMessage(cause)) }
     finally { if (requestScopeRef.current === submissionScope) setSaving(false) }
