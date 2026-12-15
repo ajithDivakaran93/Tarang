@@ -21,7 +21,7 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
   const [value, setValue] = useState(() => ({
     name: event?.name ?? '', code: event?.code ?? '', category: event?.category ?? '', type: event?.type ?? 'INDIVIDUAL', mode: event?.mode ?? 'LIVE',
     description: event?.description ?? '', rules: event?.rules ?? '', eligibility: event?.eligibility ?? '',
-    minParticipants: String(event?.minParticipants ?? 1), maxParticipants: String(event?.maxParticipants ?? 1), maxEntriesPerParticipant: String(event?.maxEntriesPerParticipant ?? 1),
+    minParticipants: String(event?.minParticipants ?? 1), maxParticipants: event ? String(event.maxParticipants ?? '') : '1', maxEntriesPerParticipant: String(event?.maxEntriesPerParticipant ?? 1),
     maxEntriesPerCompany: event?.maxEntriesPerCompany ? String(event.maxEntriesPerCompany) : '', capacity: event?.capacity ? String(event.capacity) : '', feeRupees: event ? String(event.feeAmountPaise / 100) : '0',
     registrationOpenAt: localDate(event?.registrationOpenAt), registrationCloseAt: localDate(event?.registrationCloseAt), startsAt: localDate(event?.startsAt), endsAt: localDate(event?.endsAt),
     venue: event?.venue ?? '', judgingCriteria: event?.judgingCriteria.join('\n') ?? '', prizes: event?.prizes.map((prize) => `${prize.position} | ${prize.label} | ${prize.points}`).join('\n') ?? '',
@@ -38,7 +38,7 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
     await onSubmit({
       name: value.name, code: value.code, category: value.category, type: value.type as FestivalEventInput['type'], mode: value.mode as FestivalEventInput['mode'],
       description: value.description, rules: value.rules, eligibility: value.eligibility,
-      minParticipants: Number(value.minParticipants), maxParticipants: Number(value.maxParticipants), maxEntriesPerParticipant: Number(value.maxEntriesPerParticipant),
+      minParticipants: Number(value.minParticipants), maxParticipants: numeric(value.maxParticipants), maxEntriesPerParticipant: Number(value.maxEntriesPerParticipant),
       maxEntriesPerCompany: numeric(value.maxEntriesPerCompany), capacity: numeric(value.capacity), feeAmountPaise: Math.round(Number(value.feeRupees) * 100),
       registrationOpenAt: value.registrationOpenAt ? new Date(value.registrationOpenAt) : null, registrationCloseAt: value.registrationCloseAt ? new Date(value.registrationCloseAt) : null,
       startsAt: value.startsAt ? new Date(value.startsAt) : null, endsAt: value.endsAt ? new Date(value.endsAt) : null, venue: value.venue,
@@ -70,7 +70,7 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
         <h2 className="text-xl font-bold text-text-primary">Limits, fee and schedule</h2>
         <p className="mt-2 text-sm text-text-secondary">Fees are stored as INR paise. All limits are enforced again by trusted registration services in Module B.</p>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {([['minParticipants', 'Minimum participants'], ['maxParticipants', 'Maximum participants'], ['maxEntriesPerParticipant', 'Entries per participant'], ['maxEntriesPerCompany', 'Entries per company (optional)'], ['capacity', 'Total capacity (optional)']] as const).map(([key, label]) => <FormField key={key} htmlFor={`event-${key}`} label={label} error={errors[key]}><TextInput id={`event-${key}`} disabled={locked} type="number" min="1" value={value[key]} onChange={(e) => set(key, e.target.value)} /></FormField>)}
+          {([['minParticipants', 'Minimum participants'], ['maxParticipants', 'Maximum participants (blank = no competition limit)'], ['maxEntriesPerParticipant', 'Entries per participant'], ['maxEntriesPerCompany', 'Entries per company (optional)'], ['capacity', 'Total capacity (optional)']] as const).map(([key, label]) => <FormField key={key} htmlFor={`event-${key}`} label={label} error={errors[key]}><TextInput id={`event-${key}`} disabled={locked} type="number" min="1" value={value[key]} onChange={(e) => set(key, e.target.value)} /></FormField>)}
           <FormField htmlFor="event-fee" label="Registration fee (INR)" error={errors.feeAmountPaise}><TextInput id="event-fee" disabled={locked} type="number" min="0" step="0.01" value={value.feeRupees} onChange={(e) => set('feeRupees', e.target.value)} /></FormField>
           {([['registrationOpenAt', 'Registration opens'], ['registrationCloseAt', 'Registration closes'], ['startsAt', 'Event starts'], ['endsAt', 'Event ends']] as const).map(([key, label]) => <FormField key={key} htmlFor={`event-${key}`} label={label} error={errors[key]}><TextInput id={`event-${key}`} disabled={locked} type="datetime-local" value={value[key]} onChange={(e) => set(key, e.target.value)} /></FormField>)}
           <FormField htmlFor="event-venue" label="Venue" optional={value.mode === 'SUBMISSION'} error={errors.venue}><TextInput id="event-venue" disabled={locked} value={value.venue} maxLength={160} onChange={(e) => set('venue', e.target.value)} /></FormField>
