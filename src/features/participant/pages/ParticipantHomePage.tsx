@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
-import { publicEditionService } from '@/features/editions/services/publicEditionServiceInstance'
+import { discoverDashboardEditions } from '../services/dashboardEditionDiscovery'
 import { membershipService } from '@/features/membership/services/membershipServiceInstance'
 import { eventRegistrationService } from '@/features/registrations/services/eventRegistrationServiceInstance'
 import { eventService } from '@/features/events/services/eventServiceInstance'
@@ -34,20 +34,18 @@ function Dashboard({uid,name,mobile,email,onLogout}:{uid:string;name:string;mobi
   const [editions,setEditions] = useState<Edition[]>([])
   const [discovery,setDiscovery] = useState<'loading'|'ready'|'error'>('loading')
   const [refresh,setRefresh] = useState(0)
+  const [testDiscoveryUnavailable,setTestDiscoveryUnavailable] = useState(false)
   const [now,setNow] = useState(()=>new Date())
   useEffect(()=>{
     let active=true
     setDiscovery('loading')
-    void publicEditionService.discover().then(async result=>{
-      let list=result.editions
-      if(selected && !list.some(e=>e.id===selected)){
-        const requested=await publicEditionService.getById(selected)
-        if(requested) list=[requested,...list]
-      }
-      if(active){setEditions(list);setDiscovery('ready')}
+    setEditions([])
+    setTestDiscoveryUnavailable(false)
+    void discoverDashboardEditions().then(result=>{
+      if(active){setEditions(result.editions);setTestDiscoveryUnavailable(result.testDiscoveryUnavailable);setDiscovery('ready')}
     }).catch(()=>{if(active)setDiscovery('error')})
     return ()=>{active=false}
-  },[selected,refresh])
+  },[refresh])
   useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),15000);return ()=>window.clearInterval(timer)},[])
   const edition=editions.find(e=>e.id===selected) ?? (!selected ? editions.find(e=>e.status==='REGISTRATION_OPEN') ?? editions.find(e=>e.isFeatured) ?? editions[0] : undefined)
   return <div className="space-y-6">
@@ -65,6 +63,7 @@ function Dashboard({uid,name,mobile,email,onLogout}:{uid:string;name:string;mobi
       </label>
       <Button variant="secondary" onClick={()=>setRefresh(n=>n+1)}>Refresh</Button>
     </div>
+    {testDiscoveryUnavailable && <Alert tone="info">Private test editions could not be loaded. Refresh to retry.</Alert>}
     {discovery==='loading' ? <LoadingIndicator label="Loading editions"/> : discovery==='error' ? <Alert tone="error">Unable to load editions. Please refresh.</Alert> : edition ? <EditionDashboard key={uid+':'+edition.id+':'+refresh} uid={uid} edition={edition} now={now}/> : <Panel className="p-6"><p>No accessible edition selected.</p><Link className={secondary} to="/editions">Explore editions →</Link></Panel>}
     <details className="rounded-xl border border-border bg-surface p-4"><summary className="min-h-11 cursor-pointer py-2 font-semibold">My profile</summary><p className="text-sm">{name} · {mobile}</p><p className="text-sm text-text-secondary">{email ?? 'Email not provided'}</p><Button className="mt-4" variant="secondary" onClick={onLogout}>Sign out</Button></details>
   </div>

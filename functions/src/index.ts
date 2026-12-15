@@ -1,5 +1,5 @@
 import { createGroupRosterHandler } from './groupRosters'
-import { createManageTestAccessHandler } from './testEditionAccess'
+import { createManageTestAccessHandler, createListMyTestEditionsHandler } from './testEditionAccess'
 import { createGrantModelConsentHandler } from './modelRoles'
 import { createSaveSharedQuotaHandler, createListSharedQuotasHandler } from './sharedCompanyQuota'
 import { getApps, initializeApp } from 'firebase-admin/app'
@@ -159,3 +159,5 @@ export const manageTestEditionAccess = onCall(callableOptions, createManageTestA
 export const createCoordinatorGroupRegistration = onCall(callableOptions, createCoordinatorGroupRegistrationHandler(database))
 export const getGroupRoster = onCall(callableOptions, createGroupRosterHandler(database, false))
 export const updateGroupRoster = onCall(callableOptions, createGroupRosterHandler(database, true))
+
+export const listMyTestEditions = onCall(callableOptions, createListMyTestEditionsHandler(database))
