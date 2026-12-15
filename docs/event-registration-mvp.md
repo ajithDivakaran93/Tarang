@@ -128,3 +128,5 @@ New direct group UI calls createCoordinatorGroupRegistration with optional membe
 Participant dashboard UC-22 aggregates existing authorized edition membership, listMine, published events and coordinator roster reads. Active status counts mirror solo quota; personal fees use existing cart helper, schedules include only confirmed entries with future announced start times. Roster completeness is not verification. Online payment remains disabled.
 
 Admin UC-23 adds read-only edition-specific directory, filtered CSV, on-demand roster inspection and links to existing deadline settings. Group completeness is not verified eligibility; no admin payment override, member verification mutation or new deadlines in this phase.
+
+Admin event-specific registration view reuses the authorized registration directory and filters by event ID. Configured events with no entries remain selectable; event-specific statistics and CSV use scoped records, not edition-wide totals.
