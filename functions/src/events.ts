@@ -70,7 +70,8 @@ function parseEventInput(value: unknown): FestivalEventInput {
     startsAt: nullableDate(value.startsAt, 'Event start'), endsAt: nullableDate(value.endsAt, 'Event end'), venue: value.venue.trim(),
     judgingCriteria: (value.judgingCriteria as string[]).map((item) => item.trim()), prizes,
   }
-  if (hasEventValidationErrors(validateEventInput(input))) invalid('Event details are invalid.')
+  const errors = validateEventInput(input)
+  if (hasEventValidationErrors(errors)) invalid(Object.values(errors).join(' '))
   return input
 }
 
@@ -170,9 +171,16 @@ export function updateEditionEventHandler(database: Firestore) {
     try {
       return await database.runTransaction(async (transaction) => {
         const [edition, event, reservation, matchingEvents] = await Promise.all([transaction.get(editionRef), transaction.get(eventRef), transaction.get(reservationRef), transaction.get(matches)])
-        requireConfigurableEdition(edition, editionId)
         const existing = parseStoredEvent(event, editionId, eventId)
-        if (existing.data.status !== 'DRAFT') throw new HttpsError('failed-precondition', 'Published events are immutable.')
+        if (existing.data.status === 'PUBLISHED') {
+          if (edition.data()?.id !== editionId || !['CONFIGURATION', 'REGISTRATION_OPEN', 'REGISTRATION_CLOSED'].includes(edition.data()?.status)) throw new HttpsError('failed-precondition', 'Operational edits are locked after the edition goes live.')
+          if (input.code !== existing.input.code) throw new HttpsError('failed-precondition', 'Event code cannot be changed.')
+          requireCodeOwned(reservation, matchingEvents, editionId, input.code, eventId)
+          const { description, startsAt, endsAt, venue, judgingCriteria, prizes } = storedData(input)
+          transaction.update(eventRef, { description, startsAt, endsAt, venue, judgingCriteria, prizes, updatedAt: FieldValue.serverTimestamp() })
+          return { editionId, eventId }
+        }
+        requireConfigurableEdition(edition, editionId)
         if (existing.data.code !== input.code) throw new HttpsError('failed-precondition', 'Event code cannot be changed.')
         requireCodeOwned(reservation, matchingEvents, editionId, input.code, eventId)
         transaction.update(eventRef, { ...storedData(input), updatedAt: FieldValue.serverTimestamp() })
@@ -200,7 +208,7 @@ export function publishEditionEventHandler(database: Firestore) {
         requireCodeOwned(reservation, matchingEvents, editionId, existing.data.code, eventId)
         if (existing.data.status === 'PUBLISHED') return { editionId, eventId }
         const errors = validateEventInput(existing.input, true)
-        if (hasEventValidationErrors(errors)) throw new HttpsError('failed-precondition', 'Complete all required event configuration before publication.')
+        if (hasEventValidationErrors(errors)) throw new HttpsError('failed-precondition', Object.values(errors).join(' '))
         transaction.update(eventRef, { status: 'PUBLISHED', publishedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() })
         return { editionId, eventId }
       })
