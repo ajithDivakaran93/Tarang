@@ -56,3 +56,7 @@ Feature-owned production membership contracts live in `src/features/membership`.
 Development, staging and production use separate Firebase projects and environment files. Local SDKs may connect to Emulator Suite. Cloud Functions source contains no project ID or production credentials; Firebase CLI project selection and the runtime environment determine the project.
 
 The React SPA is delivered through standard Firebase Hosting. Hosting serves the Vite `dist` output and rewrites unknown URL paths to `/index.html`; React Router still owns navigation and route guards. Preview and live workflows rebuild from explicit Vite modes and may deploy Hosting only. Hosting configuration must never imply approval of a Firebase project as the production environment.
+
+## Current administrative extensions
+
+The edition settings panel uses admin-only get/save participant identity callables with transactional lifecycle, allocator and membership checks; existing policies retain their schema. The Company Master bulk CSV import uses admin-only preview/import callables and existing normalized-name reservations; no additional fields are introduced. The initial bulk UI currently invokes the callable SDK directly (a service-boundary refactor remains a follow-up). Admin company-request resolution is now exposed in the admin edition routes. See [use cases](use-cases.md) and [bulk import](company-bulk-import.md).

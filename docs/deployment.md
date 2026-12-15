@@ -148,3 +148,7 @@ Do not deploy the callable-enabled client first while direct writes remain open:
 ## Module B registration deployment prerequisites
 
 Module B adds participant registration callables and the `expireEventRegistrationReservations` scheduled function in `us-central1`. Before enabling event entry, deploy and verify the reviewed `eventRegistrations.expiresAt` collection-group index, then the Functions, Rules and client from the same reviewed release. The scheduled function requires the billing and scheduler services expected by Functions v2. Verify expiry releases against non-production emulator/staging data. Paid event registration must remain unavailable until a separately reviewed provider, order-creation operation and signed settlement webhook exist.
+
+## Recent admin callable releases
+
+After reviewing and merging the matching feature PRs, validate code and deploy the relevant callable exports before Hosting. For participant identity configuration: `npx firebase deploy --only "functions:getParticipantIdentityConfiguration,functions:saveParticipantIdentityConfiguration" --project tarang-website`. For Company Master bulk import: `npx firebase deploy --only "functions:previewBulkCompanies,functions:importBulkCompanies" --project tarang-website`. Then run `npm run hosting:deploy:testing` and verify the affected admin workflows on the hosted testing site. This is not production approval. See [use cases](use-cases.md) for acceptance criteria.
