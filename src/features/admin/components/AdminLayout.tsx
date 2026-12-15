@@ -4,6 +4,7 @@ import { Panel } from '@/shared/ui/Panel'
 const links = [
   { to: '/admin', label: 'Overview', end: true },
   { to: '/admin/editions', label: 'Editions' },
+  { to: '/admin/registrations', label: 'Registrations' },
   { to: '/admin/companies', label: 'Company Master' },
 ]
 
