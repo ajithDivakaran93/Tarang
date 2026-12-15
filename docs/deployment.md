@@ -177,3 +177,5 @@ Participant explorer rollout is Hosting-only after BUG-001 backend deployment. R
 Festival registration experience rollout: deploy createIndividualEventRegistration, respondToGroupEventRegistration and respondToCompanyRegistrationConsent together before matching Hosting. Existing reservations keep their stored deadlines. Verify 48-hour timestamps, cancellation and expiry, and participant labels before release.
 
 Editorial event catalogue is Hosting-only. Run lint/typecheck/tests/build and hosted checks at 375, 768, 1024 and 1440px; verify header scrolling, guidelines expansion, long titles, existing registrations, fee/status and protected form links. No Functions or rules change.
+
+Compact programme toolbar is Hosting-only. Validate lint/typecheck/tests/build and hosted layout at 375, 768, 1024 and 1440px; test both views, search and clear filters, expanded guidelines and registration actions. No backend or rules deployment.

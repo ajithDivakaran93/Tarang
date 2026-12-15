@@ -77,3 +77,6 @@ Feature branch feature/participant-event-explorer: searchable/filterable event c
 
 ### Editorial event catalogue
 Owner supplied hosted screenshot showing oversized repeated cards and header overlap. Feature branch feature/editorial-event-catalog introduces compact event cards, original discipline marks, restrained typography, secondary fee, independent registration status/action, compact header and non-sticky catalogue navigation. Tests added; build and hosted responsive checks pending.
+
+### Compact programme toolbar
+Feature branch feature/compact-programme-toolbar reduces filter height, adds responsive grid/list layouts and consolidates missing event details. UC-20; build, tests and hosted responsive acceptance pending.
