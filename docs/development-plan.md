@@ -83,3 +83,6 @@ Feature branch feature/compact-programme-toolbar reduces filter height, adds res
 
 ### Grid-only event explorer
 Owner requested removal of list layout and view-switch controls. Responsive grid and compact toolbar retained. Feature fix on fix/grid-only-event-explorer; validation and deployment pending.
+
+### Coordinator-led group registration
+Initial implementation on feature/coordinator-group-roster. Direct participant groups can reserve with zero additional members; separate private roster, member CRUD and revision checks. Existing invitation and HR flows preserved. Automated build/tests and hosted acceptance pending. Final organizer roster verification, cross-registration employee identity limits, configurable roster deadline, reports/certificates integration remain release blockers for operational participation.
