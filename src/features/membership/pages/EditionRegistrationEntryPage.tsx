@@ -125,7 +125,7 @@ export function EditionRegistrationEntryPage({
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Tarang ID</dt><dd className="mt-1 font-bold text-text-primary">{membershipState.membership.tarangId}</dd></div>
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Company</dt><dd className="mt-1 font-semibold text-text-primary">{membershipState.membership.companyNameSnapshot}</dd></div>
           </dl>
-          <div className="mt-6 flex flex-wrap gap-4"><Link className="inline-flex min-h-12 items-center rounded-xl bg-action px-5 font-bold text-white" to={`/editions/${edition.id}/events`}>Explore & register for events</Link><Link className="inline-flex min-h-12 items-center font-bold text-primary" to={`/participant/editions/${edition.id}/events`}>My events</Link></div>
+          <div className="mt-6 flex flex-wrap gap-4"><Link className="inline-flex min-h-12 items-center rounded-xl bg-action px-5 font-bold text-white" to={`/editions/${edition.id}/events`}>Explore & register for events</Link><Link className="inline-flex min-h-12 items-center font-bold text-primary" to={`/participant/editions/${edition.id}/events`}>My Registrations</Link></div>
         </Panel>
       )}
 
