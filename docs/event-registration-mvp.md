@@ -114,3 +114,6 @@ Event cards show fee, entry type, participant requirements, gender/model require
 
 ### Festival registration language and payment window
 New paid reservations are valid for 48 hours from creation (individual) or final consent (group and company batch). Existing deadlines remain unchanged; no revival of expired entries. Group and HR consent windows remain 24 hours. Registration Summary replaces shopping-cart wording in participant UI; internal routes and payment contracts unchanged. Payment gateway remains disabled.
+
+### Editorial catalogue refinement
+Presentation-only category normalization removes trailing solo/group labels from cards (not stored values or filter keys). Small original discipline line marks replace repetitive top stripes; compact metadata and secondary fees support scanning. Existing registration status is separate from View entry. Catalogue header and tabs scroll in normal document flow; registration and eligibility services remain unchanged.
