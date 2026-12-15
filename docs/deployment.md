@@ -162,3 +162,5 @@ Deploy the updated event configuration, bulk preview/import/publication, partici
 
 ### Gender eligibility rollout
 Deploy setParticipantEligibility, event create/update/publish and bulk event callables, participant individual/group creation and group response, and company portal preview/create/update and batch submission/consent callables in a coordinated release before Hosting. Keep public registration closed until legacy compatibility, restricted eligibility, HR/participant enforcement, rule denial and privacy acceptance are verified. No migration is needed for legacy events or global users.
+
+Supporting-model rollout: deploy grantModelConsent, event create/update/publish and bulk event callables, participant individual creation, company portal preview/create/update, batch submit and consent response before matching Hosting. Keep registration closed until consent, membership, legacy compatibility, CSV, cancellation and security tests pass. No database migration needed for legacy events.
