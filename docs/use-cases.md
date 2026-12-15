@@ -68,3 +68,6 @@ Target: consolidate eligible entries, atomically associate orders, prevent overl
 
 ## Later use cases (pending detailed review)
 Volunteer verification and chest allocation; judge assignment and anonymity; result entry and correction; scoring/leaderboards; certificate generation; submissions; WhatsApp; optional QR. Define actors, permissions, data ownership, alternate flows and acceptance tests before implementation. Do not infer unapproved rules.
+
+## UC-13 — Bulk event import and publication
+Actor: admin. Preconditions: target edition DRAFT or CONFIGURATION for import; CONFIGURATION for publication. Flow: download UTF-8 CSV, populate explicit event configuration, preview, resolve duplicates and confirm draft creation; filter by category and select reviewed drafts for publication. Alternate paths: invalid CSV, duplicate edition-local code, lifecycle change, missing publication fields, interrupted batch. Acceptance: preview is read-only, duplicate codes never overwrite, each write uses existing trusted transaction, no cross-edition changes, only fully configured drafts publish, partial results visible and retry safe. Bulk fee updates and copying previous editions remain separate pending slices.

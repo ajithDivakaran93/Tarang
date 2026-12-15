@@ -66,3 +66,5 @@ TBD: final roleAssignments schema and claim synchronization, production admin bo
 ## Current admin extensions
 
 Participant identity configuration get/save requires the admin claim, validates the existing policy schema and locks edits after DRAFT/CONFIGURATION or when allocator/membership evidence exists. The transaction coordinates with allocation reads/writes. Bulk Company Master preview/import requires admin authorization; imports use existing trusted create/reservation transactions, never overwrite existing records and fail closed on ambiguous legacy ownership. No direct client mutation permissions are added. Transactional integration and authorization regression validation for these new surfaces remains pending.
+
+Bulk event preview/import/publication require admin claims. Each draft creation and publication goes through the existing trusted event handler; edition lifecycle and reservation ownership are checked transactionally. Preview does not authorize future writes; no published configuration is overwritten. Direct client writes remain denied. Integration and concurrency verification for the new bulk endpoints remains pending.

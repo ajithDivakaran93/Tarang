@@ -39,3 +39,6 @@ Every milestone must pass lint, TypeScript, build and relevant automated/emulato
 | Volunteer, judging, results, certificates, leaderboard, WhatsApp, QR | Later slices; verify each implementation independently | Pending |
 
 Hosted testing is performed against https://tarang-website.web.app. User-reported success is not equivalent to automated test or security approval. This documentation update does not run tests, deploy code, or verify Firebase records. Keep public registration closed until the relevant release prerequisites and negative tests pass.
+
+### Bulk event administration (feature branch)
+CSV draft import, server preview, category filter and selected publication implemented on feature/event-master-bulk-import; PR review, compilation, automated and hosted acceptance pending. Bulk fee changes and copy-from-edition remain pending. Actual Season 4 event data must be supplied/reviewed before import. See UC-13.

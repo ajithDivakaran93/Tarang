@@ -15,6 +15,8 @@ import {
 import { createJoinEditionHandler } from './joinEdition'
 import {
   createEditionEventHandler,
+  createBulkEventHandler,
+  createBulkEventPublishHandler,
   publishEditionEventHandler,
   updateEditionEventHandler,
 } from './events'
@@ -134,3 +136,7 @@ export const saveParticipantIdentityConfiguration = onCall(callableOptions, save
 
 export const previewBulkCompanies = onCall({ ...callableOptions, timeoutSeconds: 120 }, createBulkCompanyHandler(database, true))
 export const importBulkCompanies = onCall({ ...callableOptions, timeoutSeconds: 120 }, createBulkCompanyHandler(database, false))
+
+export const previewBulkEvents = onCall({ ...callableOptions, timeoutSeconds: 120 }, createBulkEventHandler(database, true))
+export const importBulkEvents = onCall({ ...callableOptions, timeoutSeconds: 120 }, createBulkEventHandler(database, false))
+export const publishBulkEvents = onCall({ ...callableOptions, timeoutSeconds: 120 }, createBulkEventPublishHandler(database))
