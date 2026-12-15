@@ -66,3 +66,5 @@ Bulk event administration adds a feature service for preview/import/publication 
 Bulk event upsert extends existing preview/import callable contracts with mode and expected versions. Draft updates and edition-scoped eventImportAudit writes are atomic. CSV export uses existing admin-readable event data; no operational records are exported.
 
 Group event maxParticipants is now nullable; existing documents with numeric limits are compatible. The event schema retains the same keys. Participant and HR validation use null as no competition-specific maximum; technical request bounds remain unchanged.
+
+Gender eligibility adds optional event.genderEligibility and backend-only editions/{editionId}/participantEligibility/{uid} plus participantEligibilityAudit. Global profile schema remains unchanged. Admin category changes are transactional; registration reads the edition-specific category inside trusted mutation transactions. Legacy event documents remain supported.
