@@ -1,3 +1,4 @@
+import { createAdminRegistrationListHandler, createAdminRegistrationRosterHandler } from './adminRegistrations'
 import { createGroupRosterHandler } from './groupRosters'
 import { createManageTestAccessHandler, createListMyTestEditionsHandler } from './testEditionAccess'
 import { createGrantModelConsentHandler } from './modelRoles'
@@ -161,3 +162,6 @@ export const getGroupRoster = onCall(callableOptions, createGroupRosterHandler(d
 export const updateGroupRoster = onCall(callableOptions, createGroupRosterHandler(database, true))
 
 export const listMyTestEditions = onCall(callableOptions, createListMyTestEditionsHandler(database))
+
+export const listAdminRegistrations = onCall(callableOptions, createAdminRegistrationListHandler(database))
+export const getAdminRegistrationRoster = onCall(callableOptions, createAdminRegistrationRosterHandler(database))
