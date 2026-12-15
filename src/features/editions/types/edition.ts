@@ -36,6 +36,7 @@ export interface Edition {
   endDate: Date | null
   registrationOpenAt: Date | null
   registrationCloseAt: Date | null
+  isTest?: boolean
   isPublic: boolean
   isFeatured: boolean
   branding: EditionBranding
@@ -52,6 +53,7 @@ export interface EditionInput {
   endDate: Date | null
   registrationOpenAt: Date | null
   registrationCloseAt: Date | null
+  isTest?: boolean
   isPublic: boolean
   isFeatured: boolean
   branding: {
