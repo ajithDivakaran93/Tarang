@@ -119,3 +119,5 @@ New paid reservations are valid for 48 hours from creation (individual) or final
 Presentation-only category normalization removes trailing solo/group labels from cards (not stored values or filter keys). Small original discipline line marks replace repetitive top stripes; compact metadata and secondary fees support scanning. Existing registration status is separate from View entry. Catalogue header and tabs scroll in normal document flow; registration and eligibility services remain unchanged.
 
 Compact programme toolbar places search, type/category filters and view switch together on wide screens; controls wrap on narrow screens. Grid remains default, list view uses the same event cards and registration actions. Clear filters preserves the view parameter; event detail placeholders are consolidated.
+
+The programme now uses a single responsive grid (one column on mobile, two on larger small screens, three on desktop); list view and layout selector are removed by product-owner decision. Compact filters and all registration behaviour remain unchanged.
