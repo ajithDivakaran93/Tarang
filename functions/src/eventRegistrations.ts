@@ -1,3 +1,4 @@
+import { readRequiredModel, modelAssignmentRef } from './modelRoles'
 import { requireGenderEligibility } from './genderEligibility'
 import {
   Timestamp,
@@ -145,6 +146,7 @@ export function createIndividualEventRegistrationHandler(database: Firestore) {
         counterLimit(participant, event.maxEntriesPerParticipant, 'Your entry limit for this event has been reached.')
         counterLimit(company, event.maxEntriesPerCompany, 'Your company entry limit for this event has been reached.')
         counterLimit(aggregate, event.capacity, 'This event has reached capacity.')
+        const model = await readRequiredModel(database, event, uid, membership.companyId, transaction)
         const free = event.feeAmountPaise === 0
         const contract: EventRegistrationContract = {
           id: registrationRef.id, editionId: input.editionId, eventId: input.eventId,
@@ -159,6 +161,7 @@ export function createIndividualEventRegistrationHandler(database: Firestore) {
         writeCounter(transaction, companyRef, { editionId: input.editionId, eventId: input.eventId, companyId: membership.companyId }, { heldEntries: company.heldEntries + 1, confirmedEntries: company.confirmedEntries + (free ? 1 : 0) }, now)
         writeCounter(transaction, aggregateRef, { editionId: input.editionId, eventId: input.eventId }, { heldEntries: aggregate.heldEntries + 1, confirmedEntries: aggregate.confirmedEntries + (free ? 1 : 0) }, now)
         transaction.create(registrationRef, registrationDocument(contract, now))
+        if (model) transaction.create(modelAssignmentRef(database, input.editionId, registrationRef.id), { editionId: input.editionId, eventId: input.eventId, registrationId: registrationRef.id, competitorUid: uid, ...model, createdAt: now })
         transaction.create(idemRef, { editionId: input.editionId, userId: uid, idempotencyKey: input.idempotencyKey, fingerprint, registrationId: registrationRef.id, createdAt: now })
         return sanitizedRegistration(contract, now.toDate(), now.toDate())
       })
