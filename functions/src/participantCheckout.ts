@@ -1,3 +1,4 @@
+import { requireTestAccess } from './testEditionAccess'
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
 import { validateFirebaseIdentifier } from '../../src/features/membership/services/membershipValidation'
@@ -69,6 +70,7 @@ export function prepareParticipantCheckoutHandler(database: Firestore) {
           transaction.get(database.doc(`editions/${input.editionId}/memberships/${uid}`)),
           ...input.registrationIds.map((id) => transaction.get(database.doc(`editions/${input.editionId}/eventRegistrations/${id}`))),
         ])
+        await requireTestAccess(database, input.editionId, [uid], transaction)
         requireEligibleGlobalUser(user, uid)
         requireMembership(membership, input.editionId, uid)
         const entries = snapshots.map((snapshot, index) => parseRegistration(snapshot, input.editionId, input.registrationIds[index]).contract)
