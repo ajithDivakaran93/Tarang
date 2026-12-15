@@ -1,3 +1,4 @@
+import { requireSharedCompanyQuota } from './sharedCompanyQuota'
 import { requireGenderEligibility } from './genderEligibility'
 import {
   Timestamp,
@@ -145,6 +146,7 @@ export function createIndividualEventRegistrationHandler(database: Firestore) {
         counterLimit(participant, event.maxEntriesPerParticipant, 'Your entry limit for this event has been reached.')
         counterLimit(company, event.maxEntriesPerCompany, 'Your company entry limit for this event has been reached.')
         counterLimit(aggregate, event.capacity, 'This event has reached capacity.')
+        await requireSharedCompanyQuota(database, transaction, input.editionId, membership.companyId, new Map([[input.eventId, 1]]))
         const free = event.feeAmountPaise === 0
         const contract: EventRegistrationContract = {
           id: registrationRef.id, editionId: input.editionId, eventId: input.eventId,
@@ -308,6 +310,7 @@ export function respondToGroupEventRegistrationHandler(database: Firestore) {
         })
         const aggregate = readCounter(aggregateDoc, { editionId, eventId: registration.eventId }); const company = readCounter(companyDoc, { editionId, eventId: registration.eventId, companyId: registration.companyId })
         counterLimit(aggregate, event.capacity, 'This event has reached capacity.'); counterLimit(company, event.maxEntriesPerCompany, 'The company entry limit for this event has been reached.')
+        await requireSharedCompanyQuota(database, transaction, editionId, registration.companyId, new Map([[registration.eventId, 1]]))
         const free = registration.amountPaise === 0
         for (const item of participantValues) {
           const held = item.value.heldEntries + (item.uid === uid ? 1 : 0)
