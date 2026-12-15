@@ -1,3 +1,4 @@
+import { requireTestAccess } from './testEditionAccess'
 import {
   type Firestore,
 } from 'firebase-admin/firestore'
@@ -108,6 +109,7 @@ export function createJoinEditionHandler(database: Firestore) {
           transaction.get(allocatorRef),
         ])
 
+        await requireTestAccess(database, input.editionId, [uid], transaction)
         requireEligibleEdition(editionSnapshot, input.editionId)
         const companyNameSnapshot = requireEligibleCompany(companySnapshot, input.companyId)
         const allocation = createMembershipAllocationPlan({
