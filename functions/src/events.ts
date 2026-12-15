@@ -257,7 +257,9 @@ export function createBulkEventHandler(database: Firestore, preview: boolean) {
           if (!next.prizes.length) next.prizes = current.input.prizes
           if (hasEventValidationErrors(validateEventInput(next))) invalid('Merged event configuration is invalid.')
           const changes = Object.keys(next).filter((key) => JSON.stringify(next[key as keyof FestivalEventInput]) !== JSON.stringify(current.input[key as keyof FestivalEventInput])).map((key) => ({ field: key, before: JSON.stringify(current.input[key as keyof FestivalEventInput]), after: JSON.stringify(next[key as keyof FestivalEventInput]) }))
-          const version = doc.id + ':' + doc.updateTime.seconds + ':' + doc.updateTime.nanoseconds
+          const timestamp = doc.updateTime
+          if (!timestamp) throw new HttpsError('failed-precondition', 'Event version unavailable.')
+          const version = doc.id + ':' + timestamp.seconds + ':' + timestamp.nanoseconds
           if (!changes.length) return { status: 'UNCHANGED', message: 'No changes.' }
           if (preview) return { status: 'UPDATE_READY', message: 'Existing draft will be updated.', version, changes }
           if (expected[index] !== version) throw new HttpsError('failed-precondition', 'Event changed since preview; preview again.')
