@@ -4,11 +4,11 @@ Tarang uses standard Firebase Hosting for the Vite SPA. Hosting serves `dist`, a
 
 ## Firebase identity and environment boundary
 
-The Firebase Web app requested as `tarang-website` is displayed in Firebase as **Tarang-Website**. Its verified Firebase project ID and current default Hosting site ID are both `tarang-83a37`. This project is the initial preview target only; it is not automatically approved as Tarang's production environment.
+The Firebase Web app requested as `tarang-website` is displayed in Firebase as **Tarang-Website**. Its configured Firebase project ID and intended default Hosting site ID are both `tarang-website`. This project is the initial preview target only; it is not automatically approved as Tarang's production environment.
 
 Development, preview/staging and production must continue to use deliberate environment files and separately approved Firebase projects. `VITE_` Firebase Web SDK values are public client configuration, not backend secrets, but they still must match the intended project. Backend secrets must never be placed in Vite environment files.
 
-Copy `.env.preview.example` to the ignored `.env.preview.local` and replace every `TBD` value with the Firebase Web app configuration for the preview project. A deployable build requires `VITE_USE_FIREBASE_EMULATORS=false`. The Hosting validator refuses missing values, placeholders, project mismatches and emulator-enabled builds.
+Copy `.env.preview.example` to the ignored `.env.preview.local`. The example contains the supplied public Web SDK configuration for the testing project. Analytics measurement ID is recorded for reference; Analytics initialization is not part of this change. A deployable build requires `VITE_USE_FIREBASE_EMULATORS=false`. The Hosting validator refuses missing values, placeholders, project mismatches and emulator-enabled builds.
 
 ## Build and verify
 
@@ -36,9 +36,34 @@ Authentication and authorization do not move into Hosting. Firebase Auth restore
 npm run hosting:deploy:preview
 ```
 
-This rebuilds with the checked preview environment and deploys only Hosting content/config to channel `phase-1b-1` in project `tarang-83a37`. The channel expires after seven days. It does not deploy Firestore rules, Storage rules or Cloud Functions.
+This rebuilds with the checked preview environment and deploys only Hosting content/config to channel `phase-1b-1` in project `tarang-website`. The channel expires after seven days. It does not deploy Firestore rules, Storage rules or Cloud Functions.
 
 After deployment, verify the preview URL and direct refreshes for all documented routes. Add the preview Hosting domain to Firebase Authentication's authorized domains if Phone Authentication rejects the domain. Preview deployments use real Firebase services, so test data and admin claims must be managed intentionally.
+
+## Browser testing on the default Hosting site
+
+From PowerShell, after updating the branch and installing dependencies:
+
+```powershell
+Copy-Item .env.preview.example .env.preview.local -Force
+npm run dev -- --mode preview
+```
+
+To deploy the validated preview build to the default testing site at https://tarang-website.web.app (no emulator required), stop the local server if desired and run:
+
+```powershell
+npm run hosting:deploy:testing
+```
+
+This updates the publicly accessible default Hosting site of the testing project only. Keep registration closed and use test accounts. It does not deploy backend resources. After confirming the Firebase account, billing, database, and migration prerequisites, explicitly deploy the reviewed backend with separate commands:
+
+```powershell
+npx firebase deploy --only firestore:indexes --project tarang-website
+npx firebase deploy --only functions --project tarang-website
+npx firebase deploy --only firestore:rules --project tarang-website
+```
+
+The production approval gate remains unchanged.
 
 ## Production release approval
 
