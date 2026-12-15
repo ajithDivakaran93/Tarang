@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EVENT_CSV_HEADER, parseEventCsv, serializeEventCsv } from './eventCsv'
 
 const row = ['Sample Solo','sample-solo','Music','INDIVIDUAL','LIVE','','','','1','1','1','','','200.50','','','','','','','']
-const csv = (cells: string[]) => EVENT_CSV_HEADER.join(',') + '\r\n' + cells.map((cell) => '"' + cell.replace(/"/g, '""') + '"').join(',')
+const csv = (cells: string[]) => (cells.length === EVENT_CSV_HEADER.length ? EVENT_CSV_HEADER : EVENT_CSV_HEADER.slice(0, -1)).join(',') + '\r\n' + cells.map((cell) => '"' + cell.replace(/"/g, '""') + '"').join(',')
 
 describe('event CSV import', () => {
   it('converts INR to paise and leaves optional dates and limits unset', () => {
@@ -47,5 +47,19 @@ describe('unbounded group size', () => {
       const input = [...row]; input[9] = value
       expect(() => parseEventCsv(csv(input))).toThrow()
     }
+  })
+})
+
+describe('gender eligibility CSV', () => {
+  it('preserves legacy omitted rules and round trips explicit categories', () => {
+    expect(parseEventCsv(csv(row))[0].genderEligibility).toBeUndefined()
+    for (const category of ['OPEN', 'MEN', 'WOMEN']) {
+      const events = parseEventCsv(csv([...row, category]))
+      expect(events[0].genderEligibility).toBe(category)
+      expect(parseEventCsv(serializeEventCsv(events))).toEqual(events)
+    }
+  })
+  it('rejects unknown eligibility categories', () => {
+    expect(() => parseEventCsv(csv([...row, 'UNKNOWN']))).toThrow()
   })
 })
