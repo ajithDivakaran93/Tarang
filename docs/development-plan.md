@@ -86,3 +86,7 @@ Owner requested removal of list layout and view-switch controls. Responsive grid
 
 ### Coordinator-led group registration
 Initial implementation on feature/coordinator-group-roster. Direct participant groups can reserve with zero additional members; separate private roster, member CRUD and revision checks. Existing invitation and HR flows preserved. Automated build/tests and hosted acceptance pending. Final organizer roster verification, cross-registration employee identity limits, configurable roster deadline, reports/certificates integration remain release blockers for operational participation.
+
+### Participant dashboard
+UC-21 owner-reported hosted functional acceptance: 15/15 passed (zero-member entry, listing, single fee, 48-hour hold, member CRUD, validation, independent solo quota, privacy, withdrawal). Automated integration/security/concurrency and final organizer verification remain pending.
+UC-22 participant dashboard implemented on feature/participant-dashboard: edition selector, membership, registration counts, fee summary/deadline, incomplete roster and invitation actions, confirmed upcoming schedules and profile. Build/tests/hosted acceptance pending.
