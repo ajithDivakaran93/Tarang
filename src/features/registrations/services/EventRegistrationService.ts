@@ -8,7 +8,8 @@ function requiredId(value: string, label: string) {
 }
 
 export function eventRegistrationErrorMessage(error: unknown) {
-  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : ''
+  const code = error && typeof error === 'object' && 'code' in error ? String(error.code).replace(/^functions\//, '') : ''
+  if (code === 'resource-exhausted' && error instanceof Error && /maximum of 5 individual events/i.test(error.message)) return 'You have reached the five-solo-event limit. Cancel an existing solo entry to register for another.'
   if (code === 'resource-exhausted') return 'This event or your allowed entry limit has been reached.'
   if (code === 'failed-precondition') return 'Registration is unavailable because an eligibility, lifecycle, or invitation condition changed.'
   if (code === 'deadline-exceeded') return 'This reservation or invitation has expired.'
