@@ -48,6 +48,8 @@ import {
 
 import { prepareParticipantCheckoutHandler } from './participantCheckout'
 
+import { getParticipantIdentityConfigurationHandler, saveParticipantIdentityConfigurationHandler } from './adminParticipantIdentity'
+
 const adminApp = getApps()[0] ?? initializeApp()
 const database = getFirestore(adminApp)
 const callableOptions = { region: 'us-central1' as const }
@@ -124,3 +126,6 @@ export const expireCompanyBatchReservations = onSchedule(
 )
 
 export const prepareParticipantCheckout = onCall(callableOptions, prepareParticipantCheckoutHandler(database))
+
+export const getParticipantIdentityConfiguration = onCall(callableOptions, getParticipantIdentityConfigurationHandler(database))
+export const saveParticipantIdentityConfiguration = onCall(callableOptions, saveParticipantIdentityConfigurationHandler(database))
