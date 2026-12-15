@@ -55,7 +55,7 @@ export function parseEventCsv(text: string) {
       })
       const event: FestivalEventInput = {
         name: get('name'), code: get('code'), category: get('category'), type, mode, description: get('description'), rules: get('rules'), eligibility: get('eligibility'),
-        minParticipants: integer('minParticipants'), maxParticipants: integer('maxParticipants'), maxEntriesPerParticipant: integer('maxEntriesPerParticipant'),
+        minParticipants: integer('minParticipants'), maxParticipants: get('maxParticipants') === 'UNLIMITED' ? null : integer('maxParticipants'), maxEntriesPerParticipant: integer('maxEntriesPerParticipant'),
         maxEntriesPerCompany: optionalInteger('maxEntriesPerCompany'), capacity: optionalInteger('capacity'), feeAmountPaise: Number(whole) * 100 + Number(fractional.padEnd(2, '0')),
         registrationOpenAt: date('registrationOpenAt'), registrationCloseAt: date('registrationCloseAt'), startsAt: date('startsAt'), endsAt: date('endsAt'),
         venue: get('venue'), judgingCriteria: get('judgingCriteria').split('\n').map((line) => line.trim()).filter(Boolean), prizes,
@@ -76,6 +76,7 @@ export function serializeEventCsv(events: FestivalEventInput[]) {
     if (key === 'feeRupees') return quote((event.feeAmountPaise / 100).toFixed(2))
     if (key === 'judgingCriteria') return quote(event.judgingCriteria.join('\n'))
     if (key === 'prizes') return quote(event.prizes.map((p) => p.position + ' | ' + p.label + ' | ' + p.points).join('\n'))
+    if (key === 'maxParticipants' && event.maxParticipants === null) return quote('UNLIMITED')
     const value = event[key]
     return quote(value instanceof Date ? value.toISOString() : String(value ?? ''))
   }).join(','))
