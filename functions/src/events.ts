@@ -45,7 +45,7 @@ function parseEventInput(value: unknown): FestivalEventInput {
     typeof value.name !== 'string' || typeof value.code !== 'string' || typeof value.category !== 'string'
     || typeof value.description !== 'string' || typeof value.rules !== 'string' || typeof value.eligibility !== 'string'
     || typeof value.venue !== 'string' || !EVENT_TYPES.includes(value.type as never) || !EVENT_MODES.includes(value.mode as never)
-    || typeof value.minParticipants !== 'number' || typeof value.maxParticipants !== 'number'
+    || typeof value.minParticipants !== 'number' || (value.maxParticipants !== null && typeof value.maxParticipants !== 'number')
     || typeof value.maxEntriesPerParticipant !== 'number' || (value.maxEntriesPerCompany !== null && typeof value.maxEntriesPerCompany !== 'number')
     || (value.capacity !== null && typeof value.capacity !== 'number') || typeof value.feeAmountPaise !== 'number'
     || !Array.isArray(value.judgingCriteria) || value.judgingCriteria.some((item) => typeof item !== 'string')
