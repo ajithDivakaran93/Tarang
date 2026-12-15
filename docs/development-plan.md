@@ -62,3 +62,6 @@ Product owner reports successful Season 4 draft event import on tarang-website a
 
 ### Registration-ready publication
 Feature branch feature/registration-ready-publication separates publication from operational readiness; bulk readiness summary and individual operational editing implemented. Build, automated tests and hosted acceptance pending. Execution lifecycle gate, post-publication rules editing and bulk operational updates remain pending. Shared quota UI owner reports working after deployment; enforcement remains unverified. UC-18.
+
+### Hosted publication acceptance — 2026-12-15
+Product owner reports 14 events published successfully on tarang-website following registration-ready publication changes, and shared quota configuration working. Counts and deployed revision are not independently verified. Participant/HR registration, quota enforcement, operational edits, checkout and automated regression remain pending. Keep public registration closed until reviewed; test using a separate controlled test edition where practical.
