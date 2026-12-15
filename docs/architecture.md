@@ -72,3 +72,5 @@ Gender eligibility adds optional event.genderEligibility and backend-only editio
 Shared company quotas use editions/{editionId}/eventCompanyQuotas/{quotaId} and eventQuotaMemberships/{eventId}; configuration and reverse mapping update atomically. Existing eventCompanyRegistrationCounters supply held totals; no separate quota counters or expiry migration.
 
 Publication and execution readiness are separate validation functions; no new status or collection is introduced. Published event parsing uses registration validation, and trusted updates allowlist operational fields before LIVE. Existing edition and event windows jointly bound registration. Execution readiness is advisory pending lifecycle integration.
+
+Test editions retain normal edition-scoped collections and share global users and companies. Optional isTest is immutable after creation; absent means normal edition. Private per-edition testAccess documents support grant/revoke. Public discovery remains isPublic query; authorized direct reads use existing edition routes. Future cross-edition reports must explicitly exclude test editions by default.
