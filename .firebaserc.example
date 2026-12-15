@@ -1,6 +1,6 @@
 {
   "projects": {
-    "preview": "tarang-83a37",
+    "preview": "tarang-website",
     "development": "TBD_DEVELOPMENT_PROJECT_ID",
     "staging": "TBD_STAGING_PROJECT_ID",
     "production": "TBD_PRODUCTION_PROJECT_ID"
