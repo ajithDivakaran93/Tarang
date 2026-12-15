@@ -1,6 +1,6 @@
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore'
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
-import { requireAdminUid, isRecord, hasExactFields } from './backendValidation'
+import { requireAdminUid, requireAuthenticatedUid, requireEligibleGlobalUser, isRecord, hasExactFields } from './backendValidation'
 import { validateFirebaseIdentifier } from '../../src/features/membership/services/membershipValidation'
 
 const validId = (value: unknown): value is string => typeof value === 'string' && !validateFirebaseIdentifier(value, 'ID')
@@ -37,5 +37,28 @@ export function createManageTestAccessHandler(database: Firestore) {
       transaction.set(ref.collection('testAccess').doc(uid), { editionId, uid, active, updatedByUid: actor, updatedAt: FieldValue.serverTimestamp() })
     })
     return { editionId, uid, active }
+  }
+}
+
+/** Return only IDs of private test editions with a currently valid grant for the caller.
+ * Existing grants are discovered without migration or a collection-group index.
+ */
+export function createListMyTestEditionsHandler(database: Firestore) {
+  return async (request: CallableRequest<unknown>) => {
+    const uid = requireAuthenticatedUid(request)
+    if (!isRecord(request.data) || !hasExactFields(request.data, [])) throw new HttpsError('invalid-argument', 'No arguments are required.')
+    requireEligibleGlobalUser(await database.doc(`users/${uid}`).get(), uid)
+    const editions = await database.collection('editions').where('isTest', '==', true).get()
+    const privateEditions = editions.docs.filter(edition => edition.data().isPublic === false && edition.data().id === edition.id)
+    const editionIds: string[] = []
+    // Bound concurrent reads; no private metadata is returned without a valid grant.
+    for (let offset = 0; offset < privateEditions.length; offset += 20) {
+      const batch = privateEditions.slice(offset, offset + 20)
+      const grants = await Promise.all(batch.map(edition => edition.ref.collection('testAccess').doc(uid).get()))
+      batch.forEach((edition, index) => {
+        if (isValidTesterGrant(grants[index].data(), edition.id, uid)) editionIds.push(edition.id)
+      })
+    }
+    return { editionIds }
   }
 }
