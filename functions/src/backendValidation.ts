@@ -125,7 +125,7 @@ export function requireEligibleEdition(snapshot: DocumentSnapshot, editionId: st
   ) {
     throw new HttpsError('failed-precondition', 'Edition configuration is invalid.')
   }
-  if (data.status !== 'REGISTRATION_OPEN' || data.isPublic !== true) {
+  if (data.status !== 'REGISTRATION_OPEN' || (data.isPublic !== true && data.isTest !== true)) {
     throw new HttpsError('failed-precondition', 'This edition is not open for public registration.')
   }
   const now = Timestamp.now().toMillis()

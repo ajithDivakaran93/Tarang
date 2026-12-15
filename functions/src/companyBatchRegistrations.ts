@@ -1,3 +1,4 @@
+import { requireTestAccess } from './testEditionAccess'
 import { readRequiredModel, modelAssignmentRef } from './modelRoles'
 import { requireSharedCompanyQuota } from './sharedCompanyQuota'
 import { requireGenderEligibility } from './genderEligibility'
@@ -119,6 +120,7 @@ export function submitCompanyBatchHandler(database: Firestore) {
         const models: Awaited<ReturnType<typeof readRequiredModel>>[] = []
         for (const [index, item] of batch.items.entries()) {
           const event = requireRegistrationEvent(eventSnapshots[index], editionId, item.eventId, now.toDate())
+          await requireTestAccess(database, editionId, item.participantUserIds, transaction)
           await requireGenderEligibility(database, event, editionId, item.participantUserIds, transaction)
           models.push(await readRequiredModel(database, event, item.participantUserIds[0], companyId, transaction))
           if ((event.type === 'INDIVIDUAL' && item.participantUserIds.length !== 1) || item.participantUserIds.length < event.minParticipants || (event.maxParticipants !== null && item.participantUserIds.length > event.maxParticipants)) throw new HttpsError('failed-precondition', 'Participant count does not match the event.')
@@ -180,6 +182,7 @@ async function finalizeConsentedBatch(database: Firestore, transaction: Transact
   })
   if (total !== batch.totalAmountPaise) throw new HttpsError('failed-precondition', 'Batch total changed before consent completed.')
   for (const item of participantData) {
+    await requireTestAccess(database, batch.editionId, [item.userId], transaction)
     requireEligibleGlobalUser(item.user, item.userId)
     const membership = requireMembership(item.membership, batch.editionId, item.userId)
     if (membership.companyId !== batch.companyId || !item.associate.exists || item.associate.data()?.status !== 'VERIFIED') throw new HttpsError('failed-precondition', 'A participant is no longer eligible for this company batch.')
@@ -217,6 +220,7 @@ export function respondToCompanyRegistrationConsentHandler(database: Firestore) 
         const [registrationSnapshot, consentSnapshot, userSnapshot, membershipSnapshot] = await Promise.all([transaction.get(registrationRef), transaction.get(ownConsentRef), transaction.get(database.doc(`users/${uid}`)), transaction.get(database.doc(`editions/${editionId}/memberships/${uid}`))])
         const parsed = parseRegistration(registrationSnapshot, editionId, registrationId); const registration = parsed.contract
         if (registration.origin !== 'COMPANY' || !registration.participantIds.includes(uid) || !registration.paymentResponsibility.batchId) throw new HttpsError('permission-denied', 'This company registration consent is not available to this account.')
+        await requireTestAccess(database, editionId, [uid], transaction)
         requireEligibleGlobalUser(userSnapshot, uid); const membership = requireMembership(membershipSnapshot, editionId, uid); if (membership.companyId !== registration.companyId) throw new HttpsError('failed-precondition', 'Your edition company no longer matches this registration.')
         const batchId = registration.paymentResponsibility.batchId
         const consent = parseConsent(consentSnapshot, editionId, registrationId, uid, batchId, registration.companyId); const batchRef = database.doc(`editions/${editionId}/companyBatches/${batchId}`); const batchSnapshot = await transaction.get(batchRef); const batch = parseBatch(batchSnapshot, editionId, registration.companyId, batchId)

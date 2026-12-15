@@ -9,7 +9,7 @@ export function formatEventDateRange(start: Date | null, end: Date | null) {
 }
 
 export function canEnterEventRegistration(edition: Edition, event: FestivalEvent, now = new Date()) {
-  return edition.isPublic
+  return (edition.isPublic || edition.isTest === true)
     && edition.status === 'REGISTRATION_OPEN'
     && event.status === 'PUBLISHED'
     && event.editionId === edition.id

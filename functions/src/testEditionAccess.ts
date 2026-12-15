@@ -1,0 +1,41 @@
+import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore'
+import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
+import { requireAdminUid, isRecord, hasExactFields } from './backendValidation'
+import { validateFirebaseIdentifier } from '../../src/features/membership/services/membershipValidation'
+
+const validId = (value: unknown): value is string => typeof value === 'string' && !validateFirebaseIdentifier(value, 'ID')
+
+export function isValidTesterGrant(data: unknown, editionId: string, uid: string) {
+  return isRecord(data) && data.active === true && data.uid === uid && data.editionId === editionId
+}
+
+export async function requireTestAccess(database: Firestore, editionId: string, userIds: string[], transaction?: Transaction) {
+  const ref = database.doc(`editions/${editionId}`)
+  const edition = await (transaction ? transaction.get(ref) : ref.get())
+  if (!edition.exists) throw new HttpsError('not-found', 'Edition unavailable.')
+  if (edition.data()?.isTest !== true) return
+  const ids = [...new Set(userIds)]
+  if (!ids.length || ids.some((id) => !validId(id))) throw new HttpsError('permission-denied', 'Tester authorization required.')
+  const grants = await Promise.all(ids.map((id) => {
+    const grant = ref.collection('testAccess').doc(id)
+    return transaction ? transaction.get(grant) : grant.get()
+  }))
+  if (grants.some((grant, index) => !isValidTesterGrant(grant.data(), editionId, ids[index]))) throw new HttpsError('permission-denied', 'Tester authorization required.')
+}
+
+export function createManageTestAccessHandler(database: Firestore) {
+  return async (request: CallableRequest<unknown>) => {
+    const actor = requireAdminUid(request)
+    const data = request.data
+    if (!isRecord(data) || !hasExactFields(data, ['editionId','uid','active']) || !validId(data.editionId) || !validId(data.uid) || typeof data.active !== 'boolean') throw new HttpsError('invalid-argument', 'Edition, tester UID and access decision required.')
+    const { editionId, uid, active } = data
+    const ref = database.doc(`editions/${editionId}`)
+    await database.runTransaction(async (transaction) => {
+      const [edition, user] = await Promise.all([transaction.get(ref), transaction.get(database.doc(`users/${uid}`))])
+      if (!edition.exists || edition.data()?.isTest !== true || edition.data()?.isPublic !== false) throw new HttpsError('failed-precondition', 'Only private test editions support tester grants.')
+      if (active && (!user.exists || user.data()?.uid !== uid || user.data()?.mobileVerified !== true || user.data()?.status !== 'ACTIVE')) throw new HttpsError('failed-precondition', 'Tester must have an active verified account.')
+      transaction.set(ref.collection('testAccess').doc(uid), { editionId, uid, active, updatedByUid: actor, updatedAt: FieldValue.serverTimestamp() })
+    })
+    return { editionId, uid, active }
+  }
+}

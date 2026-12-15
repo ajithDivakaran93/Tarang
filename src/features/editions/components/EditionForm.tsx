@@ -33,6 +33,7 @@ export function EditionForm({ edition, isSaving, errors, submitError, onSubmit }
   const [endDate, setEndDate] = useState(toLocalInput(edition?.endDate))
   const [registrationOpenAt, setRegistrationOpenAt] = useState(toLocalInput(edition?.registrationOpenAt))
   const [registrationCloseAt, setRegistrationCloseAt] = useState(toLocalInput(edition?.registrationCloseAt))
+  const [isTest, setIsTest] = useState(edition?.isTest === true)
   const [isPublic, setIsPublic] = useState(edition?.isPublic ?? false)
   const [isFeatured, setIsFeatured] = useState(edition?.isFeatured ?? false)
   const [brandingTitle, setBrandingTitle] = useState(edition?.branding.title ?? '')
@@ -49,8 +50,9 @@ export function EditionForm({ edition, isSaving, errors, submitError, onSubmit }
       endDate: fromLocalInput(endDate),
       registrationOpenAt: fromLocalInput(registrationOpenAt),
       registrationCloseAt: fromLocalInput(registrationCloseAt),
-      isPublic,
-      isFeatured,
+      isTest,
+      isPublic: isTest ? false : isPublic,
+      isFeatured: isTest ? false : isFeatured,
       branding: { title: brandingTitle, subtitle: brandingSubtitle, logoUrl: brandingLogoUrl },
       featureFlags,
     }
@@ -94,8 +96,10 @@ export function EditionForm({ edition, isSaving, errors, submitError, onSubmit }
           <div className="md:col-span-2"><FormField htmlFor="branding-logo-url" label="Edition logo URL" optional error={errors.brandingLogoUrl}><TextInput id="branding-logo-url" type="url" value={brandingLogoUrl} maxLength={500} onChange={(event) => setBrandingLogoUrl(event.target.value)} hasError={Boolean(errors.brandingLogoUrl)} placeholder="https://…" /></FormField></div>
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <Toggle label="Publicly visible" description="Allows public reads of this edition document." checked={isPublic} onChange={setIsPublic} />
-          <Toggle label="Featured edition" description="Marks the edition for future featured presentation." checked={isFeatured} onChange={setIsFeatured} />
+          {!edition && <Toggle label="Test edition" description="Private edition for authorized testers only. Cannot be changed after creation." checked={isTest} onChange={setIsTest} />}
+          {isTest && <p className="text-sm text-text-secondary">Test edition — public and featured visibility are disabled.</p>}
+          {!isTest && <Toggle label="Publicly visible" description="Allows public reads of this edition document." checked={isPublic} onChange={setIsPublic} />}
+          {!isTest && <Toggle label="Featured edition" description="Marks the edition for future featured presentation." checked={isFeatured} onChange={setIsFeatured} />}
         </div>
       </Panel>
 

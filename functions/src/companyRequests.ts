@@ -1,3 +1,4 @@
+import { requireTestAccess } from './testEditionAccess'
 import {
   FieldValue,
   type Firestore,
@@ -140,6 +141,7 @@ export function createSubmitCompanyRequestHandler(database: Firestore) {
         ])
 
         requireEligibleGlobalUser(userSnapshot, uid)
+        await requireTestAccess(database, input.editionId, [uid], transaction)
         requireEligibleEdition(editionSnapshot, input.editionId)
         if (parseExistingMembership(membershipSnapshot, input.editionId, uid)) {
           throw new HttpsError('failed-precondition', 'Edition membership already exists.')
@@ -236,6 +238,7 @@ export function createWithdrawCompanyRequestHandler(database: Firestore) {
         ])
 
         requireEligibleGlobalUser(userSnapshot, uid)
+        await requireTestAccess(database, input.editionId, [uid], transaction)
         const companyRequest = parseCompanyRequest(requestSnapshot, input.editionId)
         if (companyRequest.userId !== uid) {
           throw new HttpsError('permission-denied', 'This company request belongs to another user.')

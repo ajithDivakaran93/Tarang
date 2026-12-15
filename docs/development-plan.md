@@ -62,3 +62,6 @@ Product owner reports successful Season 4 draft event import on tarang-website a
 
 ### Registration-ready publication
 Feature branch feature/registration-ready-publication separates publication from operational readiness; bulk readiness summary and individual operational editing implemented. Build, automated tests and hosted acceptance pending. Execution lifecycle gate, post-publication rules editing and bulk operational updates remain pending. Shared quota UI owner reports working after deployment; enforcement remains unverified. UC-18.
+
+### Controlled test edition access
+Initial code on feature/controlled-test-edition-access: private immutable test flag, UID grant/revoke panel, Firestore read restrictions and callable access guards. UC-19. Compile, full security/rules integration, route compatibility and hosted acceptance pending; do not open test registration before these checks. Tester directory/phone lookup, reports exclusion and clone edition are follow-ups. Owner previously reports 14 Season 4 publications and shared quota working.

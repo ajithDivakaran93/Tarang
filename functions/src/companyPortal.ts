@@ -1,3 +1,4 @@
+import { requireTestAccess } from './testEditionAccess'
 import { readRequiredModel } from './modelRoles'
 import { requireGenderEligibility } from './genderEligibility'
 import { createHash, randomBytes } from 'node:crypto'
@@ -44,6 +45,7 @@ function parseRole(snapshot: DocumentSnapshot, editionId: string, companyId: str
 }
 
 export async function requireCompanyAuthority(transaction: Transaction, database: Firestore, editionId: string, companyId: string, uid: string, adminOnly = false) {
+  await requireTestAccess(database, editionId, [uid], transaction)
   const accountRef = database.doc(`editions/${editionId}/companyAccounts/${companyId}`)
   const roleRef = accountRef.collection('roleAssignments').doc(uid)
   const companyRef = database.doc(`companies/${companyId}`)
@@ -69,6 +71,7 @@ export function requestCompanyAccountHandler(database: Firestore) {
       const userRef = database.doc(`users/${uid}`); const editionRef = database.doc(`editions/${editionId}`); const companyRef = database.doc(`companies/${companyId}`); const membershipRef = database.doc(`editions/${editionId}/memberships/${uid}`); const accountRef = database.doc(`editions/${editionId}/companyAccounts/${companyId}`)
       return await database.runTransaction(async (transaction) => {
         const [user, edition, companySnapshot, membershipSnapshot, accountSnapshot] = await Promise.all([transaction.get(userRef), transaction.get(editionRef), transaction.get(companyRef), transaction.get(membershipRef), transaction.get(accountRef)])
+        await requireTestAccess(database, editionId, [uid], transaction)
         requireEligibleGlobalUser(user, uid); requireCompanyPortalEdition(edition, editionId)
         const company = parseCanonicalCompany(companySnapshot, companyId); if (company.status !== 'ACTIVE') throw new HttpsError('failed-precondition', 'Company Master is inactive.')
         const membership = requireMembership(membershipSnapshot, editionId, uid); if (membership.companyId !== companyId) throw new HttpsError('permission-denied', 'Your edition membership is not associated with this company.')
@@ -155,6 +158,7 @@ export function acceptCompanyInvitationHandler(database: Firestore) {
         if (!tokenSnapshot.exists || !tokenData || tokenData.tokenDigest !== tokenDigest || typeof tokenData.editionId !== 'string' || typeof tokenData.companyId !== 'string' || typeof tokenData.invitationId !== 'string' || !(tokenData.expiresAt instanceof Timestamp)) throw new HttpsError('not-found', 'Invitation is invalid or unavailable.')
         const invitationRef = database.doc(`editions/${tokenData.editionId}/companyAccounts/${tokenData.companyId}/invitations/${tokenData.invitationId}`); const userRef = database.doc(`users/${uid}`); const membershipRef = database.doc(`editions/${tokenData.editionId}/memberships/${uid}`); const accountRef = database.doc(`editions/${tokenData.editionId}/companyAccounts/${tokenData.companyId}`); const companyRef = database.doc(`companies/${tokenData.companyId}`)
         const [invitationSnapshot, userSnapshot, membershipSnapshot, accountSnapshot, companySnapshot] = await Promise.all([transaction.get(invitationRef), transaction.get(userRef), transaction.get(membershipRef), transaction.get(accountRef), transaction.get(companyRef)])
+        await requireTestAccess(database, tokenData.editionId, [uid], transaction)
         requireEligibleGlobalUser(userSnapshot, uid); const invitation = parseInvitation(invitationSnapshot, tokenData.editionId, tokenData.companyId, tokenData.invitationId); const account = parseCompanyAccount(accountSnapshot, tokenData.editionId, tokenData.companyId); const company = parseCanonicalCompany(companySnapshot, tokenData.companyId)
         if (account.status !== 'APPROVED' || company.status !== 'ACTIVE') throw new HttpsError('failed-precondition', 'Company Portal access is unavailable.')
         if (invitation.status === 'ACCEPTED' && invitation.acceptedByUid === uid) return { editionId: tokenData.editionId, companyId: tokenData.companyId, type: invitation.type, status: 'ACCEPTED' as const }
@@ -223,6 +227,7 @@ export function getCompanyPortalHandler(database: Firestore) {
   return async (request: CallableRequest<unknown>) => {
     const uid = requireAuthenticatedUid(request); if (!isRecord(request.data)) invalid('Edition ID is required.'); exact(request.data, ['editionId']); const editionId = identifier(request.data.editionId, 'Edition ID')
     try {
+      await requireTestAccess(database, editionId, [uid])
       requireEligibleGlobalUser(await database.doc(`users/${uid}`).get(), uid)
       const roles = await database.collectionGroup('roleAssignments').where('editionId', '==', editionId).where('userId', '==', uid).limit(10).get()
       const accounts = [] as Array<Record<string, unknown>>; const associates = [] as Array<Record<string, unknown>>; const invitations = [] as Array<Record<string, unknown>>; const batches = [] as Array<Record<string, unknown>>
@@ -250,6 +255,7 @@ async function validateBatch(database: Firestore, editionId: string, companyId: 
     try {
       const eventSnapshot = await database.doc(`editions/${editionId}/events/${item.eventId}`).get(); const parsed = parseStoredEvent(eventSnapshot, editionId, item.eventId); const event = requireRegistrationEvent(eventSnapshot, editionId, item.eventId, new Date())
       if ((parsed.input.type === 'INDIVIDUAL' && item.participantUserIds.length !== 1) || item.participantUserIds.length < event.minParticipants || (event.maxParticipants !== null && item.participantUserIds.length > event.maxParticipants)) throw new HttpsError('failed-precondition', 'Participant count does not match the event.')
+      await requireTestAccess(database, editionId, item.participantUserIds)
       await requireGenderEligibility(database, event, editionId, item.participantUserIds)
       if (event.modelRequired) await readRequiredModel(database, event, item.participantUserIds[0], companyId)
       for (const userId of item.participantUserIds) { const [associate, membership, user] = await Promise.all([database.doc(`editions/${editionId}/companyAccounts/${companyId}/associates/${userId}`).get(), database.doc(`editions/${editionId}/memberships/${userId}`).get(), database.doc(`users/${userId}`).get()]); if (!associate.exists || associate.data()?.status !== 'VERIFIED') throw new HttpsError('failed-precondition', 'Every participant must be a verified company associate.'); const member = requireMembership(membership, editionId, userId); if (member.companyId !== companyId) throw new HttpsError('failed-precondition', 'Every participant must belong to this company.'); requireEligibleGlobalUser(user, userId) }
