@@ -49,3 +49,14 @@ These rules apply permanently to the entire repository.
 - Add tests and security-rule tests with each implemented behavior.
 - Run `npm run lint`, `npm run typecheck` and `npm run build` before completion.
 - Do not implement authentication, payment, WhatsApp, certificate or result logic until its design/foundation is reviewed.
+
+## Mandatory documentation and feature handoff
+
+- Before changing code, read AGENTS.md, docs/development-plan.md, relevant domain/use-case documents, architecture, security and deployment guidance. Reconcile requirements with current code; mark conflicts and TBDs explicitly.
+- Implement each feature or fix on a separate branch targeting develop. Update relevant Markdown in the same PR, not as an optional later task. Documentation-only changes also use a PR.
+- Maintain docs/development-plan.md for milestone status, docs/use-cases.md for the cross-module use-case index and acceptance criteria, and the relevant feature documents for detailed workflows. Avoid duplicating entire specifications; link canonical details.
+- Update architecture/data-model/security documents when interfaces, collections, indexes, roles, authorization, invariants or failure behavior change. Update deployment/runbook instructions when configuration, scripts, callable exports or rollout order change. Update README when developer onboarding changes.
+- Record actor, goal, preconditions, main flow, alternate/error paths, data ownership, authorization, acceptance tests and unresolved decisions for new or changed use cases. For bug fixes, record affected use cases and regression criteria when relevant.
+- Distinguish implemented, PR open, merged, deployed, browser-verified, automated-test verified and pending. Never claim tests or deployment passed without evidence. Record known limitations and any decisions not explicitly approved.
+- Every PR description must summarize code, documentation, changed use cases, tests executed/not executed, deployment prerequisites and remaining risks. If no documentation/use-case change is applicable, explicitly state why.
+- Hosted manual acceptance currently targets tarang-website; the product owner prefers browser testing there. This does not waive required automated/security checks for release readiness. Keep production approval safeguards and do not enable real payments or public registration prematurely.
