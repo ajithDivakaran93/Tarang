@@ -102,3 +102,6 @@ Initial read-only directory on feature/admin-registration-directory. Edition-sco
 
 ### Event-specific admin registrations
 UC-23 event selector, direct event list/edit shortcuts, scoped totals, filters and CSV added on feature/event-specific-admin-registrations. Validation pending.
+
+### Company / HR workspace — Phase 1 (UC-24)
+Owner prioritizes HR portal over group member verification. Direct coordinator-led group registration does not require organizer verification before registration or payment; operational eligibility/identity checks may occur on event day through future volunteer workflows. HR workspace branch feature/company-hr-workspace adds navigation, authorized test edition discovery, company-scoped tabs/statistics, employee search, multi-employee solo selection, batch details and consolidated fee summary. Existing HR identity/consent rules retained. Phase 2 manual employee onboarding without Tarang accounts, identity reconciliation and quota enforcement, partial HR group rosters, employee-initiated company sponsorship, company-wide independent registration reporting and actual payment settlement remain pending. Build/tests and hosted acceptance pending.
