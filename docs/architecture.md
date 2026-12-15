@@ -70,3 +70,5 @@ Group event maxParticipants is now nullable; existing documents with numeric lim
 Gender eligibility adds optional event.genderEligibility and backend-only editions/{editionId}/participantEligibility/{uid} plus participantEligibilityAudit. Global profile schema remains unchanged. Admin category changes are transactional; registration reads the edition-specific category inside trusted mutation transactions. Legacy event documents remain supported.
 
 Shared company quotas use editions/{editionId}/eventCompanyQuotas/{quotaId} and eventQuotaMemberships/{eventId}; configuration and reverse mapping update atomically. Existing eventCompanyRegistrationCounters supply held totals; no separate quota counters or expiry migration.
+
+Publication and execution readiness are separate validation functions; no new status or collection is introduced. Published event parsing uses registration validation, and trusted updates allowlist operational fields before LIVE. Existing edition and event windows jointly bound registration. Execution readiness is advisory pending lifecycle integration.
