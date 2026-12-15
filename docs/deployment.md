@@ -152,3 +152,6 @@ Module B adds participant registration callables and the `expireEventRegistratio
 ## Recent admin callable releases
 
 After reviewing and merging the matching feature PRs, validate code and deploy the relevant callable exports before Hosting. For participant identity configuration: `npx firebase deploy --only "functions:getParticipantIdentityConfiguration,functions:saveParticipantIdentityConfiguration" --project tarang-website`. For Company Master bulk import: `npx firebase deploy --only "functions:previewBulkCompanies,functions:importBulkCompanies" --project tarang-website`. Then run `npm run hosting:deploy:testing` and verify the affected admin workflows on the hosted testing site. This is not production approval. See [use cases](use-cases.md) for acceptance criteria.
+
+### Bulk event administration
+After merge and validation, deploy `npx firebase deploy --only "functions:previewBulkEvents,functions:importBulkEvents,functions:publishBulkEvents" --project tarang-website` before `npm run hosting:deploy:testing`. Test on a private edition with sample drafts, duplicate codes, unauthorized access and incomplete publication configuration. Do not open public registration for this test.
