@@ -45,3 +45,6 @@ CSV draft import, server preview, category filter and selected publication imple
 
 ### Event master follow-up
 Draft override and CSV export implemented on feature/event-master-upsert-export, pending review, build, tests and hosted acceptance. Remaining registration design work: optional/unbounded group size with safe operational bounds, shared cross-event company quotas, gender eligibility with verified profile data, and participant/model roles. These require coordinated participant and HR validation, consent, counters, expiry and scoring; no provisional rules are activated. Copy previous edition remains pending.
+
+### Registration rule extension — optional group maximum
+Implemented on feature/event-unbounded-group-size; review, compile, automated integration and hosted acceptance pending. Existing direct group 50-person and HR 100-slot batch technical limits remain. Gender eligibility, shared cross-event company quotas and participant/model roles still require implementation. See UC-14. Do not open registration before all required eligibility and quota rules are enforced.
