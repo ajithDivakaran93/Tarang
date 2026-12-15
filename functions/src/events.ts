@@ -201,3 +201,68 @@ export function publishEditionEventHandler(database: Firestore) {
     } catch (error) { throwSanitizedCallableError(error, 'Unable to publish the event.') }
   }
 }
+
+
+export function createBulkEventHandler(database: Firestore, preview: boolean) {
+  const create = createEditionEventHandler(database)
+  return async (request: CallableRequest<unknown>) => {
+    requireAdminUid(request)
+    if (!isRecord(request.data)) invalid('Edition and rows are required.')
+    exact(request.data, ['editionId', 'rows'])
+    const editionId = identifier(request.data.editionId, 'Edition ID')
+    if (!Array.isArray(request.data.rows) || request.data.rows.length < 1 || request.data.rows.length > 20) invalid('Provide 1–20 events per batch.')
+    const editionRef = database.doc(`editions/${editionId}`)
+    requireConfigurableEdition(await editionRef.get(), editionId)
+    const seen = new Set<string>()
+    const results = []
+    for (const [index, row] of request.data.rows.entries()) {
+      try {
+        const input = parseEventInput(row)
+        if (seen.has(input.code)) {
+          results.push({ index, status: 'DUPLICATE', message: 'Repeated event code in batch.' }); continue
+        }
+        seen.add(input.code)
+        if (preview) {
+          const reservation = editionRef.collection('eventCodeReservations').doc(input.code)
+          const matches = editionRef.collection('events').where('code', '==', input.code).limit(2)
+          await database.runTransaction(async (transaction) => {
+            const [edition, reserved, existing] = await Promise.all([transaction.get(editionRef), transaction.get(reservation), transaction.get(matches)])
+            requireConfigurableEdition(edition, editionId)
+            requireCodeAvailable(reserved, existing, input.code)
+          })
+          results.push({ index, status: 'READY', message: 'Valid draft; publication requires separate review.' })
+        } else {
+          await create({ ...request, data: { editionId, event: row } })
+          results.push({ index, status: 'CREATED', message: 'Draft created.' })
+        }
+      } catch (error) {
+        const exists = error instanceof HttpsError && error.code === 'already-exists'
+        results.push({ index, status: exists ? 'EXISTS' : 'FAILED', message: error instanceof HttpsError ? error.message : 'Unable to process event.' })
+      }
+    }
+    return { results }
+  }
+}
+
+export function createBulkEventPublishHandler(database: Firestore) {
+  const publish = publishEditionEventHandler(database)
+  return async (request: CallableRequest<unknown>) => {
+    requireAdminUid(request)
+    if (!isRecord(request.data)) invalid('Edition and event IDs are required.')
+    exact(request.data, ['editionId', 'eventIds'])
+    const editionId = identifier(request.data.editionId, 'Edition ID')
+    if (!Array.isArray(request.data.eventIds) || request.data.eventIds.length < 1 || request.data.eventIds.length > 20) invalid('Provide 1–20 event IDs per batch.')
+    const eventIds = request.data.eventIds.map((id) => identifier(id, 'Event ID'))
+    if (new Set(eventIds).size !== eventIds.length) invalid('Event IDs must be unique.')
+    const results = []
+    for (const eventId of eventIds) {
+      try {
+        await publish({ ...request, data: { editionId, eventId } })
+        results.push({ eventId, status: 'PUBLISHED', message: 'Published.' })
+      } catch (error) {
+        results.push({ eventId, status: 'FAILED', message: error instanceof HttpsError ? error.message : 'Unable to publish event.' })
+      }
+    }
+    return { results }
+  }
+}
