@@ -79,9 +79,9 @@ export function EditionDetailPage({ service = publicEditionService }: { service?
           <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-1.5 ${registrationOpen ? 'bg-success' : 'bg-accent'}`} />
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-action">Registration</p>
           <h2 className="mt-3 text-2xl font-bold text-text-primary">{registrationStatusMessage(edition)}</h2>
-          <p className="mt-3 text-sm leading-6 text-text-secondary">Registration availability follows the edition lifecycle and is never inferred from dates alone.</p>
+          <p className="mt-3 text-sm leading-6 text-text-secondary">Browse the festival events and choose your entries.</p>
           {registrationOpen ? (
-            <LinkButton to={`/editions/${encodeURIComponent(edition.id)}/register`} className="mt-7 w-full">Start registration</LinkButton>
+            <LinkButton to={`/editions/${encodeURIComponent(edition.id)}/events`} className="mt-7 w-full">Explore & register</LinkButton>
           ) : (
             <div className="mt-6 rounded-xl border border-border bg-background p-4 text-sm font-medium text-text-secondary">Registration entry is unavailable for this lifecycle stage.</div>
           )}
