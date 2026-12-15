@@ -185,3 +185,5 @@ Grid-only explorer is Hosting-only. Verify old list URLs render the grid, no lay
 Coordinator group rollout: deploy createCoordinatorGroupRegistration, getGroupRoster and updateGroupRoster, Firestore rules and matching Hosting after full build/tests and security regression. Keep actual registration closed during validation. Existing invitation-based groups remain readable; no migration. Test zero roster, adding/editing/removing later, expiry, quota/capacity races, unauthorized access and old HR paths. Do not treat roster completeness as organizer verification.
 
 Participant dashboard is Hosting-only after coordinator group callables are deployed. Verify authorized test edition link, public edition selection, no membership, active/terminal entries, fees/deadline, incomplete roster, schedule error, and refresh at mobile/desktop widths. Run frontend validation before deployment.
+
+Dashboard test discovery fix: deploy listMyTestEditions callable before Hosting. No migration or rules update required. Verify authorized, unauthorized and revoked tester cases and public fallback; run build and automated checks first.
