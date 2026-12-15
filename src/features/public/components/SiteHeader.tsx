@@ -27,7 +27,7 @@ export function SiteHeader() {
           <NavLink to="/" end className={navLinkClass}>Home</NavLink>
           <NavLink to="/editions" className={navLinkClass}>Editions</NavLink>
           {canVisitWorkspace ? (
-            <NavLink to="/participant" className={navLinkClass}>Workspace</NavLink>
+            <NavLink to="/participant" className={navLinkClass}>My Dashboard</NavLink>
           ) : (
             <NavLink to="/auth" className="ml-2 inline-flex min-h-11 items-center rounded-xl bg-action px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-action-hover">Sign in</NavLink>
           )}
@@ -54,7 +54,7 @@ export function SiteHeader() {
           <NavLink to="/" end className={navLinkClass}>Home</NavLink>
           <NavLink to="/editions" className={navLinkClass}>Editions</NavLink>
           <NavLink to={canVisitWorkspace ? '/participant' : '/auth'} className={({ isActive }) => `${navLinkClass({ isActive })} bg-action text-white hover:bg-action-hover`}>
-            {canVisitWorkspace ? 'Participant workspace' : 'Sign in'}
+            {canVisitWorkspace ? 'My Dashboard' : 'Sign in'}
           </NavLink>
         </div>
       </nav>
