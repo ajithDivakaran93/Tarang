@@ -91,3 +91,6 @@ The existing maxParticipants field accepts null for GROUP only. The admin form u
 
 ### Structured gender-category eligibility
 Optional genderEligibility is OPEN/MEN/WOMEN. Legacy missing rule means OPEN; omitted CSV field preserves existing draft rule on upsert, explicit OPEN clears restriction. CSV adds an optional final column and accepts the old header. Private edition participantEligibility records are organizer-confirmed competition categories, not a global gender identity profile. Restricted entries fail closed until matched; no changes to existing confirmed entries. The verification and correction procedure must be agreed before public registration.
+
+### Shared company quota
+An edition-scoped quota links 2–20 events to one combined positive entry maximum per company. It supplements per-event limits. At capacity acquisition, sum existing held company counters across all members plus all requested entries within the same transaction. No new operational counter is required; existing cancellation and expiry release semantics apply. Pending consent does not reserve shared capacity. Admin manages quotas separately from event CSV before registration opens.
