@@ -34,3 +34,18 @@ describe('event CSV export', () => {
     expect(() => serializeEventCsv([{ ...events[0], name: '=1+1' }])).toThrow()
   })
 })
+
+describe('unbounded group size', () => {
+  it('round trips an explicit unlimited group maximum', () => {
+    const input = [...row]; input[3] = 'GROUP'; input[8] = '2'; input[9] = 'UNLIMITED'
+    const events = parseEventCsv(csv(input))
+    expect(events[0].maxParticipants).toBeNull()
+    expect(parseEventCsv(serializeEventCsv(events))).toEqual(events)
+  })
+  it('rejects unlimited individual entries and accidental blank maximums', () => {
+    for (const value of ['UNLIMITED', '']) {
+      const input = [...row]; input[9] = value
+      expect(() => parseEventCsv(csv(input))).toThrow()
+    }
+  })
+})

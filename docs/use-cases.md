@@ -74,3 +74,6 @@ Actor: admin. Preconditions: target edition DRAFT or CONFIGURATION for import; C
 
 ### UC-13 extension — controlled draft override and export
 Admin exports the edition CSV, edits it, selects CREATE/UPDATE/UPSERT, previews field changes and confirms. Match by stable edition-local code; retain document ID; blank optional fields preserve existing values. Published events cannot change; missing rows never delete events. Stale preview versions reject updates, and each successful update records a backend-only audit. Acceptance: export/import round trip, all three modes, no cross-edition writes, stale version rejection, no-op retry, audit atomicity and published protection. Clearing optional values requires individual draft editing.
+
+## UC-14 — Group size without a competition maximum
+Admin sets a group event maximum to blank in its draft form or UNLIMITED in CSV. Stored maxParticipants is null; individual events still require exactly one. Participant creation and HR draft/submission must enforce minimum and finite maximum when present. Existing technical limits remain (direct groups up to 50 total and HR batches up to 100 participant slots); larger groups require a separately reviewed staged workflow. Acceptance: null round trip, finite limits unchanged, individual null rejected, minimum enforced, technical caps enforced, no change to fees or counters.

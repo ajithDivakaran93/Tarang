@@ -85,3 +85,6 @@ Admin event list supports category filtering, CSV upload, read-only server previ
 
 ### Draft update and export extension
 Bulk import supports CREATE, UPDATE and UPSERT with preview versions. Required fields replace values; blank optional fields preserve existing values. Audit records store actor, edition, event, before/after changes and server timestamp in eventImportAudit. Export includes all events in the current edition and excludes operational data. Published rows cannot be updated. No new registration rules are enabled by this change.
+
+### Optional group maximum
+The existing maxParticipants field accepts null for GROUP only. The admin form uses blank and CSV explicitly uses UNLIMITED; blank CSV maximum is rejected. Existing numeric values retain their meaning. The existing direct group cap of 50 including initiator and HR batch bounds remain technical constraints, not competition rules. No larger roster support is added. Participant and HR validation must enforce the minimum and any finite maximum.

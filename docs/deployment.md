@@ -157,3 +157,5 @@ After reviewing and merging the matching feature PRs, validate code and deploy t
 After merge and validation, deploy `npx firebase deploy --only "functions:previewBulkEvents,functions:importBulkEvents,functions:publishBulkEvents" --project tarang-website` before `npm run hosting:deploy:testing`. Test on a private edition with sample drafts, duplicate codes, unauthorized access and incomplete publication configuration. Do not open public registration for this test.
 
 For bulk draft override deploy updated previewBulkEvents and importBulkEvents together before the matching Hosting build. Old clients with the previous request contract fail closed. Test on a private edition before actual import.
+
+Deploy the updated event configuration, bulk preview/import/publication, participant registration and company portal/batch callables together before the matching Hosting build for nullable group maximum. Use a private test edition and validate finite/unlimited group handling and existing technical bounds before opening registration. Older clients may not present null correctly; coordinated rollout required.
