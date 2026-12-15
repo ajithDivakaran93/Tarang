@@ -1,3 +1,4 @@
+import { createManageTestAccessHandler } from './testEditionAccess'
 import { createGrantModelConsentHandler } from './modelRoles'
 import { createSaveSharedQuotaHandler, createListSharedQuotasHandler } from './sharedCompanyQuota'
 import { getApps, initializeApp } from 'firebase-admin/app'
@@ -150,3 +151,5 @@ export const setParticipantEligibility = onCall(callableOptions, createSetPartic
 export const grantModelConsent = onCall(callableOptions, createGrantModelConsentHandler(database))
 export const saveSharedCompanyQuota = onCall(callableOptions, createSaveSharedQuotaHandler(database))
 export const listSharedCompanyQuotas = onCall(callableOptions, createListSharedQuotasHandler(database))
+
+export const manageTestEditionAccess = onCall(callableOptions, createManageTestAccessHandler(database))
