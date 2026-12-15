@@ -65,3 +65,6 @@ Feature branch feature/registration-ready-publication separates publication from
 
 ### Controlled test edition access
 Initial code on feature/controlled-test-edition-access: private immutable test flag, UID grant/revoke panel, Firestore read restrictions and callable access guards. UC-19. Compile, full security/rules integration, route compatibility and hosted acceptance pending; do not open test registration before these checks. Tester directory/phone lookup, reports exclusion and clone edition are follow-ups. Owner previously reports 14 Season 4 publications and shared quota working.
+
+### BUG-001 — Edition solo registration limit
+Hosted test: 9/10 individual acceptance cases passed; sixth solo registration incorrectly succeeded. Fix branch fix/edition-solo-registration-limit adds shared trusted transactional guard for direct creation and HR batch submission. Existing records counted without migration. Tests added, not executed. Deployment and hosted retest pending; release blocker remains until verified.
