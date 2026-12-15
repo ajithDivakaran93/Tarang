@@ -187,3 +187,5 @@ Coordinator group rollout: deploy createCoordinatorGroupRegistration, getGroupRo
 Participant dashboard is Hosting-only after coordinator group callables are deployed. Verify authorized test edition link, public edition selection, no membership, active/terminal entries, fees/deadline, incomplete roster, schedule error, and refresh at mobile/desktop widths. Run frontend validation before deployment.
 
 Dashboard test discovery fix: deploy listMyTestEditions callable before Hosting. No migration or rules update required. Verify authorized, unauthorized and revoked tester cases and public fallback; run build and automated checks first.
+
+Test edition Home/Edition visibility is Hosting-only after listMyTestEditions is deployed. Verify signed-in authorized tester, normal user, guest, revoked grant after reload and sign-out; public hero remains unchanged.
