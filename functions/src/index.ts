@@ -1,3 +1,4 @@
+import { createGrantModelConsentHandler } from './modelRoles'
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { onCall } from 'firebase-functions/v2/https'
@@ -144,3 +145,5 @@ export const importBulkEvents = onCall({ ...callableOptions, timeoutSeconds: 120
 export const publishBulkEvents = onCall({ ...callableOptions, timeoutSeconds: 120 }, createBulkEventPublishHandler(database))
 
 export const setParticipantEligibility = onCall(callableOptions, createSetParticipantEligibilityHandler(database))
+
+export const grantModelConsent = onCall(callableOptions, createGrantModelConsentHandler(database))
