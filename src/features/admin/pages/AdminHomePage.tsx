@@ -6,11 +6,12 @@ export function AdminHomePage() {
     <div className="space-y-6">
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Tarang administration</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">Platform foundations</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-text-secondary sm:text-base">Manage recurring festival editions and the global company directory. Operational and participant workflows are intentionally outside this milestone.</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">Festival administration</h1>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-text-secondary sm:text-base">Manage festival editions, registration records and the global company directory.</p>
       </header>
       <div className="grid gap-4 md:grid-cols-2">
         <AdminAreaCard to="/admin/editions" eyebrow="Recurring festivals" title="Edition management" description="Create editions, maintain dates and branding, and move each edition through its explicit lifecycle." />
+        <AdminAreaCard to="/admin/registrations" eyebrow="Edition operations" title="Registration management" description="Review participant and group entries, payment status, private rosters and export registration reports." />
         <AdminAreaCard to="/admin/companies" eyebrow="Global directory" title="Company Master" description="Maintain canonical company records, prevent obvious duplicates, and control active availability." />
       </div>
     </div>
