@@ -64,3 +64,5 @@ The edition settings panel uses admin-only get/save participant identity callabl
 Bulk event administration adds a feature service for preview/import/publication callables, reusing the existing event schema and transactional code reservation protocol. No new collections or client mutation permissions are needed. CSV conversion is client-side for UX; trusted handlers revalidate every submitted event and lifecycle state.
 
 Bulk event upsert extends existing preview/import callable contracts with mode and expected versions. Draft updates and edition-scoped eventImportAudit writes are atomic. CSV export uses existing admin-readable event data; no operational records are exported.
+
+Group event maxParticipants is now nullable; existing documents with numeric limits are compatible. The event schema retains the same keys. Participant and HR validation use null as no competition-specific maximum; technical request bounds remain unchanged.
