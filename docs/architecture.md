@@ -68,3 +68,5 @@ Bulk event upsert extends existing preview/import callable contracts with mode a
 Group event maxParticipants is now nullable; existing documents with numeric limits are compatible. The event schema retains the same keys. Participant and HR validation use null as no competition-specific maximum; technical request bounds remain unchanged.
 
 Gender eligibility adds optional event.genderEligibility and backend-only editions/{editionId}/participantEligibility/{uid} plus participantEligibilityAudit. Global profile schema remains unchanged. Admin category changes are transactional; registration reads the edition-specific category inside trusted mutation transactions. Legacy event documents remain supported.
+
+Shared company quotas use editions/{editionId}/eventCompanyQuotas/{quotaId} and eventQuotaMemberships/{eventId}; configuration and reverse mapping update atomically. Existing eventCompanyRegistrationCounters supply held totals; no separate quota counters or expiry migration.
