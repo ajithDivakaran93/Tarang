@@ -20,7 +20,7 @@ const textareaClass = 'min-h-28 w-full rounded-xl border border-border bg-surfac
 export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { event?: FestivalEvent; isSaving: boolean; errors: EventValidationErrors; submitError?: string; onSubmit(input: FestivalEventInput): Promise<void> }) {
   const [value, setValue] = useState(() => ({
     name: event?.name ?? '', code: event?.code ?? '', category: event?.category ?? '', type: event?.type ?? 'INDIVIDUAL', mode: event?.mode ?? 'LIVE',
-    description: event?.description ?? '', rules: event?.rules ?? '', eligibility: event?.eligibility ?? '',
+    description: event?.description ?? '', rules: event?.rules ?? '', eligibility: event?.eligibility ?? '', genderEligibility: event?.genderEligibility ?? 'OPEN',
     minParticipants: String(event?.minParticipants ?? 1), maxParticipants: event ? String(event.maxParticipants ?? '') : '1', maxEntriesPerParticipant: String(event?.maxEntriesPerParticipant ?? 1),
     maxEntriesPerCompany: event?.maxEntriesPerCompany ? String(event.maxEntriesPerCompany) : '', capacity: event?.capacity ? String(event.capacity) : '', feeRupees: event ? String(event.feeAmountPaise / 100) : '0',
     registrationOpenAt: localDate(event?.registrationOpenAt), registrationCloseAt: localDate(event?.registrationCloseAt), startsAt: localDate(event?.startsAt), endsAt: localDate(event?.endsAt),
@@ -37,7 +37,7 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
     })
     await onSubmit({
       name: value.name, code: value.code, category: value.category, type: value.type as FestivalEventInput['type'], mode: value.mode as FestivalEventInput['mode'],
-      description: value.description, rules: value.rules, eligibility: value.eligibility,
+      description: value.description, rules: value.rules, eligibility: value.eligibility, genderEligibility: value.genderEligibility as FestivalEventInput['genderEligibility'],
       minParticipants: Number(value.minParticipants), maxParticipants: numeric(value.maxParticipants), maxEntriesPerParticipant: Number(value.maxEntriesPerParticipant),
       maxEntriesPerCompany: numeric(value.maxEntriesPerCompany), capacity: numeric(value.capacity), feeAmountPaise: Math.round(Number(value.feeRupees) * 100),
       registrationOpenAt: value.registrationOpenAt ? new Date(value.registrationOpenAt) : null, registrationCloseAt: value.registrationCloseAt ? new Date(value.registrationCloseAt) : null,
@@ -62,6 +62,7 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
           </div>
           <div className="md:col-span-2"><FormField htmlFor="event-description" label="Description" error={errors.description}><textarea id="event-description" disabled={locked} value={value.description} maxLength={2000} onChange={(e) => set('description', e.target.value)} className={textareaClass} /></FormField></div>
           <div><FormField htmlFor="event-rules" label="Rules" error={errors.rules}><textarea id="event-rules" disabled={locked} value={value.rules} maxLength={5000} onChange={(e) => set('rules', e.target.value)} className={textareaClass} /></FormField></div>
+          <FormField htmlFor="event-gender" label="Gender eligibility" error={errors.genderEligibility}><select id="event-gender" disabled={locked} value={value.genderEligibility} onChange={(e) => set('genderEligibility', e.target.value)} className="min-h-12 w-full rounded-xl border border-border bg-surface px-4"><option value="OPEN">Open to all</option><option value="MEN">Men only</option><option value="WOMEN">Women only</option></select></FormField>
           <div><FormField htmlFor="event-eligibility" label="Eligibility" error={errors.eligibility}><textarea id="event-eligibility" disabled={locked} value={value.eligibility} maxLength={1000} onChange={(e) => set('eligibility', e.target.value)} className={textareaClass} /></FormField></div>
         </div>
       </Panel>
