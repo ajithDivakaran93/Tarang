@@ -106,3 +106,6 @@ Participant browses compact programme cards with category motif, event title, on
 
 ### UC-20 — Compact programme controls
 Participants switch Grid/List layouts, combine search/category/type, and clear active filters without losing their selected layout. URL retains view and filter state. Missing event information is summarized without hiding available rules or eligibility. Verify desktop single-row toolbar, mobile wrapping, keyboard controls, long categories/titles, empty results, registration actions and return navigation. No domain or authorization changes.
+
+### UC-20 — Grid-only programme (supersedes layout switching)
+Participants browse one responsive grid; no Grid/List controls. Existing search, category/type filters, clear filters and registration actions remain. Old view parameters are ignored and removed on filter changes. Acceptance: grid only at all widths, legacy list URL still displays grid, filters and registration work unchanged.
