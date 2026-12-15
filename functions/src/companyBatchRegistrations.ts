@@ -1,3 +1,4 @@
+import { reserveSoloSlots } from './soloRegistrationLimit'
 import { requireTestAccess } from './testEditionAccess'
 import { readRequiredModel, modelAssignmentRef } from './modelRoles'
 import { requireSharedCompanyQuota } from './sharedCompanyQuota'
@@ -131,6 +132,9 @@ export function submitCompanyBatchHandler(database: Firestore) {
           contracts.push({ id: registrationIds[index], editionId, eventId: item.eventId, eventCodeSnapshot: event.code, eventNameSnapshot: event.name, type: event.type, participantIds: item.participantUserIds, participantTarangIds: memberships.map((membership) => membership.tarangId), confirmedParticipantIds: [], pendingParticipantIds: item.participantUserIds, initiatorUserId: uid, companyId, companyNameSnapshot: authority.company.name, origin: 'COMPANY', paymentResponsibility: { type: 'COMPANY', userId: null, companyId, batchId }, paymentOrderId: null, amountPaise: event.feeAmountPaise, currency: 'INR', status: 'PENDING_MEMBER_CONFIRMATION', paymentStatus: 'NOT_STARTED', idempotencyKey: `company:${batchId}:${index}`, expiresAt: consentExpiry.toDate(), cancelledAt: null, cancelledByUid: null })
         }
         if (total !== batch.totalAmountPaise) throw new HttpsError('failed-precondition', 'Batch pricing changed. Revalidate the draft batch.')
+        const soloAdditions = new Map<string, number>()
+        for (const contract of contracts) if (contract.type === 'INDIVIDUAL') increment(soloAdditions, contract.participantIds[0])
+        await reserveSoloSlots(database, transaction, editionId, soloAdditions)
         for (const [index, contract] of contracts.entries()) {
           transaction.create(registrationRefs[index], registrationDocument(contract, now))
           const model = models[index]
