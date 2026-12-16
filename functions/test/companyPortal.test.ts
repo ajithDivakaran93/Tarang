@@ -7,6 +7,7 @@ import {
   createCompanyBatchHandler,
   createCompanyInvitationHandler,
   previewCompanyBatchHandler,
+  getCompanyPortalHandler,
   requestCompanyAccountHandler,
   revokeCompanyInvitationHandler,
   reviewCompanyAccountHandler,
@@ -51,6 +52,17 @@ describe('Company Portal trusted workflows', () => {
     await expect(review(call('not-admin', { editionId: EDITION, companyId: COMPANY, decision: 'APPROVE' }))).rejects.toMatchObject({ code: 'permission-denied' })
     await review(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'APPROVE' }, true))
     expect((await database.doc(`editions/${EDITION}/companyAccounts/${COMPANY}/roleAssignments/owner`).get()).data()).toMatchObject({ role: 'COMPANY_ADMIN', status: 'ACTIVE' })
+  })
+
+  it('loads the approved requester workspace and hides company data from unassigned users', async () => {
+    const getPortal = getCompanyPortalHandler(database)
+    await requestCompanyAccountHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY }))
+    expect((await getPortal(call('owner', { editionId: EDITION }))).accounts).toMatchObject([{ status: 'PENDING', role: null }])
+    await reviewCompanyAccountHandler(database)(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'APPROVE' }, true))
+    expect((await getPortal(call('owner', { editionId: EDITION }))).accounts).toMatchObject([{ companyId: COMPANY, status: 'APPROVED', role: 'COMPANY_ADMIN' }])
+    expect(await getPortal(call('associate', { editionId: EDITION }))).toEqual({ accounts: [], associates: [], invitations: [], batches: [] })
+    await reviewCompanyAccountHandler(database)(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'REVOKE' }, true))
+    await expect(getPortal(call('owner', { editionId: EDITION }))).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
   it('prevents approval for inactive Company Master and revokes portal authority', async () => {
