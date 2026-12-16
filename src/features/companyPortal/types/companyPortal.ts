@@ -1,3 +1,5 @@
+import type { EventRegistrationType, EventRegistrationOrigin, EventRegistrationStatus, RegistrationPaymentStatus } from '../../registrations/types/eventRegistration'
+
 export const COMPANY_ACCOUNT_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'REVOKED'] as const
 export const COMPANY_ROLES = ['COMPANY_ADMIN', 'HR'] as const
 export const COMPANY_ASSOCIATE_STATUSES = ['PENDING_VERIFICATION', 'VERIFIED', 'REVOKED'] as const
@@ -105,4 +107,27 @@ export interface CompanyBatchSubmissionResult {
 export interface CompanyCheckoutPreparation extends CompanyBatchSubmissionResult {
   paymentResponsibility: { type: 'COMPANY'; companyId: string; batchId: string }
   paymentOrderId: null
+}
+
+/** Read-only directory; edition membership is not HR verification. */
+export interface CompanyDirectoryEmployee {
+  userId: string
+  tarangId: string
+  fullName: string
+}
+export interface CompanyDirectoryRegistration {
+  id: string
+  eventId: string
+  eventName: string
+  type: EventRegistrationType
+  origin: EventRegistrationOrigin
+  participantTarangIds: string[]
+  status: EventRegistrationStatus
+  paymentStatus: RegistrationPaymentStatus
+  amountPaise: number
+}
+export interface CompanyDirectoryPage {
+  employees: CompanyDirectoryEmployee[]
+  registrations: CompanyDirectoryRegistration[]
+  nextCursor: string | null
 }

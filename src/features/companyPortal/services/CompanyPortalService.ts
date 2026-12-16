@@ -1,9 +1,13 @@
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '@/lib/firebase/client'
 import type { CompanyBatchInput, CompanyBatchUpdateInput, CompanyPortalGateway } from '../types/gateway'
-import type { CompanyAccountSummary, CompanyBatchPreview, CompanyBatchSubmissionResult, CompanyCheckoutPreparation, CompanyPortalSnapshot, CompanyRole } from '../types/companyPortal'
+import type { CompanyAccountSummary, CompanyDirectoryPage, CompanyBatchPreview, CompanyBatchSubmissionResult, CompanyCheckoutPreparation, CompanyPortalSnapshot, CompanyRole } from '../types/companyPortal'
 
 export class FirebaseCompanyPortalService implements CompanyPortalGateway {
+  listDirectory(editionId: string, companyId: string, kind: 'employees' | 'registrations', cursor: string | null) {
+    return httpsCallable<{ editionId: string; companyId: string; kind: string; cursor: string | null }, CompanyDirectoryPage>(functions, 'listCompanyDirectory')({ editionId, companyId, kind, cursor }).then(result => result.data)
+  }
+
   snapshot(editionId: string) {
     return httpsCallable<{ editionId: string }, CompanyPortalSnapshot>(functions, 'getCompanyPortal')({ editionId }).then((result) => result.data)
   }

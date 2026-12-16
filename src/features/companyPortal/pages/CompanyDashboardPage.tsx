@@ -9,7 +9,7 @@ import { Button } from '@/shared/ui/Button'
 import { Panel } from '@/shared/ui/Panel'
 import { StatusBadge } from '@/shared/ui/StatusBadge'
 import { companyPortalService } from '../services/companyPortalServiceInstance'
-import type { CompanyBatchItemInput, CompanyBatchPreview, CompanyPortalSnapshot } from '../types/companyPortal'
+import type { CompanyBatchItemInput, CompanyBatchPreview, CompanyDirectoryEmployee, CompanyDirectoryRegistration, CompanyPortalSnapshot } from '../types/companyPortal'
 
 const formatCurrency = (amountPaise: number) => new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -27,6 +27,8 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
   const [tab,setTab]=useState<'overview'|'employees'|'bulk'|'registrations'|'payments'>('overview')
   const [companyId,setCompanyId]=useState('')
   const [employeeSearch,setEmployeeSearch]=useState('')
+  const [registrationFilter,setRegistrationFilter]=useState('')
+  const [directory,setDirectory]=useState<{companyId:string; status:'loading'|'ready'|'error'; employees:CompanyDirectoryEmployee[]; registrations:CompanyDirectoryRegistration[]} | null>(null)
   const [eventSearch,setEventSearch]=useState('')
   const [snapshot, setSnapshot] = useState<CompanyPortalSnapshot | null>(null)
   const [events, setEvents] = useState<FestivalEvent[]>([])
@@ -74,12 +76,50 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
   useEffect(() => { void refresh(); return ()=>{refreshSequence.current+=1} }, [refresh])
 
   const account = companyId ? snapshot?.accounts.find(item=>item.companyId===companyId) : snapshot?.accounts.find(item=>item.status==='APPROVED' && item.role!==null) ?? snapshot?.accounts[0]
+  const authorizedCompanyId = account?.status === 'APPROVED' && account.role !== null ? account.companyId : ''
+  useEffect(() => {
+    if (!authorizedCompanyId || !snapshot) return
+    let cancelled = false
+    async function loadDirectory() {
+      setDirectory({companyId:authorizedCompanyId,status:'loading',employees:[],registrations:[]})
+      const loadKind = async (kind:'employees'|'registrations') => {
+        const employees:CompanyDirectoryEmployee[]=[]
+        const registrations:CompanyDirectoryRegistration[]=[]
+        let cursor:string|null=null
+        do {
+          const page = await companyPortalService.listDirectory(editionId,authorizedCompanyId,kind,cursor)
+          if (cancelled) return {employees:[],registrations:[]}
+          employees.push(...page.employees)
+          registrations.push(...page.registrations)
+          if (page.nextCursor !== null && page.nextCursor === cursor) throw new Error('Invalid directory cursor')
+          cursor=page.nextCursor
+        } while(cursor!==null)
+        return {employees,registrations}
+      }
+      try {
+        const [members,entries]=await Promise.all([loadKind('employees'),loadKind('registrations')])
+        if(!cancelled)setDirectory({companyId:authorizedCompanyId,status:'ready',employees:members.employees,registrations:entries.registrations})
+      } catch {
+        if(!cancelled)setDirectory({companyId:authorizedCompanyId,status:'error',employees:[],registrations:[]})
+      }
+    }
+    void loadDirectory()
+    return ()=>{cancelled=true}
+  },[editionId,authorizedCompanyId,snapshot])
+  const currentDirectory = directory?.companyId === authorizedCompanyId ? directory : null
+  const directoryReady = currentDirectory?.status === 'ready'
+  const directoryMembers = currentDirectory?.status === 'ready' ? currentDirectory.employees : []
+  const companyRegistrations = currentDirectory?.status === 'ready' ? currentDirectory.registrations : []
+  const namesByTarangId = new Map(directoryMembers.map(member=>[member.tarangId,member.fullName]))
+  const registrationEvents = [...new Map(companyRegistrations.map(row=>[row.eventId,row.eventName])).entries()].sort((a,b)=>a[1].localeCompare(b[1]))
+  const displayedRegistrations = companyRegistrations.filter(row=>!registrationFilter||row.eventId===registrationFilter)
   const scoped = useMemo(()=>snapshot&&account ? scopeCompanyPortal(snapshot,account.companyId) : {associates:[],invitations:[],batches:[]},[snapshot,account])
   const verified = scoped.associates.filter(item=>item.status==='VERIFIED')
   const matches = (value:string,query:string)=>value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   const visibleEmployees = scoped.associates.filter(item=>matches(item.fullName+' '+item.tarangId,employeeSearch))
+  const visibleDirectoryMembers = directoryMembers.filter(item=>matches(item.fullName+' '+item.tarangId,employeeSearch))
   const totals = summarizeCompanyBatches(scoped.batches,new Date())
-  function switchCompany(id:string){if(draftItems.length&&!window.confirm('Discard unsaved changes and switch company?'))return;setCompanyId(id);setDraftItems([]);setPreview(null);setEditingBatchId('');setSelectedAssociates([]);setSelectedEvent('');setInviteLink('');setNotice('');setError('');setRequestKey('company-batch-'+crypto.randomUUID());setTab('overview')}
+  function switchCompany(id:string){if(draftItems.length&&!window.confirm('Discard unsaved changes and switch company?'))return;setCompanyId(id);setRegistrationFilter('');setDraftItems([]);setPreview(null);setEditingBatchId('');setSelectedAssociates([]);setSelectedEvent('');setInviteLink('');setNotice('');setError('');setRequestKey('company-batch-'+crypto.randomUUID());setTab('overview')}
 
   async function invite(type: 'ASSOCIATE' | 'REPRESENTATIVE') {
     if (!account) return
@@ -232,7 +272,8 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
       <header className="rounded-panel bg-public-purple p-6 text-white sm:p-8"><p className="text-xs font-bold uppercase tracking-widest text-festival-cyan">Company / HR workspace</p><h1 className="mt-2 text-3xl font-bold">{account.companyName}</h1><p className="mt-2 text-sm text-white/80">Approved company account · {account.role?.replace('_',' ')}</p></header>
       <div className="flex flex-wrap items-center justify-between gap-3"><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary" to="/company">← Company editions</Link>{snapshot.accounts.filter(a=>a.status==='APPROVED' && a.role!==null).length>1&&<label className="text-sm font-semibold">Company <select disabled={Boolean(busy)} className="min-h-11 max-w-full rounded-lg border border-border bg-surface px-3" value={account.companyId} onChange={e=>switchCompany(e.target.value)}>{snapshot.accounts.filter(a=>a.status==='APPROVED' && a.role!==null).map(a=><option key={a.companyId} value={a.companyId}>{a.companyName}</option>)}</select></label>}<Button variant="secondary" disabled={Boolean(busy)} onClick={()=>void refresh()}>Refresh</Button></div>
       <nav aria-label="Company workspace sections" className="flex flex-wrap gap-2 border-b border-border pb-2">{([['overview','Overview'],['employees','Employees'],['bulk','Bulk Registration'],['registrations','Registrations'],['payments','Payments']] as const).map(([id,name])=><button key={id} type="button" aria-pressed={tab===id} disabled={Boolean(busy)} onClick={()=>{setTab(id);setError('');setNotice('')}} className={'min-h-11 rounded-lg px-3 text-sm font-semibold '+(tab===id?'bg-primary text-text-on-primary':'text-text-secondary hover:bg-background')}>{name}</button>)}</nav>
-      {tab==='overview'&&<><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Linked employees',scoped.associates.length],['Verified employees',verified.length],['Draft batches',totals.drafts],['Awaiting consent',totals.awaitingConsent],['Confirmed batch entries',totals.confirmed],['Payment-ready batches',totals.readyCount]].map(([name,value])=><Panel key={name} className="p-4"><p className="text-xs font-semibold text-text-secondary">{name}</p><p className="mt-2 text-2xl font-bold text-primary">{value}</p></Panel>)}</div><Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Consolidated fees ready for payment</h2><p className="text-3xl font-bold text-primary">{formatCurrency(totals.readyFees)}</p><p className="text-sm text-text-secondary">Only unexpired, payment-ready HR batches in the loaded workspace are included.</p><Button onClick={()=>setTab('payments')}>Review fees</Button><p className="text-xs text-text-secondary">Independent employee registrations are not included in these batch statistics. The current service returns up to 100 linked employees and 100 batches per company.</p></Panel></>}
+      {tab==='overview'&&<><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Company participants',directoryReady?directoryMembers.length:'—'],['Event registrations',directoryReady?companyRegistrations.length:'—'],['Verified employees',verified.length],['Draft batches',totals.drafts],['Awaiting consent',totals.awaitingConsent],['Confirmed event entries',directoryReady?companyRegistrations.filter(row=>row.status==='CONFIRMED').length:'—'],['Payment-ready batches',totals.readyCount]].map(([name,value])=><Panel key={name} className="p-4"><p className="text-xs font-semibold text-text-secondary">{name}</p><p className="mt-2 text-2xl font-bold text-primary">{value}</p></Panel>)}</div><Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Consolidated fees ready for payment</h2><p className="text-3xl font-bold text-primary">{formatCurrency(totals.readyFees)}</p><p className="text-sm text-text-secondary">Only unexpired, payment-ready HR batches in the loaded workspace are included.</p><Button onClick={()=>setTab('payments')}>Review fees</Button><p className="text-xs text-text-secondary">Event counts include direct and company-origin entries. HR draft and payment totals remain separate and do not include participant-paid fees.</p></Panel></>}
+      {currentDirectory?.status==='error' && <Alert tone="error">Company participant and registration data could not be loaded. Refresh to try again.</Alert>}
       {eventError && <Alert tone="info">{eventError}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
@@ -243,7 +284,9 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
           <div className="mt-5 flex flex-wrap gap-3"><Button onClick={() => void invite('ASSOCIATE')} isLoading={busy === 'invite-ASSOCIATE'} disabled={Boolean(busy)}>Invite employee</Button>{account.role === 'COMPANY_ADMIN' && <Button variant="secondary" disabled={Boolean(busy)} onClick={() => void invite('REPRESENTATIVE')}>Invite HR representative</Button>}</div>
           {inviteLink && <div className="mt-4"><label className="text-sm font-semibold" htmlFor="invite-link">Copy this link securely</label><input id="invite-link" readOnly value={inviteLink} className="mt-2 min-h-12 w-full rounded-xl border border-border bg-background px-4" /></div>}
           <div className="mt-4 space-y-2">{scoped.invitations.filter((item) => item.status === 'ACTIVE').map((invitation) => <div key={invitation.id} className="flex items-center justify-between gap-3 rounded-xl bg-background p-3 text-sm"><span>{invitation.type.replace('_', ' ')} · expires {new Date(invitation.expiresAt).toLocaleDateString('en-IN')}</span><Button variant="ghost" disabled={Boolean(busy)} onClick={() => void revokeInvitation(invitation.id)}>Revoke</Button></div>)}</div>
-          <label className="mt-5 block text-sm font-semibold">Search employees<input className="mt-2 min-h-11 w-full rounded-lg border border-border bg-surface px-3" type="search" value={employeeSearch} onChange={e=>setEmployeeSearch(e.target.value)} placeholder="Name or Tarang ID"/></label><div className="mt-6 space-y-3">{!visibleEmployees.length&&<p className="text-sm text-text-secondary">No matching linked employees.</p>}{visibleEmployees.map((associate) => <div key={associate.userId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="font-bold">{associate.fullName}</p><p className="text-sm text-text-secondary">{associate.tarangId}</p></div><div className="flex items-center gap-2"><StatusBadge>{associate.status.replaceAll('_', ' ')}</StatusBadge>{associate.status === 'PENDING_VERIFICATION' && <Button variant="secondary" disabled={Boolean(busy)} onClick={() => void verify(associate.userId, 'VERIFY')}>Verify</Button>}{associate.status === 'VERIFIED' && <Button variant="ghost" disabled={Boolean(busy)} onClick={() => void verify(associate.userId, 'REVOKE')}>Revoke</Button>}</div></div>)}</div>
+          <label className="mt-5 block text-sm font-semibold">Search employees<input className="mt-2 min-h-11 w-full rounded-lg border border-border bg-surface px-3" type="search" value={employeeSearch} onChange={e=>setEmployeeSearch(e.target.value)} placeholder="Name or Tarang ID"/></label><div className="mt-5 space-y-3"><h3 className="font-bold text-primary">Company participants</h3><p className="text-sm text-text-secondary">People who selected this company when joining this edition. Listing here does not grant HR verification.</p>
+          {!directoryReady ? <p role="status" className="text-sm text-text-secondary">{currentDirectory?.status==='error'?'Directory unavailable.':'Loading company participants…'}</p> : visibleDirectoryMembers.length===0 ? <p className="text-sm text-text-secondary">No matching company participants.</p> : visibleDirectoryMembers.map(member=><div key={member.userId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="font-bold">{member.fullName}</p><p className="text-sm text-text-secondary">{member.tarangId}</p></div><StatusBadge>{scoped.associates.find(item=>item.userId===member.userId)?.status.replaceAll('_',' ')??'Company linked'}</StatusBadge></div>)}</div>
+          <h3 className="mt-6 font-bold text-primary">HR associate verification</h3><div className="mt-6 space-y-3">{!visibleEmployees.length&&<p className="text-sm text-text-secondary">No matching linked employees.</p>}{visibleEmployees.map((associate) => <div key={associate.userId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4"><div><p className="font-bold">{associate.fullName}</p><p className="text-sm text-text-secondary">{associate.tarangId}</p></div><div className="flex items-center gap-2"><StatusBadge>{associate.status.replaceAll('_', ' ')}</StatusBadge>{associate.status === 'PENDING_VERIFICATION' && <Button variant="secondary" disabled={Boolean(busy)} onClick={() => void verify(associate.userId, 'VERIFY')}>Verify</Button>}{associate.status === 'VERIFIED' && <Button variant="ghost" disabled={Boolean(busy)} onClick={() => void verify(associate.userId, 'REVOKE')}>Revoke</Button>}</div></div>)}</div>
         </Panel></div>
         <div hidden={tab!=='bulk'}><Panel className="p-6">
           <h2 className="text-xl font-bold text-primary">Bulk registration builder</h2>
@@ -258,6 +301,13 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
           {preview && <div className="mt-5 rounded-xl bg-background p-4"><p className="font-bold">Trusted total: {formatCurrency(preview.totalAmountPaise)}</p>{preview.items.map((item) => <p key={item.index} className={`mt-2 text-sm ${item.valid ? 'text-success' : 'text-error'}`}>{item.valid ? 'Entry is valid.' : item.message}</p>)}<Button className="mt-4" disabled={preview.items.some((item) => !item.valid) || Boolean(busy)} isLoading={busy === 'save'} onClick={() => void saveBatch()}>{editingBatchId ? 'Update reviewed draft' : 'Save reviewed draft'}</Button></div>}
         </Panel>
       </div>
+      {tab==='registrations'&&<Panel className="space-y-4 p-6"><h2 className="text-xl font-bold text-primary">Company event registrations</h2><p className="text-sm text-text-secondary">Independent and HR-origin event entries for this edition. Draft batches are listed separately.</p>
+        {!directoryReady?<p role="status">{currentDirectory?.status==='error'?'Registration directory unavailable.':'Loading company registrations…'}</p>:<>
+          <label className="block text-sm font-semibold">Filter by event<select className="mt-2 min-h-11 w-full rounded-lg border border-border bg-surface px-3" value={registrationFilter} onChange={e=>setRegistrationFilter(e.target.value)}><option value="">All events</option>{registrationEvents.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+          <p className="text-sm text-text-secondary">{displayedRegistrations.length} event entries</p>
+          {displayedRegistrations.length===0?<p>No matching event registrations.</p>:displayedRegistrations.map(row=><div key={row.id} className="rounded-xl border border-border p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-bold">{row.eventName}</p><p className="text-sm text-text-secondary">{row.type==='INDIVIDUAL'?'Individual':'Group'} · {row.origin==='PARTICIPANT'?'Independent registration':'HR registration'}</p></div><StatusBadge>{row.status.replaceAll('_',' ')}</StatusBadge></div><p className="mt-2 text-sm">{row.participantTarangIds.map(id=>namesByTarangId.has(id)?namesByTarangId.get(id)+' · '+id:id).join(', ')}</p><p className="mt-2 text-sm text-text-secondary">{formatCurrency(row.amountPaise)} · Payment: {row.paymentStatus.replaceAll('_',' ')}</p></div>)}
+        </>}
+      </Panel>}
       <div hidden={tab!=='registrations'&&tab!=='payments'}><Panel className="p-6">
         <h2 className="text-xl font-bold text-primary">{tab==='payments'?'Consolidated payments':'HR registration batches'}</h2>{tab==='payments'&&<p className="mt-2 text-sm text-text-secondary">Ready for payment: {formatCurrency(totals.readyFees)}</p>}
         {scoped.batches.filter(b=>tab!=='payments'||['READY_FOR_PAYMENT','PENDING_PAYMENT','CONFIRMED'].includes(b.status)).length === 0 ? <p className="mt-3 text-text-secondary">No company batches yet.</p> : <div className="mt-4 space-y-3">{scoped.batches.filter(b=>tab!=='payments'||['READY_FOR_PAYMENT','PENDING_PAYMENT','CONFIRMED'].includes(b.status)).map((batch) => <div key={batch.id} className="rounded-xl border border-border p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono text-xs">{batch.id.slice(0, 16)}…</p><p className="mt-2 font-semibold">{batch.itemCount} entr{batch.itemCount === 1 ? 'y' : 'ies'} · {formatCurrency(batch.totalAmountPaise)}</p><p className="mt-1 text-sm text-text-secondary">Consent: {batch.consentAcceptedCount}/{batch.consentRequiredCount}{batch.failureReason ? ` · ${batch.failureReason.replaceAll('_', ' ')}` : ''}</p></div><StatusBadge>{batch.status.replaceAll('_', ' ')}</StatusBadge></div>{batch.expiresAt&&<p className="mt-2 text-xs text-text-secondary">Deadline: {new Date(batch.expiresAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>}<details className="mt-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-primary">View batch entries</summary>{batch.items.map((item,index)=><div key={index} className="border-t border-border py-2 text-sm"><p className="font-semibold">{events.find(e=>e.id===item.eventId)?.name??item.eventId} · {formatCurrency(item.amountPaise)}</p><p className="text-text-secondary">{item.participantUserIds.map(id=>scoped.associates.find(a=>a.userId===id)?.fullName??'Employee unavailable').join(', ')}</p></div>)}</details><div className="mt-3 flex flex-wrap gap-2">{batch.status === 'DRAFT' && <><Button variant="secondary" disabled={Boolean(busy)} onClick={() => editBatch(batch)}>Edit draft</Button><Button isLoading={busy === `submit-${batch.id}`} disabled={Boolean(busy)} onClick={() => void submitBatch(batch.id)}>Submit for consent</Button></>}{batch.status === 'READY_FOR_PAYMENT' && <Button isLoading={busy === `checkout-${batch.id}`} disabled={Boolean(busy)} onClick={() => void prepareCheckout(batch.id)}>Prepare checkout</Button>}</div></div>)}</div>}

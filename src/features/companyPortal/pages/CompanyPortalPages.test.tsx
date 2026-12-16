@@ -7,7 +7,7 @@ import { AcceptCompanyInvitationPage } from './AcceptCompanyInvitationPage'
 import { CompanyDashboardPage } from './CompanyDashboardPage'
 
 const mocks = vi.hoisted(() => ({
-  listCompanies: vi.fn(), requestAccount: vi.fn(), acceptInvitation: vi.fn(), snapshot: vi.fn(), listEvents: vi.fn(),
+  listDirectory: vi.fn(), listCompanies: vi.fn(), requestAccount: vi.fn(), acceptInvitation: vi.fn(), snapshot: vi.fn(), listEvents: vi.fn(),
   createInvitation: vi.fn(), revokeInvitation: vi.fn(), verifyAssociate: vi.fn(), previewBatch: vi.fn(), createBatch: vi.fn(),
   updateBatch: vi.fn(), submitBatch: vi.fn(), prepareCheckout: vi.fn(),
 }))
@@ -15,7 +15,7 @@ vi.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({ session: { s
 vi.mock('@/features/company/services/companyServiceInstance', () => ({ companyService: { list: mocks.listCompanies } }))
 vi.mock('@/features/events/services/eventServiceInstance', () => ({ eventService: { listPublished: mocks.listEvents } }))
 vi.mock('../services/companyPortalServiceInstance', () => ({ companyPortalService: {
-  requestAccount: mocks.requestAccount, acceptInvitation: mocks.acceptInvitation, snapshot: mocks.snapshot, createInvitation: mocks.createInvitation,
+  listDirectory: mocks.listDirectory, requestAccount: mocks.requestAccount, acceptInvitation: mocks.acceptInvitation, snapshot: mocks.snapshot, createInvitation: mocks.createInvitation,
   revokeInvitation: mocks.revokeInvitation, verifyAssociate: mocks.verifyAssociate, previewBatch: mocks.previewBatch, createBatch: mocks.createBatch,
   updateBatch: mocks.updateBatch, submitBatch: mocks.submitBatch, prepareCheckout: mocks.prepareCheckout,
 } }))
@@ -26,6 +26,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.listCompanies.mockResolvedValue([{ id: 'company-a', name: 'Active Co', status: 'ACTIVE' }, { id: 'company-b', name: 'Inactive Co', status: 'INACTIVE' }])
   mocks.listEvents.mockResolvedValue([])
+  mocks.listDirectory.mockResolvedValue({ employees: [], registrations: [], nextCursor: null })
   mocks.snapshot.mockResolvedValue({ accounts: [{ editionId: 'edition-a', companyId: 'company-a', companyName: 'Active Co', status: 'APPROVED', requestedByUid: 'owner', approvedByUid: 'admin', reviewedAt: new Date().toISOString(), role: 'COMPANY_ADMIN' }], associates: [], invitations: [], batches: [] })
 })
 
@@ -44,7 +45,7 @@ describe('Company Portal pages', () => {
 
   it('renders an approved workspace without implying payment or registration success', async () => {
     route('/company/editions/edition-a', <CompanyDashboardPage />)
-    expect(await screen.findByRole('heading', { name: 'Active Co' })).toBeInTheDocument(); expect(screen.getByText(/Linked employees/)).toBeInTheDocument(); expect(screen.getByText(/Payment settlement remains disabled/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Active Co' })).toBeInTheDocument(); expect(screen.getByText('Event registrations')).toBeInTheDocument(); expect(screen.getByText(/Payment settlement remains disabled/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
   })
 
   it('keeps the approved workspace accessible when published events fail to load', async () => {
@@ -68,6 +69,23 @@ describe('Company Portal pages', () => {
     expect(await screen.findByText(/no active company role/)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Active Co' })).not.toBeInTheDocument()
     expect(mocks.listEvents).not.toHaveBeenCalled()
+  })
+
+  it('shows company-linked participants and independent entries without HR invites', async () => {
+    const user = userEvent.setup()
+    mocks.listDirectory.mockImplementation(async (_edition:string,_company:string,kind:string,cursor:string|null) => kind==='employees'
+      ? { employees: cursor ? [{userId:'second',tarangId:'TRG-002',fullName:'Second Employee'}] : [{userId:'owner',tarangId:'TRG-001',fullName:'Company Owner'}], registrations:[], nextCursor:cursor?null:'owner' }
+      : { employees:[], registrations:[{id:'reg-1',eventId:'event-a',eventName:'Solo Song',type:'INDIVIDUAL',origin:'PARTICIPANT',participantTarangIds:['TRG-001'],status:'CONFIRMED',paymentStatus:'NOT_REQUIRED',amountPaise:0}], nextCursor:null })
+    route('/company/editions/edition-a', <CompanyDashboardPage />)
+    await user.click(await screen.findByRole('button',{name:'Employees'}))
+    expect(await screen.findByText('Company Owner')).toBeInTheDocument()
+    expect(screen.getByText('Second Employee')).toBeInTheDocument()
+    expect(screen.queryByRole('button',{name:'Verify'})).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button',{name:'Registrations'}))
+    expect(await screen.findByText(/Independent registration/)).toBeInTheDocument()
+    expect(screen.getByText(/Company Owner · TRG-001/)).toBeInTheDocument()
+    expect(screen.getByText(/Independent registration/)).toBeInTheDocument()
+    expect(mocks.listDirectory).toHaveBeenCalledWith('edition-a','company-a','employees','owner')
   })
 
   it('submits a saved draft through the trusted batch callable', async () => {

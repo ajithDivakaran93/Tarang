@@ -196,3 +196,5 @@ All required participants must accept. Final consent revalidates account/role, a
 ## TBD
 
 Provisional-user matching/claim/merge; participant-identity policy administration; allocator deployment/recovery; audited company-request reservation recovery/migration; legacy duplicate Company Master remediation and production reservation rollout audit; exceptional edition reopen; edition cloning; race-free edition-code reservation; machine-readable event eligibility; payment settlement/refund transitions; staged/chunked company batches above the atomic limit; chest-number uniqueness; judge assignment/anonymity; result corrections/audit; and retention.
+
+Company directory derives rows from existing `editions/{editionId}/memberships` and `editions/{editionId}/eventRegistrations` by canonical companyId. No new stored collections, backfill or verification flags. Registration attribution is the immutable recorded company at entry creation; actual entries count one per registration record regardless of origin or group size, separate from batch drafts.
