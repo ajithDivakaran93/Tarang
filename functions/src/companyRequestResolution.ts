@@ -1,3 +1,4 @@
+import { requireMappedHrIdentity } from './hrClaimIdentity'
 import {
   FieldValue,
   type DocumentReference,
@@ -285,6 +286,7 @@ export function createResolveCompanyRequestHandler(database: Firestore) {
           ? await transaction.get(companyRef)
           : null
         requireEligibleGlobalUser(userSnapshot, participantUid)
+        await requireMappedHrIdentity(database,transaction,input.editionId,[participantUid])
         requireEligibleEdition(editionSnapshot, input.editionId)
         if (parseExistingMembership(membershipSnapshot, input.editionId, participantUid)) {
           throw new HttpsError('failed-precondition', 'Edition membership already exists.')

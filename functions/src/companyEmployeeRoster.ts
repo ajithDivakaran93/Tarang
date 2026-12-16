@@ -23,7 +23,7 @@ function employeeId(employeeNumber:string){return stableKey('employee',employeeN
 function mobileId(mobile:string){return stableKey('mobile',mobile)}
 function userIdKey(uid:string){return stableKey('user',uid)}
 function invalidRecord():never{throw new HttpsError('failed-precondition','Employee directory state is invalid.')}
-function parseEmployee(snapshot:DocumentSnapshot,editionId:string,companyId:string):EmployeeRosterRow{
+export function parseEmployee(snapshot:DocumentSnapshot,editionId:string,companyId:string):EmployeeRosterRow{
   const data=snapshot.data()
   if(!data||!hasExactFields(data,EMPLOYEE_FIELDS)||data.editionId!==editionId||data.companyId!==companyId||data.id!==snapshot.id||!(data.createdAt instanceof Timestamp)||!(data.updatedAt instanceof Timestamp))return invalidRecord()
   let normalized

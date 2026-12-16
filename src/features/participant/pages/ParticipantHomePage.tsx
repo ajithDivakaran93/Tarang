@@ -1,3 +1,4 @@
+import { claimMyHrRegistrations } from '@/features/auth/services/hrClaimService'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
@@ -74,11 +75,14 @@ function EditionDashboard({uid,edition,now}:{uid:string;edition:Edition;now:Date
   const [entries,setEntries]=useState<EventRegistration[]>([])
   const [events,setEvents]=useState<FestivalEvent[]>([])
   const [scheduleUnavailable,setScheduleUnavailable]=useState(false)
+  const [claimWarning,setClaimWarning]=useState(false)
   const [state,setState]=useState<'loading'|'ready'|'error'>('loading')
   const [rosters,setRosters]=useState<Record<string,'incomplete'|'complete'|'unknown'|'legacy'>>({})
   useEffect(()=>{
     let active=true
     void (async()=>{
+      const claim=await claimMyHrRegistrations().catch(()=>null)
+      if(active)setClaimWarning(claim===null||claim.needsReview>0)
       const member=await membershipService.getOwnMembership(edition.id,uid)
       if(!active)return
       setMembership(member)
@@ -99,10 +103,11 @@ function EditionDashboard({uid,edition,now}:{uid:string;edition:Edition;now:Date
   const participant='/participant/editions/'+encodeURIComponent(edition.id)
   if(state==='loading')return <LoadingIndicator label="Loading your registrations"/>
   if(state==='error')return <Alert tone="error">Your edition details could not be loaded. Refresh to try again.</Alert>
-  if(!membership)return <Panel className="space-y-3 p-6"><h2 className="text-xl font-bold">Join {edition.name}</h2><p className="text-sm text-text-secondary">Complete your edition registration to manage your participation.</p><div className="flex flex-wrap gap-4"><Link className={primary} to={base+'/register'}>Join edition</Link><Link className={secondary} to={base+'/events'}>Explore events</Link></div></Panel>
+  if(!membership)return <Panel className="space-y-3 p-6">{claimWarning&&<Alert tone="info">HR registration linking could not be completed. Refresh or contact Tarang support before joining.</Alert>}<h2 className="text-xl font-bold">Join {edition.name}</h2><p className="text-sm text-text-secondary">Complete your edition registration to manage your participation.</p><div className="flex flex-wrap gap-4"><Link className={primary} to={base+'/register'}>Join edition</Link><Link className={secondary} to={base+'/events'}>Explore events</Link></div></Panel>
   const data=buildParticipantDashboard(entries,events,edition.id,uid,now)
   const incomplete=data.active.filter(e=>rosters[e.id]==='incomplete')
   return <div className="space-y-6">
+    {claimWarning&&<Alert tone="info">Some HR registration links may require review. Refresh or contact Tarang support.</Alert>}
     <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4"><div><p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Tarang ID</p><p className="text-lg font-bold">{membership.tarangId}</p><p className="text-sm text-text-secondary">{membership.companyNameSnapshot}</p></div><Link className={primary} to={base+'/events'}>Explore Events →</Link></section>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {[['Active registrations',String(data.active.length)],['Solo registrations',data.solo+' / 5'],['Group registrations',String(data.groups)],['Confirmed entries',String(data.confirmed.length)]].map(([label,value])=><Panel key={label} className="p-4"><p className="text-xs font-semibold text-text-secondary">{label}</p><p className="mt-2 text-2xl font-bold text-primary">{value}</p></Panel>)}

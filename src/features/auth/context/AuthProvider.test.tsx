@@ -27,7 +27,7 @@ describe('AuthProvider', () => {
   it('restores auth, resolves the global user, and exposes logout', async () => {
     const sessionService = new FakeSessionService()
     const globalUserService: GlobalUserServiceContract = { resolve: vi.fn(async () => globalUser), completeProfile: vi.fn() }
-    render(<AuthProvider sessionService={sessionService} globalUserService={globalUserService}><Probe /></AuthProvider>)
+    render(<AuthProvider sessionService={sessionService} globalUserService={globalUserService} claimHrEntries={async()=>({claimed:0,needsReview:0})}><Probe /></AuthProvider>)
     expect(screen.getByText('AUTH_LOADING')).toBeInTheDocument()
 
     await act(async () => sessionService.emit(firebaseUser))
@@ -41,7 +41,7 @@ describe('AuthProvider', () => {
   it('moves to unauthenticated after a restored empty session', async () => {
     const sessionService = new FakeSessionService()
     const globalUserService: GlobalUserServiceContract = { resolve: vi.fn(), completeProfile: vi.fn() }
-    render(<AuthProvider sessionService={sessionService} globalUserService={globalUserService}><Probe /></AuthProvider>)
+    render(<AuthProvider sessionService={sessionService} globalUserService={globalUserService} claimHrEntries={async()=>({claimed:0,needsReview:0})}><Probe /></AuthProvider>)
     await act(async () => sessionService.emit(null))
     expect(screen.getByText('UNAUTHENTICATED')).toBeInTheDocument()
   })
@@ -52,7 +52,7 @@ describe('AuthProvider', () => {
       resolve: vi.fn(async () => ({ ...globalUser, status })),
       completeProfile: vi.fn(),
     }
-    render(<AuthProvider sessionService={sessionService} globalUserService={globalUserService}><Probe /></AuthProvider>)
+    render(<AuthProvider sessionService={sessionService} globalUserService={globalUserService} claimHrEntries={async()=>({claimed:0,needsReview:0})}><Probe /></AuthProvider>)
     await act(async () => sessionService.emit(firebaseUser))
     expect(await screen.findByText('ACCOUNT_UNAVAILABLE')).toBeInTheDocument()
   })

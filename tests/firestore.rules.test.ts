@@ -645,6 +645,8 @@ describe('company portal security rules', () => {
     ['editions', 'edition-a', 'companyAccounts', 'company-a', 'employeeRoster', 'employee-a'],
     ['editions', 'edition-a', 'companyAccounts', 'company-a', 'employeeMobileReservations', 'mobile-a'],
     ['editions', 'edition-a', 'companyAccounts', 'company-a', 'employeeUserReservations', 'user-a'],
+    ['hrMobileClaims', 'claim-a', 'editions', 'edition-a'],
+    ['editions', 'edition-a', 'hrParticipantIdentities', 'hr:participant-a'],
     ['editions', 'edition-a', 'companyAccounts', 'company-a', 'invitations', 'invite-a'],
     ['editions', 'edition-a', 'companyBatches', 'batch-a'],
     ['editions', 'edition-a', 'eventRegistrationConsents', 'consent-a'],

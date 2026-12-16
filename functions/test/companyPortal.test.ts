@@ -1,3 +1,7 @@
+import { submitHrRosterBatchHandler, claimMyHrRegistrationsHandler } from '../src/hrRosterRegistrations'
+import { createExpireCompanyBatchesHandler } from '../src/companyBatchRegistrations'
+import { participantCounterRef, eventCounterRef } from '../src/eventRegistrationState'
+import { listMyEventRegistrationsHandler } from '../src/eventRegistrations'
 import { importCompanyEmployeesHandler, listCompanyEmployeesHandler, linkCompanyEmployeeHandler } from '../src/companyEmployeeRoster'
 import { createAdminRegistrationListHandler } from '../src/adminRegistrations'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
@@ -42,6 +46,65 @@ async function approve() {
 }
 
 describe('Company Portal trusted workflows', () => {
+  async function accountlessRegistration(){
+    await approve()
+    const input={editionId:EDITION,companyId:COMPANY}
+    const stamp=now()
+    await database.doc(`editions/${EDITION}/settings/participantIdentity`).set({editionId:EDITION,prefix:'TRG',sequencePadding:5,startingSequence:1,createdAt:stamp,updatedAt:stamp})
+    await database.doc(`editions/${EDITION}/internal/tarangIdAllocator`).set({editionId:EDITION,nextSequence:3,updatedAt:stamp})
+    await importCompanyEmployeesHandler(database)(call('owner',{...input,employees:[{name:'Future Employee',employeeNumber:'NEW-1',mobile:'8765432109'}]}))
+    const row=(await listCompanyEmployeesHandler(database)(call('owner',{...input,cursor:null}))).employees[0]
+    const payload={...input,items:[{eventId:'event-a',employeeIds:[row.id]}],idempotencyKey:'hr-roster-request-001',attested:true,expectedAmountPaise:5000}
+    const submit=submitHrRosterBatchHandler(database)
+    await expect(submit(call('associate',payload))).rejects.toMatchObject({code:'permission-denied'})
+    const first=await submit(call('owner',payload))
+    expect(await submit(call('owner',payload))).toEqual(first)
+    expect(first).toMatchObject({status:'READY_FOR_PAYMENT',totalAmountPaise:5000})
+    const records=database.collection(`editions/${EDITION}/eventRegistrations`)
+    const docs=await records.get()
+    expect(docs.size).toBe(1)
+    const registration=docs.docs[0]
+    expect(registration.data()).toMatchObject({origin:'COMPANY',status:'PENDING_PAYMENT',participantTarangIds:['TRG-00003']})
+    const provisional=registration.data().participantIds[0] as string
+    expect(provisional.startsWith('hr:')).toBe(true)
+    expect((await database.collection(`editions/${EDITION}/memberships`).get()).size).toBe(2)
+    expect((await database.collection('users').get()).size).toBe(2)
+    expect((await database.collection(`editions/${EDITION}/eventRegistrationConsents`).get()).empty).toBe(true)
+    await expect(submit(call('owner',{...payload,idempotencyKey:'hr-roster-request-002'}))).rejects.toMatchObject({code:'resource-exhausted'})
+    return {input,row,first,registration,provisional}
+  }
+  function verifiedCall(uid:string,mobile:string){
+    return {auth:{uid,token:{phone_number:mobile}},data:{}} as unknown as CallableRequest<unknown>
+  }
+  it('maps accountless company registrations to the verified mobile account without duplicating reservations',async()=>{
+    const {input,registration,provisional}=await accountlessRegistration()
+    const directory=await listCompanyDirectoryHandler(database)(call('owner',{...input,kind:'registrations',cursor:null}))
+    expect(directory.registrations[0]).toMatchObject({participantNames:['Future Employee']})
+    await database.doc('users/new-user').set({...user('new-user'),mobileE164:'+918765432109'})
+    const claim=claimMyHrRegistrationsHandler(database)
+    await expect(claim(verifiedCall('new-user','+919876543210'))).rejects.toMatchObject({code:'permission-denied'})
+    expect(await claim(verifiedCall('new-user','+918765432109'))).toEqual({claimed:1,needsReview:0})
+    expect(await claim(verifiedCall('new-user','+918765432109'))).toEqual({claimed:0,needsReview:0})
+    expect((await registration.ref.get()).data()).toMatchObject({participantIds:['new-user'],participantTarangIds:['TRG-00003']})
+    expect((await database.doc(`editions/${EDITION}/memberships/new-user`).get()).data()).toMatchObject({companyId:COMPANY,tarangId:'TRG-00003'})
+    expect((await listCompanyEmployeesHandler(database)(call('owner',{...input,cursor:null}))).employees[0]).toMatchObject({linkedUserId:'new-user',linkedTarangId:'TRG-00003'})
+    expect((await participantCounterRef(database,EDITION,'event-a',provisional).get()).data()).toMatchObject({heldEntries:0})
+    expect((await participantCounterRef(database,EDITION,'event-a','new-user').get()).data()).toMatchObject({heldEntries:1})
+    expect((await eventCounterRef(database,EDITION,'event-a').get()).data()).toMatchObject({heldEntries:1})
+    const own=await listMyEventRegistrationsHandler(database)(call('new-user',{editionId:EDITION}))
+    expect(own.registrations).toEqual([expect.objectContaining({id:registration.id,origin:'COMPANY',paymentStatus:'PENDING'})])
+  })
+  it('releases an unclaimed expired HR batch and does not show it after verified claim',async()=>{
+    const {input,first,provisional}=await accountlessRegistration()
+    await database.doc(`editions/${EDITION}/companyBatches/${first.batchId}`).update({expiresAt:Timestamp.fromMillis(Date.now()-1000)})
+    await createExpireCompanyBatchesHandler(database)()
+    expect((await participantCounterRef(database,EDITION,'event-a',provisional).get()).data()).toMatchObject({heldEntries:0})
+    expect((await listCompanyDirectoryHandler(database)(call('owner',{...input,kind:'registrations',cursor:null}))).registrations).toEqual([])
+    await database.doc('users/new-user').set({...user('new-user'),mobileE164:'+918765432109'})
+    expect(await claimMyHrRegistrationsHandler(database)(verifiedCall('new-user','+918765432109'))).toEqual({claimed:1,needsReview:0})
+    expect((await listMyEventRegistrationsHandler(database)(call('new-user',{editionId:EDITION}))).registrations).toEqual([])
+  })
+
   it('creates accountless roster rows atomically, rejects conflicts and allows exact retries', async()=>{
     await approve()
     const save=importCompanyEmployeesHandler(database),list=listCompanyEmployeesHandler(database)

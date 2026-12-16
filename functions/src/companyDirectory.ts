@@ -1,3 +1,4 @@
+import { isProvisionalParticipant } from './hrClaimIdentity'
 import { FieldPath, type Firestore } from 'firebase-admin/firestore'
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
 import { hasExactFields, isRecord, requireAuthenticatedUid, throwSanitizedCallableError } from './backendValidation'
@@ -40,9 +41,15 @@ export function listCompanyDirectoryHandler(database: Firestore) {
         }
         const registrations = docs.filter(doc => doc.data().status !== 'EXPIRED').map(doc => parseRegistration(doc, editionId, doc.id).contract)
         if (registrations.some(item => item.companyId !== companyId)) throw new HttpsError('failed-precondition', 'Invalid company registration.')
+        const provisionalIds=[...new Set(registrations.flatMap(item=>item.participantIds.filter(isProvisionalParticipant)))]
+        const names=new Map<string,string>()
+        for(let i=0;i<provisionalIds.length;i+=100){
+          const identities=await transaction.getAll(...provisionalIds.slice(i,i+100).map(uid=>database.doc(`editions/${editionId}/hrParticipantIdentities/${uid}`)))
+          for(const identity of identities){const data=identity.data();if(data?.editionId===editionId&&data.companyId===companyId&&typeof data.name==='string')names.set(identity.id,data.name)}
+        }
         return { employees: [], registrations: registrations.map(item => ({
           id: item.id, eventId: item.eventId, eventName: item.eventNameSnapshot, type: item.type,
-          origin: item.origin, participantTarangIds: item.participantTarangIds, status: item.status,
+          origin: item.origin, participantTarangIds: item.participantTarangIds, participantNames:item.participantIds.map(uid=>names.get(uid)??''), status: item.status,
           paymentStatus: item.paymentStatus, amountPaise: item.amountPaise,
         })), nextCursor }
       })

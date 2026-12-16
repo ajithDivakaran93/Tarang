@@ -76,6 +76,7 @@ export interface CompanyPortalSnapshot {
     id: string
     editionId: string
     companyId: string
+    registrationMode?: 'HR_ROSTER'
     status: CompanyBatchStatus
     itemCount: number
     totalAmountPaise: number
@@ -122,6 +123,7 @@ export interface CompanyDirectoryRegistration {
   type: EventRegistrationType
   origin: EventRegistrationOrigin
   participantTarangIds: string[]
+  participantNames?: string[]
   status: EventRegistrationStatus
   paymentStatus: RegistrationPaymentStatus
   amountPaise: number

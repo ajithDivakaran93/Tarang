@@ -1,3 +1,4 @@
+import { requireMappedHrIdentity } from './hrClaimIdentity'
 import { readVisibleRegistrationDocuments } from './registrationVisibility'
 import { parseRosterMembers } from './groupRosters'
 import { reserveSoloSlots } from './soloRegistrationLimit'
@@ -144,6 +145,7 @@ export function createIndividualEventRegistrationHandler(database: Firestore) {
         requireEligibleEdition(edition, input.editionId)
         const membership = requireMembership(membershipDoc, input.editionId, uid)
         const now = nowTimestamp(); const event = requireRegistrationEvent(eventDoc, input.editionId, input.eventId, now.toDate(), 'INDIVIDUAL')
+        await requireMappedHrIdentity(database,transaction,input.editionId,[uid])
         await requireGenderEligibility(database, event, input.editionId, [uid], transaction)
         const companyRef = companyCounterRef(database, input.editionId, input.eventId, membership.companyId)
         const companyDoc = await transaction.get(companyRef)
@@ -215,6 +217,7 @@ export function createGroupEventRegistrationHandler(database: Firestore) {
         if (members.some((member) => member.companyId !== initiator.companyId)) throw new HttpsError('failed-precondition', 'All group members must belong to the same edition company.')
         const participantIds = [uid, ...members.map((member) => member.userId)]
         await requireTestAccess(database, input.editionId, participantIds, transaction)
+        await requireMappedHrIdentity(database,transaction,input.editionId,participantIds)
         await requireGenderEligibility(database, event, input.editionId, participantIds, transaction)
         if (participantIds.length < event.minParticipants || (event.maxParticipants !== null && participantIds.length > event.maxParticipants)) throw new HttpsError('failed-precondition', `This event requires ${event.minParticipants}${event.maxParticipants === null ? ' or more' : '–' + event.maxParticipants} participants.`)
         const participant = readCounter(participantDoc, { editionId: input.editionId, eventId: input.eventId, userId: uid })
@@ -260,6 +263,7 @@ export function createCoordinatorGroupRegistrationHandler(database: Firestore) {
         requireEligibleEdition(edition, input.editionId)
         const initiator = requireMembership(initiatorDoc, input.editionId, uid); const now = nowTimestamp()
         const event = requireRegistrationEvent(eventDoc, input.editionId, input.eventId, now.toDate(), 'GROUP')
+        await requireMappedHrIdentity(database,transaction,input.editionId,[uid])
         await requireGenderEligibility(database, event, input.editionId, [uid], transaction)
         const maximum = Math.min(50, event.maxParticipants ?? 50)
         if (members.length + 1 > maximum) invalid('The group exceeds the maximum participant count.')
@@ -357,7 +361,7 @@ export function respondToGroupEventRegistrationHandler(database: Firestore) {
         const membership = requireMembership(membershipDocs[callerIndex], editionId, uid)
         if (membership.companyId !== registration.companyId) throw new HttpsError('failed-precondition', 'Your edition company no longer matches this group entry.')
         const now = nowTimestamp(); const event = requireRegistrationEvent(eventDoc, editionId, registration.eventId, now.toDate(), 'GROUP')
-        if (decision === 'ACCEPT') await requireGenderEligibility(database, event, editionId, registration.participantIds, transaction)
+        if (decision === 'ACCEPT') { await requireMappedHrIdentity(database,transaction,editionId,registration.participantIds); await requireGenderEligibility(database, event, editionId, registration.participantIds, transaction) }
         if (registration.expiresAt && registration.expiresAt <= now.toDate()) throw new HttpsError('deadline-exceeded', 'This group invitation has expired.')
         if (decision === 'DECLINE') {
           const confirmedDocs = registration.confirmedParticipantIds.map((id) => participantDocs[registration.participantIds.indexOf(id)])

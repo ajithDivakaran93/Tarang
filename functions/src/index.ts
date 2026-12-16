@@ -1,3 +1,4 @@
+import { submitHrRosterBatchHandler, claimMyHrRegistrationsHandler } from './hrRosterRegistrations'
 import { importCompanyEmployeesHandler, listCompanyEmployeesHandler, linkCompanyEmployeeHandler } from './companyEmployeeRoster'
 import { listCompanyDirectoryHandler } from './companyDirectory'
 import { createAdminRegistrationListHandler, createAdminRegistrationRosterHandler } from './adminRegistrations'
@@ -171,3 +172,6 @@ export const listMyTestEditions = onCall(callableOptions, createListMyTestEditio
 
 export const listAdminRegistrations = onCall(callableOptions, createAdminRegistrationListHandler(database))
 export const getAdminRegistrationRoster = onCall(callableOptions, createAdminRegistrationRosterHandler(database))
+
+export const submitHrRosterBatch = onCall({...callableOptions,timeoutSeconds:120},submitHrRosterBatchHandler(database))
+export const claimMyHrRegistrations = onCall({...callableOptions,timeoutSeconds:120},claimMyHrRegistrationsHandler(database))
