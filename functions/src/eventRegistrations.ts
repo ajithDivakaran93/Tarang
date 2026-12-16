@@ -1,3 +1,4 @@
+import { readVisibleRegistrationDocuments } from './registrationVisibility'
 import { parseRosterMembers } from './groupRosters'
 import { reserveSoloSlots } from './soloRegistrationLimit'
 import { requireTestAccess } from './testEditionAccess'
@@ -432,13 +433,13 @@ export function listMyEventRegistrationsHandler(database: Firestore) {
     if (!isRecord(request.data)) invalid('Edition ID is required.')
     exact(request.data, ['editionId']); const editionId = identifier(request.data.editionId, 'Edition ID')
     try {
-      const [user, membership, registrations] = await Promise.all([
+      const [user, membership] = await Promise.all([
         database.doc(`users/${uid}`).get(), database.doc(`editions/${editionId}/memberships/${uid}`).get(),
-        database.collection(`editions/${editionId}/eventRegistrations`).where('participantIds', 'array-contains', uid).limit(100).get(),
       ])
       await requireTestAccess(database, editionId, [uid])
       requireEligibleGlobalUser(user, uid); requireMembership(membership, editionId, uid)
-      return { registrations: registrations.docs.map((snapshot) => { const parsed = parseRegistration(snapshot, editionId); return sanitizedRegistration(parsed.contract, parsed.createdAt.toDate(), parsed.updatedAt.toDate()).registration }).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }
+      const registrations = await readVisibleRegistrationDocuments(database.collection(`editions/${editionId}/eventRegistrations`).where('participantIds', 'array-contains', uid))
+      return { registrations: registrations.map((snapshot) => { const parsed = parseRegistration(snapshot, editionId); return sanitizedRegistration(parsed.contract, parsed.createdAt.toDate(), parsed.updatedAt.toDate()).registration }).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }
     } catch (error) { throwSanitizedCallableError(error, 'Unable to load event registrations.') }
   }
 }

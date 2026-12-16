@@ -24,6 +24,20 @@ describe('registration workspace pages', () => {
     expect(await screen.findByText('No event registrations yet')).toBeInTheDocument()
   })
 
+  it('omits expired registrations even when returned by an older reader', async () => {
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/events']}><Routes><Route path="/participant/editions/:editionId/events" element={<MyEventRegistrationsPage registrationReader={{ listMine: async () => [registration({status:'EXPIRED',eventNameSnapshot:'Hidden entry'})] }} />} /></Routes></MemoryRouter>))
+    expect(await screen.findByText('No event registrations yet')).toBeInTheDocument()
+    expect(screen.queryByText('Hidden entry')).not.toBeInTheDocument()
+  })
+
+  it('treats an expired direct registration link as unavailable', async () => {
+    const expired = registration({status:'EXPIRED'})
+    const gateway = { listMine: async () => [expired], respond: vi.fn(async () => expired), cancel: vi.fn(async () => expired) }
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/registrations/registration-a']}><Routes><Route path="/participant/editions/:editionId/registrations/:registrationId" element={<EventRegistrationDetailPage registrationGateway={gateway} />} /></Routes></MemoryRouter>))
+    expect(await screen.findByText('This registration is unavailable.')).toBeInTheDocument()
+    expect(screen.queryByText('Solo Song')).not.toBeInTheDocument()
+  })
+
   it('presents a safe My Events error state', async () => {
     render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/events']}><Routes><Route path="/participant/editions/:editionId/events" element={<MyEventRegistrationsPage registrationReader={{ listMine: async () => { throw new Error('offline') } }} />} /></Routes></MemoryRouter>))
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded')

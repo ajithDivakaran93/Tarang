@@ -111,3 +111,6 @@ Approved account workspace loading depends on a collection-group index for roleA
 
 ### Company directory and event registration reporting (UC-24)
 Adds read-only paginated company-linked edition membership and actual event entry directory for approved HR accounts. Includes existing independent registration and account owner without requiring invitation; no automatic associate verification or HR payment transfer. Implementation on feature branch, tests/build/deployment/hosted acceptance pending.
+
+### Expired registration visibility (UC-18/UC-24 and admin registration directory)
+Owner decision: hide stored EXPIRED registrations and expired HR batches from all current registration views and counts/exports. Implemented display/read filtering; persisted records and expiry mutation rules unchanged. Automated validation and hosted acceptance pending.

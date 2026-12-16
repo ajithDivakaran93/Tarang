@@ -201,3 +201,6 @@ After reviewing and merging, run validation, then deploy `npx firebase deploy --
 
 ### Company member and event directory (UC-24)
 After review and validation, deploy `npx firebase deploy --only functions:listCompanyDirectory --project tarang-website` before `npm run hosting:deploy:testing`. Existing company portal role index and functions must already be deployed. Query uses companyId equality and document-ID ordering (existing collection indexes); no new rules/index or data migration. Test approved requester with pre-existing independent entries, same-company participants without invites, event filter, pending/confirmed statuses and unauthorized/revoked/other-company requests; test pagination and company-switch isolation.
+
+### Hide expired registration records
+After reviewed merge and local validation, deploy `npx firebase deploy --only functions:listMyEventRegistrations,functions:listAdminRegistrations,functions:getAdminRegistrationRoster,functions:listCompanyDirectory,functions:getCompanyPortal --project tarang-website` before `npm run hosting:deploy:testing`. No new Firestore indexes/rules or migration. Retest mixed/expired-only registration records in participant, event-specific admin, company and CSV views; check expiry release and stored records remain intact. Reload the portal to reflect server-side expiry changes.

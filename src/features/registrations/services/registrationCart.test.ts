@@ -25,7 +25,7 @@ describe('participant registration cart', () => {
   it('excludes expired, terminal, free, assigned-order and consent-pending entries', () => {
     const items = [
       entry({ expiresAt: now }), entry({ expiresAt: null }), entry({ status: 'CONFIRMED' }),
-      entry({ status: 'CANCELLED' }), entry({ status: 'PENDING_MEMBER_CONFIRMATION' }),
+      entry({ status: 'CANCELLED' }), entry({ status: 'EXPIRED' }), entry({ status: 'PENDING_MEMBER_CONFIRMATION' }),
       entry({ amountPaise: 0 }), entry({ paymentOrderId: 'order-a' }), entry({ paymentStatus: 'PAID' }),
       entry({ amountPaise: -1 }), entry({ amountPaise: 1.5 }),
     ]

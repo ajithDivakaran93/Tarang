@@ -1,3 +1,4 @@
+import { isVisibleRegistration } from './registrationVisibility'
 import { normalizeGroupRoster, type GroupRosterMember } from '../types/groupRoster'
 import { validateFirebaseIdentifier } from '@/features/membership/services/membershipValidation'
 import type { EventRegistrationRepository } from '../repositories/EventRegistrationRepository'
@@ -21,7 +22,7 @@ export function eventRegistrationErrorMessage(error: unknown) {
 
 export class EventRegistrationService {
   constructor(private readonly repository: EventRegistrationRepository) {}
-  listMine(editionId: string) { requiredId(editionId, 'Edition ID'); return this.repository.listMine(editionId) }
+  listMine(editionId: string) { requiredId(editionId, 'Edition ID'); return this.repository.listMine(editionId).then(items => items.filter(isVisibleRegistration)) }
   createIndividual(editionId: string, eventId: string, key: string) { requiredId(editionId, 'Edition ID'); requiredId(eventId, 'Event ID'); const error = validateIdempotencyKey(key); if (error) throw new Error(error); return this.repository.createIndividual(editionId, eventId, key) }
   createGroup(editionId: string, eventId: string, memberTarangIds: string[], key: string) { requiredId(editionId, 'Edition ID'); requiredId(eventId, 'Event ID'); const memberError = validateMemberTarangIds(memberTarangIds); const keyError = validateIdempotencyKey(key); if (memberError || keyError) throw new Error(memberError ?? keyError ?? 'Invalid registration.'); return this.repository.createGroup(editionId, eventId, memberTarangIds, key) }
   createCoordinatorGroup(editionId: string, eventId: string, members: GroupRosterMember[], key: string) { requiredId(editionId, 'Edition ID'); requiredId(eventId, 'Event ID'); const error = validateIdempotencyKey(key); if (error) throw new Error(error); if (!this.repository.createCoordinatorGroup) throw new Error('Group registration unavailable.'); return this.repository.createCoordinatorGroup(editionId, eventId, normalizeGroupRoster(members), key) }
