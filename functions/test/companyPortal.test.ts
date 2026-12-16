@@ -78,6 +78,9 @@ describe('Company Portal trusted workflows', () => {
   }
   it('maps accountless company registrations to the verified mobile account without duplicating reservations',async()=>{
     const {input,registration,provisional}=await accountlessRegistration()
+    await database.doc('users/admin').set(user('admin'))
+    const adminList=await createAdminRegistrationListHandler(database)(call('admin',{editionId:EDITION,cursor:null},true))
+    expect(adminList.rows).toEqual([expect.objectContaining({id:registration.id,participants:[{name:'Future Employee',tarangId:'TRG-00003'}]})])
     const directory=await listCompanyDirectoryHandler(database)(call('owner',{...input,kind:'registrations',cursor:null}))
     expect(directory.registrations[0]).toMatchObject({participantNames:['Future Employee']})
     await database.doc('users/new-user').set({...user('new-user'),mobileE164:'+918765432109'})

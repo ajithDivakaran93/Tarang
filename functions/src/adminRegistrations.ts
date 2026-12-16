@@ -14,7 +14,7 @@ function id(value: unknown) {
 async function authorize(database: Firestore, request: CallableRequest<unknown>, fields: string[]) {
   const uid = requireAdminUid(request)
   if (!isRecord(request.data) || !hasExactFields(request.data, fields)) throw new HttpsError('invalid-argument', 'Invalid request.')
-  requireEligibleGlobalUser(await database.doc(isProvisionalParticipant(uid)?`editions/${editionId}/hrParticipantIdentities/${uid}`:`users/${uid}`).get(), uid)
+  requireEligibleGlobalUser(await database.doc(`users/${uid}`).get(), uid)
   const editionId = id(request.data.editionId)
   const edition = await database.doc(`editions/${editionId}`).get()
   if (!edition.exists || edition.data()?.id !== editionId) throw new HttpsError('not-found', 'Edition not found.')
@@ -34,7 +34,7 @@ export function createAdminRegistrationListHandler(database: Firestore) {
       const uids = [...new Set(registrations.flatMap(r=>[r.contract.initiatorUserId,...r.contract.participantIds]))]
       const names = new Map<string,string>()
       for(let i=0;i<uids.length;i+=100) {
-        const users = await database.getAll(...uids.slice(i,i+100).map(uid=>database.doc(`users/${uid}`)))
+        const users = await database.getAll(...uids.slice(i,i+100).map(uid=>database.doc(isProvisionalParticipant(uid)?`editions/${editionId}/hrParticipantIdentities/${uid}`:`users/${uid}`)))
         users.forEach(user=>{const name=isProvisionalParticipant(user.id)?user.data()?.name:user.data()?.fullName;if(typeof name==='string')names.set(user.id,name)})
       }
       return { rows: registrations.map(({contract:r,createdAt})=>({
