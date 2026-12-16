@@ -7,10 +7,11 @@ import { AcceptCompanyInvitationPage } from './AcceptCompanyInvitationPage'
 import { CompanyDashboardPage } from './CompanyDashboardPage'
 
 const mocks = vi.hoisted(() => ({
-  listDirectory: vi.fn(), listCompanies: vi.fn(), requestAccount: vi.fn(), acceptInvitation: vi.fn(), snapshot: vi.fn(), listEvents: vi.fn(),
+  listEmployees: vi.fn(), saveEmployees: vi.fn(), linkEmployee: vi.fn(), listDirectory: vi.fn(), listCompanies: vi.fn(), requestAccount: vi.fn(), acceptInvitation: vi.fn(), snapshot: vi.fn(), listEvents: vi.fn(),
   createInvitation: vi.fn(), revokeInvitation: vi.fn(), verifyAssociate: vi.fn(), previewBatch: vi.fn(), createBatch: vi.fn(),
   updateBatch: vi.fn(), submitBatch: vi.fn(), prepareCheckout: vi.fn(),
 }))
+vi.mock('../services/employeeRosterService', () => ({employeeRosterService:{list:mocks.listEmployees,save:mocks.saveEmployees,link:mocks.linkEmployee}}))
 vi.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({ session: { status: 'AUTHENTICATED', firebaseUser: { uid: 'owner' } } }) }))
 vi.mock('@/features/company/services/companyServiceInstance', () => ({ companyService: { list: mocks.listCompanies } }))
 vi.mock('@/features/events/services/eventServiceInstance', () => ({ eventService: { listPublished: mocks.listEvents } }))
@@ -26,6 +27,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.listCompanies.mockResolvedValue([{ id: 'company-a', name: 'Active Co', status: 'ACTIVE' }, { id: 'company-b', name: 'Inactive Co', status: 'INACTIVE' }])
   mocks.listEvents.mockResolvedValue([])
+  mocks.listEmployees.mockResolvedValue({employees:[],nextCursor:null})
   mocks.listDirectory.mockResolvedValue({ employees: [], registrations: [], nextCursor: null })
   mocks.snapshot.mockResolvedValue({ accounts: [{ editionId: 'edition-a', companyId: 'company-a', companyName: 'Active Co', status: 'APPROVED', requestedByUid: 'owner', approvedByUid: 'admin', reviewedAt: new Date().toISOString(), role: 'COMPANY_ADMIN' }], associates: [], invitations: [], batches: [] })
 })
@@ -88,6 +90,19 @@ describe('Company Portal pages', () => {
     expect(screen.queryByText('Hidden expired event')).not.toBeInTheDocument()
     expect(screen.getByText('1 event entries')).toBeInTheDocument()
     expect(mocks.listDirectory).toHaveBeenCalledWith('edition-a','company-a','employees','owner')
+  })
+
+  it('adds a manual employee to the selected company without an account', async()=>{
+    const user=userEvent.setup()
+    mocks.saveEmployees.mockResolvedValue({created:1,unchanged:0})
+    route('/company/editions/edition-a', <CompanyDashboardPage />)
+    await user.click(await screen.findByRole('button',{name:'Employees'}))
+    await user.type(screen.getByLabelText('Employee name'),'New Employee')
+    await user.type(screen.getByLabelText('Employee number'),'e001')
+    await user.type(screen.getByLabelText('Mobile number'),'9876543210')
+    await user.click(screen.getByRole('button',{name:'Add employee'}))
+    expect(mocks.saveEmployees).toHaveBeenCalledWith('edition-a','company-a',[{name:'New Employee',employeeNumber:'E001',mobile:'9876543210'}])
+    expect(await screen.findByText('1 added · 0 already in roster')).toBeInTheDocument()
   })
 
   it('submits a saved draft through the trusted batch callable', async () => {

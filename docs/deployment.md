@@ -204,3 +204,6 @@ After review and validation, deploy `npx firebase deploy --only functions:listCo
 
 ### Hide expired registration records
 After reviewed merge and local validation, deploy `npx firebase deploy --only functions:listMyEventRegistrations,functions:listAdminRegistrations,functions:getAdminRegistrationRoster,functions:listCompanyDirectory,functions:getCompanyPortal --project tarang-website` before `npm run hosting:deploy:testing`. No new Firestore indexes/rules or migration. Retest mixed/expired-only registration records in participant, event-specific admin, company and CSV views; check expiry release and stored records remain intact. Reload the portal to reflect server-side expiry changes.
+
+### HR Phase 2A employee roster
+After review and validation, deploy `npx firebase deploy --only firestore:rules --project tarang-website` (tightens/document explicit existing deny), then `npx firebase deploy --only functions:listCompanyEmployees,functions:importCompanyEmployees,functions:linkCompanyEmployee --project tarang-website` before `npm run hosting:deploy:testing`. No indexes or migration. Retest authorized role, manual and CSV creation, normalized duplicate race, atomic conflict, pagination, matching/nonmatching/other-company account links, revoked access and rule denial. No accountless event registration or real payment enabled.

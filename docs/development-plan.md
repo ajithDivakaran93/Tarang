@@ -114,3 +114,6 @@ Adds read-only paginated company-linked edition membership and actual event entr
 
 ### Expired registration visibility (UC-18/UC-24 and admin registration directory)
 Owner decision: hide stored EXPIRED registrations and expired HR batches from all current registration views and counts/exports. Implemented display/read filtering; persisted records and expiry mutation rules unchanged. Automated validation and hosted acceptance pending.
+
+### Company HR Phase 2A — employee roster (UC-25)
+Manual employee addition and 100-row CSV import, private paginated company roster, transactional employee-number/mobile reservations, idempotent identical retries, explicit existing same-company Tarang account link using verified matching mobile. Accountless records do not create auth/profile/membership or register events. Next: reviewed identity/quota reconciliation design, accountless event registration, partial HR groups and sponsorship. Code proposed on feature branch; validation and hosted acceptance pending. Native XLSX, correction/removal, cross-edition reuse and self-service account claiming deferred.

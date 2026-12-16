@@ -1,3 +1,4 @@
+import { EmployeeRosterPanel } from '../components/EmployeeRosterPanel'
 import { isVisibleRegistration } from '@/features/registrations/services/registrationVisibility'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -278,6 +279,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
       {eventError && <Alert tone="info">{eventError}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
+      {tab==='employees'&&<EmployeeRosterPanel key={editionId+':'+account.companyId} editionId={editionId} companyId={account.companyId} members={directoryMembers}/>}
       <div hidden={tab!=='employees'}>
         <Panel className="p-6">
           <h2 className="text-xl font-bold text-primary">Employees & representatives</h2>
