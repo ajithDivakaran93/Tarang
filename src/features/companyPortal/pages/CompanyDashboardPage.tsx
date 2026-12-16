@@ -31,6 +31,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
   const [snapshot, setSnapshot] = useState<CompanyPortalSnapshot | null>(null)
   const [events, setEvents] = useState<FestivalEvent[]>([])
   const [error, setError] = useState('')
+  const [eventError, setEventError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState('')
   const [inviteLink, setInviteLink] = useState('')
@@ -45,25 +46,34 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
   const refresh = useCallback(async () => {
     const sequence=++refreshSequence.current
     try {
-      const [portal, published] = await Promise.all([
-        companyPortalService.snapshot(editionId),
-        eventService.listPublished(editionId),
-      ])
+      const portal = await companyPortalService.snapshot(editionId)
       if(sequence!==refreshSequence.current)return
       setSnapshot(portal)
-      setEvents(published)
       setError('')
+      setEventError('')
+      setEvents([])
+      if (!portal.accounts.some(item => item.status === 'APPROVED' && item.role !== null)) return
+      try {
+        const published = await eventService.listPublished(editionId)
+        if(sequence!==refreshSequence.current)return
+        setEvents(published)
+      } catch {
+        if(sequence!==refreshSequence.current)return
+        setEventError('Published events could not be loaded. Refresh before adding new entries; the rest of the workspace remains available.')
+      }
     } catch {
       if(sequence!==refreshSequence.current)return
       setSnapshot(null)
       setInviteLink('')
-      setError('Company workspace could not be loaded or access is not approved.')
+      setEvents([])
+      setEventError('')
+      setError('Company workspace could not be loaded. Refresh to check your approved access. If the issue persists, contact Tarang support.')
     }
   }, [editionId])
 
   useEffect(() => { void refresh(); return ()=>{refreshSequence.current+=1} }, [refresh])
 
-  const account = companyId ? snapshot?.accounts.find(item=>item.companyId===companyId) : snapshot?.accounts.find(item=>item.status==='APPROVED') ?? snapshot?.accounts[0]
+  const account = companyId ? snapshot?.accounts.find(item=>item.companyId===companyId) : snapshot?.accounts.find(item=>item.status==='APPROVED' && item.role!==null) ?? snapshot?.accounts[0]
   const scoped = useMemo(()=>snapshot&&account ? scopeCompanyPortal(snapshot,account.companyId) : {associates:[],invitations:[],batches:[]},[snapshot,account])
   const verified = scoped.associates.filter(item=>item.status==='VERIFIED')
   const matches = (value:string,query:string)=>value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
@@ -213,16 +223,17 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
     }
   }
 
-  if (error && !snapshot) return <div className="space-y-5"><Alert tone="error">{error}</Alert><Link className="font-bold text-primary" to={`/company/editions/${editionId}/onboarding`}>Request Company Account access →</Link></div>
+  if (error && !snapshot) return <div className="space-y-5"><Alert tone="error">{error}</Alert><Button onClick={()=>void refresh()}>Retry workspace</Button><Link className="block font-bold text-primary" to="/company">← Company editions</Link></div>
   if (!snapshot) return <p role="status">Loading Company Portal…</p>
-  if (!account || account.status !== 'APPROVED') return <div className="space-y-5"><Alert tone="info">{account ? `Company Account status: ${account.status}.` : 'No Company Account request exists for your user.'} Admin approval is required.</Alert><Link className="font-bold text-primary" to={`/company/editions/${editionId}/onboarding`}>Open onboarding →</Link></div>
+  if (!account || account.status !== 'APPROVED' || account.role === null) return <div className="space-y-5"><Alert tone="info">{account?.status === 'APPROVED' ? 'Company Account is approved, but your user has no active company role. Contact the Tarang administrator.' : account ? `Company Account status: ${account.status}. Admin approval is required.` : 'No Company Account request or assigned company role exists for your user.'}</Alert><Button onClick={()=>void refresh()}>Check access again</Button><Link className="block font-bold text-primary" to={`/company/editions/${editionId}/onboarding`}>Open onboarding →</Link></div>
 
   return (
     <div className="space-y-8">
       <header className="rounded-panel bg-public-purple p-6 text-white sm:p-8"><p className="text-xs font-bold uppercase tracking-widest text-festival-cyan">Company / HR workspace</p><h1 className="mt-2 text-3xl font-bold">{account.companyName}</h1><p className="mt-2 text-sm text-white/80">Approved company account · {account.role?.replace('_',' ')}</p></header>
-      <div className="flex flex-wrap items-center justify-between gap-3"><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary" to="/company">← Company editions</Link>{snapshot.accounts.filter(a=>a.status==='APPROVED').length>1&&<label className="text-sm font-semibold">Company <select disabled={Boolean(busy)} className="min-h-11 max-w-full rounded-lg border border-border bg-surface px-3" value={account.companyId} onChange={e=>switchCompany(e.target.value)}>{snapshot.accounts.filter(a=>a.status==='APPROVED').map(a=><option key={a.companyId} value={a.companyId}>{a.companyName}</option>)}</select></label>}<Button variant="secondary" disabled={Boolean(busy)} onClick={()=>void refresh()}>Refresh</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary" to="/company">← Company editions</Link>{snapshot.accounts.filter(a=>a.status==='APPROVED' && a.role!==null).length>1&&<label className="text-sm font-semibold">Company <select disabled={Boolean(busy)} className="min-h-11 max-w-full rounded-lg border border-border bg-surface px-3" value={account.companyId} onChange={e=>switchCompany(e.target.value)}>{snapshot.accounts.filter(a=>a.status==='APPROVED' && a.role!==null).map(a=><option key={a.companyId} value={a.companyId}>{a.companyName}</option>)}</select></label>}<Button variant="secondary" disabled={Boolean(busy)} onClick={()=>void refresh()}>Refresh</Button></div>
       <nav aria-label="Company workspace sections" className="flex flex-wrap gap-2 border-b border-border pb-2">{([['overview','Overview'],['employees','Employees'],['bulk','Bulk Registration'],['registrations','Registrations'],['payments','Payments']] as const).map(([id,name])=><button key={id} type="button" aria-pressed={tab===id} disabled={Boolean(busy)} onClick={()=>{setTab(id);setError('');setNotice('')}} className={'min-h-11 rounded-lg px-3 text-sm font-semibold '+(tab===id?'bg-primary text-text-on-primary':'text-text-secondary hover:bg-background')}>{name}</button>)}</nav>
       {tab==='overview'&&<><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Linked employees',scoped.associates.length],['Verified employees',verified.length],['Draft batches',totals.drafts],['Awaiting consent',totals.awaitingConsent],['Confirmed batch entries',totals.confirmed],['Payment-ready batches',totals.readyCount]].map(([name,value])=><Panel key={name} className="p-4"><p className="text-xs font-semibold text-text-secondary">{name}</p><p className="mt-2 text-2xl font-bold text-primary">{value}</p></Panel>)}</div><Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Consolidated fees ready for payment</h2><p className="text-3xl font-bold text-primary">{formatCurrency(totals.readyFees)}</p><p className="text-sm text-text-secondary">Only unexpired, payment-ready HR batches in the loaded workspace are included.</p><Button onClick={()=>setTab('payments')}>Review fees</Button><p className="text-xs text-text-secondary">Independent employee registrations are not included in these batch statistics. The current service returns up to 100 linked employees and 100 batches per company.</p></Panel></>}
+      {eventError && <Alert tone="info">{eventError}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
       <div hidden={tab!=='employees'}>

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   createInvitation: vi.fn(), revokeInvitation: vi.fn(), verifyAssociate: vi.fn(), previewBatch: vi.fn(), createBatch: vi.fn(),
   updateBatch: vi.fn(), submitBatch: vi.fn(), prepareCheckout: vi.fn(),
 }))
+vi.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({ session: { status: 'AUTHENTICATED', firebaseUser: { uid: 'owner' } } }) }))
 vi.mock('@/features/company/services/companyServiceInstance', () => ({ companyService: { list: mocks.listCompanies } }))
 vi.mock('@/features/events/services/eventServiceInstance', () => ({ eventService: { listPublished: mocks.listEvents } }))
 vi.mock('../services/companyPortalServiceInstance', () => ({ companyPortalService: {
@@ -43,7 +44,30 @@ describe('Company Portal pages', () => {
 
   it('renders an approved workspace without implying payment or registration success', async () => {
     route('/company/editions/edition-a', <CompanyDashboardPage />)
-    expect(await screen.findByRole('heading', { name: 'Active Co' })).toBeInTheDocument(); expect(screen.getByText(/Group fees are never multiplied/)).toBeInTheDocument(); expect(screen.getByText(/Payment settlement remains disabled/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Active Co' })).toBeInTheDocument(); expect(screen.getByText(/Linked employees/)).toBeInTheDocument(); expect(screen.getByText(/Payment settlement remains disabled/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
+  })
+
+  it('keeps the approved workspace accessible when published events fail to load', async () => {
+    mocks.listEvents.mockRejectedValueOnce(new Error('unavailable'))
+    route('/company/editions/edition-a', <CompanyDashboardPage />)
+    expect(await screen.findByRole('heading', { name: 'Active Co' })).toBeInTheDocument()
+    expect(await screen.findByText(/Published events could not be loaded/)).toBeInTheDocument()
+  })
+
+  it('retries a failed workspace lookup without asking for another approval', async () => {
+    const user = userEvent.setup()
+    mocks.snapshot.mockRejectedValueOnce(new Error('unavailable'))
+    route('/company/editions/edition-a', <CompanyDashboardPage />)
+    await user.click(await screen.findByRole('button', { name: 'Retry workspace' }))
+    expect(await screen.findByRole('heading', { name: 'Active Co' })).toBeInTheDocument()
+  })
+
+  it('does not open an approved account without an active company role', async () => {
+    mocks.snapshot.mockResolvedValueOnce({ accounts: [{ companyId: 'company-a', companyName: 'Active Co', status: 'APPROVED', role: null }], associates: [], invitations: [], batches: [] })
+    route('/company/editions/edition-a', <CompanyDashboardPage />)
+    expect(await screen.findByText(/no active company role/)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Active Co' })).not.toBeInTheDocument()
+    expect(mocks.listEvents).not.toHaveBeenCalled()
   })
 
   it('submits a saved draft through the trusted batch callable', async () => {
@@ -51,7 +75,7 @@ describe('Company Portal pages', () => {
     mocks.snapshot.mockResolvedValue({ accounts: [{ editionId: 'edition-a', companyId: 'company-a', companyName: 'Active Co', status: 'APPROVED', requestedByUid: 'owner', approvedByUid: 'admin', reviewedAt: new Date().toISOString(), role: 'HR' }], associates: [], invitations: [], batches: [{ id: 'batch-a', editionId: 'edition-a', companyId: 'company-a', status: 'DRAFT', itemCount: 1, totalAmountPaise: 25000, currency: 'INR', paymentOrderId: null, expiresAt: new Date().toISOString(), registrationIds: [], consentRequiredCount: 0, consentAcceptedCount: 0, consentDeclinedCount: 0, failureReason: null, items: [{ eventId: 'event-a', participantUserIds: ['user-a'], amountPaise: 25000 }] }] })
     mocks.submitBatch.mockResolvedValue({ status: 'AWAITING_CONSENT' })
     route('/company/editions/edition-a', <CompanyDashboardPage />)
-    await user.click(await screen.findByRole('button', { name: 'Submit for consent' }))
+    await user.click(await screen.findByRole('button', { name: 'Registrations' })); await user.click(await screen.findByRole('button', { name: 'Submit for consent' }))
     expect(mocks.submitBatch).toHaveBeenCalledWith('edition-a', 'company-a', 'batch-a')
     expect(await screen.findByText(/Consent requests are now visible/)).toBeInTheDocument()
   })
@@ -63,7 +87,7 @@ describe('Company Portal pages', () => {
     mocks.previewBatch.mockResolvedValue({ editionId: 'edition-a', companyId: 'company-a', currency: 'INR', totalAmountPaise: 25000, items: [{ index: 0, eventId: 'event-a', valid: true, message: null, amountPaise: 25000 }] })
     mocks.updateBatch.mockResolvedValue({ batchId: 'batch-a', status: 'DRAFT' })
     route('/company/editions/edition-a', <CompanyDashboardPage />)
-    await user.click(await screen.findByRole('button', { name: 'Edit draft' }))
+    await user.click(await screen.findByRole('button', { name: 'Registrations' })); await user.click(await screen.findByRole('button', { name: 'Edit draft' }))
     await user.click(screen.getByRole('button', { name: 'Validate batch' }))
     await user.click(await screen.findByRole('button', { name: 'Update reviewed draft' }))
     expect(mocks.updateBatch).toHaveBeenCalledWith({ editionId: 'edition-a', companyId: 'company-a', batchId: 'batch-a', items: [{ eventId: 'event-a', participantUserIds: ['user-a'] }] })
