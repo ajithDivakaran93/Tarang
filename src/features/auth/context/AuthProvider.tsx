@@ -1,3 +1,4 @@
+import { claimMyHrRegistrations } from '../services/hrClaimService'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FirestoreGlobalUserRepository } from '../repositories/FirestoreGlobalUserRepository'
 import { FirebaseAuthSessionService, type AuthSessionService } from '../services/authSessionService'
@@ -9,6 +10,7 @@ interface AuthProviderProps {
   children: ReactNode
   sessionService?: AuthSessionService
   globalUserService?: GlobalUserServiceContract
+  claimHrEntries?: () => Promise<unknown>
 }
 
 const defaultSessionService = new FirebaseAuthSessionService()
@@ -18,13 +20,16 @@ export function AuthProvider({
   children,
   sessionService = defaultSessionService,
   globalUserService = defaultGlobalUserService,
+  claimHrEntries = claimMyHrRegistrations,
 }: AuthProviderProps) {
   const [session, setSession] = useState<AuthSessionState>({ status: 'AUTH_LOADING' })
 
   useEffect(() => {
     let active = true
+    let generation=0
     const unsubscribe = sessionService.subscribe((firebaseUser) => {
       if (!active) return
+      const current=++generation
       if (!firebaseUser) {
         setSession({ status: 'UNAUTHENTICATED' })
         return
@@ -33,18 +38,19 @@ export function AuthProvider({
       setSession({ status: 'GLOBAL_USER_LOADING', firebaseUser })
       void globalUserService
         .resolve({ uid: firebaseUser.uid, phoneNumber: firebaseUser.phoneNumber })
-        .then((globalUser) => {
-          if (!active) return
+        .then(async (globalUser) => {
+          if (!active||current!==generation) return
           if (globalUser.status !== 'ACTIVE') {
             setSession({ status: 'ACCOUNT_UNAVAILABLE', firebaseUser, globalUser })
           } else if (!globalUser.profileCompleted) {
             setSession({ status: 'PROFILE_INCOMPLETE', firebaseUser, globalUser })
           } else {
-            setSession({ status: 'AUTHENTICATED', firebaseUser, globalUser })
+            await claimHrEntries().catch(()=>undefined)
+            if(active&&current===generation)setSession({ status: 'AUTHENTICATED', firebaseUser, globalUser })
           }
         })
         .catch((error: unknown) => {
-          if (active) {
+          if (active&&current===generation) {
             setSession({
               status: 'ERROR',
               message: error instanceof Error ? error.message : 'Unable to load your Tarang profile.',
@@ -57,7 +63,7 @@ export function AuthProvider({
       active = false
       unsubscribe()
     }
-  }, [globalUserService, sessionService])
+  }, [globalUserService, sessionService, claimHrEntries])
 
   const value = useMemo(
     () => ({
@@ -66,11 +72,12 @@ export function AuthProvider({
       completeProfile: async (fullName: string, email: string) => {
         if (session.status !== 'PROFILE_INCOMPLETE') throw new Error('Profile completion is not available.')
         const globalUser = await globalUserService.completeProfile(session.firebaseUser.uid, fullName, email)
-        setSession({ status: 'AUTHENTICATED', firebaseUser: session.firebaseUser, globalUser })
+        await claimHrEntries().catch(()=>undefined)
+        setSession(current=>current.status==='PROFILE_INCOMPLETE'&&current.firebaseUser.uid===session.firebaseUser.uid?{ status: 'AUTHENTICATED', firebaseUser: session.firebaseUser, globalUser }:current)
         return globalUser
       },
     }),
-    [globalUserService, session, sessionService],
+    [globalUserService, session, sessionService, claimHrEntries],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

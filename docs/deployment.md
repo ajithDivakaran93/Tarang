@@ -207,3 +207,7 @@ After reviewed merge and local validation, deploy `npx firebase deploy --only fu
 
 ### HR Phase 2A employee roster
 After review and validation, deploy `npx firebase deploy --only firestore:rules --project tarang-website` (tightens/document explicit existing deny), then `npx firebase deploy --only functions:listCompanyEmployees,functions:importCompanyEmployees,functions:linkCompanyEmployee --project tarang-website` before `npm run hosting:deploy:testing`. No indexes or migration. Retest authorized role, manual and CSV creation, normalized duplicate race, atomic conflict, pagination, matching/nonmatching/other-company account links, revoked access and rule denial. No accountless event registration or real payment enabled.
+
+## HR roster registrations / phone mapping deployment
+
+Validate frontend, functions and rules suites before deployment. Deploy firestore rules and changed existing guards, visibility projections and expiry scheduler BEFORE making `submitHrRosterBatch` available. Deploy `claimMyHrRegistrations` and `submitHrRosterBatch` next, then testing hosting. All existing functions may be deployed together if the new submit callable is deployed last. No migration or new composite index is required. Test an employee not yet registered, then OTP login with the same number; verify same registration and reserved ID, company payment responsibility, no duplicate quotas, and expiry visibility. For a private test edition grant access to the new account after profile completion, then refresh dashboard.

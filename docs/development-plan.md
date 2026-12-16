@@ -117,3 +117,7 @@ Owner decision: hide stored EXPIRED registrations and expired HR batches from al
 
 ### Company HR Phase 2A — employee roster (UC-25)
 Manual employee addition and 100-row CSV import, private paginated company roster, transactional employee-number/mobile reservations, idempotent identical retries, explicit existing same-company Tarang account link using verified matching mobile. Accountless records do not create auth/profile/membership or register events. Next: reviewed identity/quota reconciliation design, accountless event registration, partial HR groups and sponsorship. Code proposed on feature branch; validation and hosted acceptance pending. Native XLSX, correction/removal, cross-edition reuse and self-service account claiming deferred.
+
+## HR roster registration and mobile account linking
+
+HR can submit up to 10 event entries (100 participant selections) in one transaction, using roster records rather than requiring existing Tarang accounts. The existing consent workflow remains available. Accountless employees receive reserved edition IDs and active entries are automatically mapped after verified phone login/profile completion. Preserve fees, capacities, shared quotas and five-solo limit. No payment gateway or event-day verification change in this phase. Review and test before deployment.

@@ -1,3 +1,4 @@
+import { requireMappedHrIdentity } from './hrClaimIdentity'
 import { requireTestAccess } from './testEditionAccess'
 import {
   type Firestore,
@@ -84,6 +85,7 @@ export function createJoinEditionHandler(database: Firestore) {
         ])
 
         requireEligibleGlobalUser(userSnapshot, uid)
+        await requireMappedHrIdentity(database,transaction,input.editionId,[uid])
         const existingMembership = parseExistingMembership(membershipSnapshot, input.editionId, uid)
         if (existingMembership) {
           if (existingMembership.companyId !== input.companyId) {

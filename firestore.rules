@@ -256,6 +256,7 @@ service cloud.firestore {
           isAdmin()
           || (
             request.auth != null
+            && !request.auth.uid.matches('^hr:.*')
             && request.auth.uid in resource.data.participantIds
             && isActiveGlobalUser(request.auth.uid)
             && (get(/databases/$(database)/documents/editions/$(editionId)).data.get('isTest', false) == false || hasTesterAccess(editionId))
@@ -268,6 +269,13 @@ service cloud.firestore {
     }
 
     // Private coordinator roster contains employee identifiers and mobile numbers.
+    match /hrMobileClaims/{mobileKey}/editions/{editionId} {
+      allow read, write: if false;
+    }
+    match /editions/{editionId}/hrParticipantIdentities/{participantKey} {
+      allow read, write: if false;
+    }
+
     match /editions/{editionId}/groupRosters/{registrationId} {
       allow read, write: if false;
     }

@@ -86,7 +86,7 @@ function nextSequenceFromAllocator(
   return data.nextSequence as number
 }
 
-function formatTarangId(policy: ParticipantIdentityPolicyContract, sequence: number) {
+export function formatTarangId(policy: ParticipantIdentityPolicyContract, sequence: number) {
   const maximumSequence = (10 ** policy.sequencePadding) - 1
   if (sequence > maximumSequence) {
     throw new HttpsError('failed-precondition', 'Tarang ID sequence is exhausted for this edition.')

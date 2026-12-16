@@ -1,3 +1,4 @@
+import { requireMappedHrIdentity } from './hrClaimIdentity'
 import { reserveSoloSlots } from './soloRegistrationLimit'
 import { requireTestAccess } from './testEditionAccess'
 import { readRequiredModel, modelAssignmentRef } from './modelRoles'
@@ -21,7 +22,7 @@ const BATCH_STATUSES = ['DRAFT', 'AWAITING_CONSENT', 'READY_FOR_PAYMENT', 'PENDI
 interface StoredBatchItem extends CompanyBatchItemInput { amountPaise: number }
 interface StoredBatch {
   id: string; editionId: string; companyId: string; companyNameSnapshot: string; createdByUid: string
-  status: CompanyBatchStatus; items: StoredBatchItem[]; itemCount: number; totalAmountPaise: number; currency: 'INR'
+  registrationMode?: 'HR_ROSTER'; status: CompanyBatchStatus; items: StoredBatchItem[]; itemCount: number; totalAmountPaise: number; currency: 'INR'
   paymentOrderId: string | null; idempotencyKey: string; fingerprint: string; registrationIds: string[]
   consentRequiredCount: number; consentAcceptedCount: number; consentDeclinedCount: number; failureReason: string | null
   submittedAt: Timestamp | null; readyAt: Timestamp | null; createdAt: Timestamp; updatedAt: Timestamp; expiresAt: Timestamp | null
@@ -121,6 +122,7 @@ export function submitCompanyBatchHandler(database: Firestore) {
         for (const [index, item] of batch.items.entries()) {
           const event = requireRegistrationEvent(eventSnapshots[index], editionId, item.eventId, now.toDate())
           await requireTestAccess(database, editionId, item.participantUserIds, transaction)
+          await requireMappedHrIdentity(database,transaction,editionId,item.participantUserIds)
           await requireGenderEligibility(database, event, editionId, item.participantUserIds, transaction)
           models.push(await readRequiredModel(database, event, item.participantUserIds[0], companyId, transaction))
           if ((event.type === 'INDIVIDUAL' && item.participantUserIds.length !== 1) || item.participantUserIds.length < event.minParticipants || (event.maxParticipants !== null && item.participantUserIds.length > event.maxParticipants)) throw new HttpsError('failed-precondition', 'Participant count does not match the event.')
@@ -192,6 +194,7 @@ async function finalizeConsentedBatch(database: Firestore, transaction: Transact
     const consent = parseConsent(item.consent, batch.editionId, item.registration.id, item.userId, batch.id, batch.companyId)
     const eventIndex = registrations.findIndex((registration) => registration.eventId === item.registration.eventId)
     const event = requireRegistrationEvent(eventSnapshots[eventIndex], batch.editionId, item.registration.eventId, now.toDate())
+    await requireMappedHrIdentity(database,transaction,batch.editionId,[item.userId])
     await requireGenderEligibility(database, event, batch.editionId, [item.userId], transaction)
     if (event.modelRequired) {
       const model = await readRequiredModel(database, event, item.userId, batch.companyId, transaction)
@@ -260,7 +263,7 @@ export function createExpireCompanyBatchesHandler(database: Firestore) {
         const current = await transaction.get(candidate.ref); const editionId = candidate.ref.parent.parent?.id; if (!editionId || !current.exists) return false
         const data = current.data() as DocumentData; const batch = parseBatch(current, editionId, data.companyId, current.id); if (!['AWAITING_CONSENT', 'READY_FOR_PAYMENT'].includes(batch.status) || !batch.expiresAt || batch.expiresAt.toMillis() > now.toMillis()) return false
         const registrationRefs = batch.registrationIds.map((id) => database.doc(`editions/${editionId}/eventRegistrations/${id}`)); const registrationSnapshots = await Promise.all(registrationRefs.map((ref) => transaction.get(ref))); const registrations = registrationSnapshots.map((snapshot) => parseRegistration(snapshot, editionId).contract)
-        const consentPairs = registrations.flatMap((registration) => registration.participantIds.map((userId) => ({ registration, userId, ref: consentRef(database, editionId, registration.id, userId) }))); const consentSnapshots = await Promise.all(consentPairs.map((item) => transaction.get(item.ref)))
+        const consentPairs = batch.registrationMode === 'HR_ROSTER' ? [] : registrations.flatMap((registration) => registration.participantIds.map((userId) => ({ registration, userId, ref: consentRef(database, editionId, registration.id, userId) }))); const consentSnapshots = await Promise.all(consentPairs.map((item) => transaction.get(item.ref)))
         const participantPairs = registrations.flatMap((registration) => registration.participantIds.map((userId) => ({ registration, userId, ref: participantCounterRef(database, editionId, registration.eventId, userId) }))); const participantSnapshots = await Promise.all(participantPairs.map((item) => transaction.get(item.ref)))
         const eventIds = [...new Set(registrations.map((registration) => registration.eventId))]; const eventCounters = await Promise.all(eventIds.map(async (eventId) => ({ eventId, aggregate: await transaction.get(eventCounterRef(database, editionId, eventId)), company: await transaction.get(companyCounterRef(database, editionId, eventId, batch.companyId)) })))
         consentSnapshots.forEach((snapshot, index) => parseConsent(snapshot, editionId, consentPairs[index].registration.id, consentPairs[index].userId, batch.id, batch.companyId))
