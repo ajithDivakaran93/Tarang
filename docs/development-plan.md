@@ -108,3 +108,6 @@ Owner prioritizes HR portal over group member verification. Direct coordinator-l
 
 ### HR workspace access regression (UC-24)
 Approved account workspace loading depends on a collection-group index for roleAssignments (editionId, userId), now declared in the index configuration. The UI separates event-list failures from portal authorization, provides retry, and requires a non-null company role. Fix implemented on a separate branch; build, tests, index deployment and hosted approval-to-workspace acceptance pending.
+
+### Company directory and event registration reporting (UC-24)
+Adds read-only paginated company-linked edition membership and actual event entry directory for approved HR accounts. Includes existing independent registration and account owner without requiring invitation; no automatic associate verification or HR payment transfer. Implementation on feature branch, tests/build/deployment/hosted acceptance pending.

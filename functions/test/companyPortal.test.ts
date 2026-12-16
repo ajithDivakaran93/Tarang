@@ -1,5 +1,7 @@
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
+import { listCompanyDirectoryHandler } from '../src/companyDirectory'
+import { createIndividualEventRegistrationHandler } from '../src/eventRegistrations'
 import type { CallableRequest } from 'firebase-functions/v2/https'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -63,6 +65,30 @@ describe('Company Portal trusted workflows', () => {
     expect(await getPortal(call('associate', { editionId: EDITION }))).toEqual({ accounts: [], associates: [], invitations: [], batches: [] })
     await reviewCompanyAccountHandler(database)(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'REVOKE' }, true))
     await expect(getPortal(call('owner', { editionId: EDITION }))).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+
+  it('lists edition members and independent registrations only for an authorized company', async () => {
+    await seedUser('outsider', 'company-b')
+    const register = createIndividualEventRegistrationHandler(database)
+    const ownerEntry = await register(call('owner', { editionId: EDITION, eventId: 'event-a', idempotencyKey: 'request-directory-owner-001' }))
+    await register(call('outsider', { editionId: EDITION, eventId: 'event-a', idempotencyKey: 'request-directory-other-001' }))
+    const list = listCompanyDirectoryHandler(database)
+    const input = { editionId: EDITION, companyId: COMPANY, kind: 'employees', cursor: null }
+    await requestCompanyAccountHandler(database)(call('owner', { editionId: EDITION, companyId: COMPANY }))
+    await expect(list(call('owner', input))).rejects.toMatchObject({ code: 'permission-denied' })
+    await reviewCompanyAccountHandler(database)(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'APPROVE' }, true))
+    const employees = await list(call('owner', input))
+    expect(employees.employees.map(row => row.userId).sort()).toEqual(['associate','owner'])
+    expect(employees.employees.find(row => row.userId === 'owner')).toMatchObject({ fullName: 'User owner', tarangId: 'TRG-OWNER' })
+    expect(employees.nextCursor).toBeNull()
+    expect((await list(call('owner', {...input, cursor:'associate'}))).employees.map(row=>row.userId)).toEqual(['owner'])
+    const entries = await list(call('owner', {...input, kind:'registrations'}))
+    expect(entries.registrations).toEqual([expect.objectContaining({ id: ownerEntry.registration.id, eventName: 'Solo Song', origin: 'PARTICIPANT', status: 'PENDING_PAYMENT' })])
+    expect((await database.collection(`editions/${EDITION}/companyAccounts/${COMPANY}/associates`).get()).empty).toBe(true)
+    await expect(list(call('associate', input))).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(list(call('owner', {...input, companyId:'company-b'}))).rejects.toMatchObject({ code: 'not-found' })
+    await reviewCompanyAccountHandler(database)(call('admin', { editionId: EDITION, companyId: COMPANY, decision: 'REVOKE' }, true))
+    await expect(list(call('owner', input))).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
   it('prevents approval for inactive Company Master and revokes portal authority', async () => {

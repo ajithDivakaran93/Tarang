@@ -1,4 +1,4 @@
-import type { CompanyAccountSummary, CompanyBatchItemInput, CompanyBatchPreview, CompanyBatchSubmissionResult, CompanyCheckoutPreparation, CompanyPortalSnapshot, CompanyRole } from './companyPortal'
+import type { CompanyAccountSummary, CompanyDirectoryPage, CompanyBatchItemInput, CompanyBatchPreview, CompanyBatchSubmissionResult, CompanyCheckoutPreparation, CompanyPortalSnapshot, CompanyRole } from './companyPortal'
 
 export interface CompanyBatchInput {
   editionId: string
@@ -12,6 +12,7 @@ export interface CompanyBatchUpdateInput extends Omit<CompanyBatchInput, 'idempo
 }
 
 export interface CompanyPortalGateway {
+  listDirectory(editionId: string, companyId: string, kind: 'employees' | 'registrations', cursor: string | null): Promise<CompanyDirectoryPage>
   snapshot(editionId: string): Promise<CompanyPortalSnapshot>
   requestAccount(editionId: string, companyId: string): Promise<{ status: string }>
   createInvitation(editionId: string, companyId: string, type: 'ASSOCIATE' | 'REPRESENTATIVE', role: CompanyRole | null): Promise<{ invitationId: string; token: string; expiresAt: string }>
