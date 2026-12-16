@@ -130,3 +130,5 @@ Participant dashboard UC-22 aggregates existing authorized edition membership, l
 Admin UC-23 adds read-only edition-specific directory, filtered CSV, on-demand roster inspection and links to existing deadline settings. Group completeness is not verified eligibility; no admin payment override, member verification mutation or new deadlines in this phase.
 
 Admin event-specific registration view reuses the authorized registration directory and filters by event ID. Configured events with no entries remain selectable; event-specific statistics and CSV use scoped records, not edition-wide totals.
+
+Product owner decision: organizer verification of direct group member details is not a prerequisite to registration or payment; defer operational checks to event day. Existing HR account-based bulk entries retain their consent and identity validations until the revised HR identity design is implemented. UC-24 enhances bulk selection and company-specific HR workspace without changing registration invariants.

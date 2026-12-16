@@ -193,3 +193,5 @@ Test edition Home/Edition visibility is Hosting-only after listMyTestEditions is
 Admin directory rollout: deploy listAdminRegistrations and getAdminRegistrationRoster before Hosting. Existing rules unchanged. Validate frontend/functions build, unit and emulator authorization tests, edition isolation, pagination, private roster, exports and responsive hosted view before release.
 
 Event-specific admin registration view is Hosting-only; existing listAdminRegistrations and getAdminRegistrationRoster required. Verify direct event links, zero-registration events, scoped counts/CSV and edition switching. No new backend or rules.
+
+HR workspace Phase 1 is Hosting-only with existing company portal callables and listMyTestEditions deployed. Enable companyPortal feature flag on the test edition, grant tester access, complete company account approval and verified employee association. Validate build/unit tests, company/session isolation, multi-solo selection, group size, consent, draft and fee flow in hosted test edition. Existing payment gateway remains disabled.
