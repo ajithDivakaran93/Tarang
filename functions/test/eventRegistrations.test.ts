@@ -1,3 +1,4 @@
+import { readVisibleRegistrationDocuments } from '../src/registrationVisibility'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { createHash } from 'node:crypto'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
@@ -154,11 +155,20 @@ describe('participant event registration transactions', () => {
     const result = await listMine(request('user-a', { editionId: EDITION })); expect(result.registrations).toHaveLength(1)
   })
 
+  it('scans past expired pages when applying the visible record limit', async () => {
+    const collection = database.collection('visibility-fixtures')
+    await collection.doc('a').set({status:'EXPIRED'})
+    await collection.doc('b').set({status:'CONFIRMED'})
+    expect((await readVisibleRegistrationDocuments(collection, 1)).map(doc=>doc.id)).toEqual(['b'])
+    expect((await collection.doc('a').get()).data()?.status).toBe('EXPIRED')
+  })
+
   it('expires an abandoned paid reservation and releases capacity safely', async () => {
     await seed('INDIVIDUAL', { feeAmountPaise: 10000 }); const created = await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-expiry-entry1' }))
     await database.doc(`editions/${EDITION}/eventRegistrations/${created.registration.id}`).update({ expiresAt: Timestamp.fromMillis(Date.now() - 1_000) })
     const result = await expire(); expect(result.expired).toBe(1)
     expect((await database.doc(`editions/${EDITION}/eventRegistrations/${created.registration.id}`).get()).data()?.status).toBe('EXPIRED')
+    expect((await listMine(request('user-a', { editionId: EDITION }))).registrations).toEqual([])
     expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()?.heldEntries).toBe(0)
 
     const retry = await expire()

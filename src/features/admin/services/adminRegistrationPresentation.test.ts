@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { csvCell, emptyFilters, filterRegistrations, registrationStats } from './adminRegistrationPresentation'
+import { csvCell, registrationCsv, emptyFilters, filterRegistrations, registrationStats } from './adminRegistrationPresentation'
 import type { AdminRegistrationRow } from './adminRegistrationService'
 const row = {id:'r1',eventName:'Group Song',companyName:'Example',companyId:'c1',eventId:'e1',coordinatorName:'Sample',participants:[{name:'Member',tarangId:'TRG-001'}],type:'GROUP',status:'PENDING_PAYMENT',paymentStatus:'PENDING'} as AdminRegistrationRow
 describe('admin registration reports',()=>{
@@ -13,6 +13,13 @@ describe('admin registration reports',()=>{
   })
   it('counts records and active entries separately',()=>{
     expect(registrationStats([row,{...row,status:'CANCELLED'}])).toEqual({total:2,active:1,solo:0,group:1,confirmed:0,pending:1})
+  })
+  it('hides expired registrations before search, totals and CSV export',()=>{
+    const expired={...row,id:'expired-only',eventName:'Expired event',status:'EXPIRED' as const}
+    expect(filterRegistrations([row,expired],emptyFilters)).toEqual([row])
+    expect(filterRegistrations([row,expired],{...emptyFilters,status:'EXPIRED'})).toEqual([])
+    expect(registrationStats([row,expired]).total).toBe(1)
+    expect(registrationCsv([row,expired])).not.toContain('expired-only')
   })
   it('escapes CSV quotes and formula prefixes',()=>{
     expect(csvCell('a"b')).toBe('"a""b"')

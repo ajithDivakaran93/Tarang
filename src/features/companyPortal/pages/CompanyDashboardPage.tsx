@@ -1,3 +1,4 @@
+import { isVisibleRegistration } from '@/features/registrations/services/registrationVisibility'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
@@ -90,7 +91,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
           const page = await companyPortalService.listDirectory(editionId,authorizedCompanyId,kind,cursor)
           if (cancelled) return {employees:[],registrations:[]}
           employees.push(...page.employees)
-          registrations.push(...page.registrations)
+          registrations.push(...page.registrations.filter(isVisibleRegistration))
           if (page.nextCursor !== null && page.nextCursor === cursor) throw new Error('Invalid directory cursor')
           cursor=page.nextCursor
         } while(cursor!==null)

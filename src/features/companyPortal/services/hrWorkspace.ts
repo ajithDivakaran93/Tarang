@@ -1,3 +1,4 @@
+import { isVisibleRegistration } from '@/features/registrations/services/registrationVisibility'
 import type { CompanyBatchItemInput, CompanyPortalSnapshot } from '../types/companyPortal'
 import type { FestivalEvent } from '@/features/events/types/event'
 import { validateCompanyBatchItems, validateCompanyBatchSubmissionSize } from './companyPortalValidation'
@@ -6,7 +7,7 @@ export function scopeCompanyPortal(snapshot: CompanyPortalSnapshot, companyId: s
   return {
     associates: snapshot.associates.filter(item => item.companyId === companyId),
     invitations: snapshot.invitations.filter(item => item.companyId === companyId),
-    batches: snapshot.batches.filter(item => item.companyId === companyId),
+    batches: snapshot.batches.filter(item => item.companyId === companyId && isVisibleRegistration(item)),
   }
 }
 export function appendCompanyEntries(existing: CompanyBatchItemInput[], event: FestivalEvent, selected: string[]) {

@@ -1,3 +1,4 @@
+import { isVisibleRegistration } from '../services/registrationVisibility'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
@@ -70,7 +71,10 @@ export function EventRegistrationPage({
       const created = event.type === 'INDIVIDUAL'
         ? await registrationGateway.createIndividual(edition.id, event.id, keyRef.current)
         : await createGroupEntry()
-      if (requestScopeRef.current === submissionScope) setResult(created)
+      if (requestScopeRef.current === submissionScope) {
+        if (isVisibleRegistration(created)) setResult(created)
+        else { keyRef.current = requestKey(); setError('This registration is no longer available. Please submit a new request if you still wish to register.') }
+      }
     } catch (cause) { if (requestScopeRef.current === submissionScope) setError(eventRegistrationErrorMessage(cause)) }
     finally { if (requestScopeRef.current === submissionScope) setSaving(false) }
   }

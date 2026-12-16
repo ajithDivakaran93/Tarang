@@ -1,3 +1,4 @@
+import { createAdminRegistrationListHandler } from '../src/adminRegistrations'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { listCompanyDirectoryHandler } from '../src/companyDirectory'
@@ -84,6 +85,16 @@ describe('Company Portal trusted workflows', () => {
     expect((await list(call('owner', {...input, cursor:'associate'}))).employees.map(row=>row.userId)).toEqual(['owner'])
     const entries = await list(call('owner', {...input, kind:'registrations'}))
     expect(entries.registrations).toEqual([expect.objectContaining({ id: ownerEntry.registration.id, eventName: 'Solo Song', origin: 'PARTICIPANT', status: 'PENDING_PAYMENT' })])
+    const expiredRef=database.doc(`editions/${EDITION}/eventRegistrations/${ownerEntry.registration.id}`)
+    await expiredRef.update({status:'EXPIRED',paymentStatus:'EXPIRED',expiresAt:null})
+    expect((await list(call('owner', {...input, kind:'registrations'}))).registrations).toEqual([])
+    await seedUser('admin')
+    const adminDirectory = await createAdminRegistrationListHandler(database)(call('admin', {editionId:EDITION,cursor:null},true))
+    expect(adminDirectory.rows).toHaveLength(1)
+    expect(adminDirectory.rows[0].companyId).toBe('company-b')
+    expect((await expiredRef.get()).data()?.status).toBe('EXPIRED')
+    await database.doc(`editions/${EDITION}/companyBatches/expired-batch`).set({companyId:COMPANY,status:'EXPIRED'})
+    expect((await getCompanyPortalHandler(database)(call('owner',{editionId:EDITION}))).batches).toEqual([])
     expect((await database.collection(`editions/${EDITION}/companyAccounts/${COMPANY}/associates`).get()).empty).toBe(true)
     await expect(list(call('associate', input))).rejects.toMatchObject({ code: 'permission-denied' })
     await expect(list(call('owner', {...input, companyId:'company-b'}))).rejects.toMatchObject({ code: 'not-found' })

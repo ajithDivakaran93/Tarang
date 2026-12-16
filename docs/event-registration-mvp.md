@@ -136,3 +136,5 @@ Product owner decision: organizer verification of direct group member details is
 UC-24 access fix: company approval and active role remain required. A role lookup failure can be retried; a published-event catalog failure does not invalidate an approved company workspace. No changes to batch, participant consent or group verification behavior.
 
 UC-24 directory displays participant-origin and company-origin registrations with actual status and payment status, without merging HR batch drafts into registration counts. Company association from edition membership is displayed independently of invitation/associate verification. Group entries are counted once; manual roster contacts are not included. Existing paid/unpaid, consent, eligibility and batch invariants remain unchanged.
+
+Product owner decision: do not display or count EXPIRED event registrations or expired HR batches in operational portals, reports or export. Suppress them on read and defensively at presentation. No record deletion, quota/counter mutation, status transition or expiry timing change. Other statuses and existing deadline checks remain unchanged.

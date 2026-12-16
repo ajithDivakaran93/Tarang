@@ -75,7 +75,7 @@ describe('Company Portal pages', () => {
     const user = userEvent.setup()
     mocks.listDirectory.mockImplementation(async (_edition:string,_company:string,kind:string,cursor:string|null) => kind==='employees'
       ? { employees: cursor ? [{userId:'second',tarangId:'TRG-002',fullName:'Second Employee'}] : [{userId:'owner',tarangId:'TRG-001',fullName:'Company Owner'}], registrations:[], nextCursor:cursor?null:'owner' }
-      : { employees:[], registrations:[{id:'reg-1',eventId:'event-a',eventName:'Solo Song',type:'INDIVIDUAL',origin:'PARTICIPANT',participantTarangIds:['TRG-001'],status:'CONFIRMED',paymentStatus:'NOT_REQUIRED',amountPaise:0}], nextCursor:null })
+      : { employees:[], registrations:[{id:'reg-1',eventId:'event-a',eventName:'Solo Song',type:'INDIVIDUAL',origin:'PARTICIPANT',participantTarangIds:['TRG-001'],status:'CONFIRMED',paymentStatus:'NOT_REQUIRED',amountPaise:0},{id:'reg-expired',eventId:'expired-event',eventName:'Hidden expired event',type:'INDIVIDUAL',origin:'PARTICIPANT',participantTarangIds:['TRG-001'],status:'EXPIRED',paymentStatus:'EXPIRED',amountPaise:100}], nextCursor:null })
     route('/company/editions/edition-a', <CompanyDashboardPage />)
     await user.click(await screen.findByRole('button',{name:'Employees'}))
     expect(await screen.findByText('Company Owner')).toBeInTheDocument()
@@ -85,6 +85,8 @@ describe('Company Portal pages', () => {
     expect(await screen.findByText(/Independent registration/)).toBeInTheDocument()
     expect(screen.getByText(/Company Owner · TRG-001/)).toBeInTheDocument()
     expect(screen.getByText(/Independent registration/)).toBeInTheDocument()
+    expect(screen.queryByText('Hidden expired event')).not.toBeInTheDocument()
+    expect(screen.getByText('1 event entries')).toBeInTheDocument()
     expect(mocks.listDirectory).toHaveBeenCalledWith('edition-a','company-a','employees','owner')
   })
 

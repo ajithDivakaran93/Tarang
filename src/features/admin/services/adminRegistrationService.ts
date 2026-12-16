@@ -1,3 +1,4 @@
+import { isVisibleRegistration } from '@/features/registrations/services/registrationVisibility'
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '@/lib/firebase'
 import type { EventRegistrationStatus, EventRegistrationType, RegistrationPaymentStatus, EventRegistrationOrigin } from '@/features/registrations/types/eventRegistration'
@@ -17,7 +18,7 @@ export async function loadAdminRegistrations(editionId:string, isCurrent:()=>boo
     if(!isCurrent())return []
     const page:{rows:AdminRegistrationRow[];nextCursor:string|null}=(await call({editionId,cursor})).data
     if(page.rows.some(row=>row.editionId!==editionId))throw new Error('Unexpected edition.')
-    rows.push(...page.rows)
+    rows.push(...page.rows.filter(isVisibleRegistration))
     if(page.nextCursor && page.nextCursor===cursor)throw new Error('Invalid pagination.')
     cursor=page.nextCursor
   }while(cursor)

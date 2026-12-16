@@ -17,8 +17,8 @@ describe('HR workspace',()=>{
     expect(()=>appendCompanyEntries([],solo,Array.from({length:11},(_,i)=>String(i)))).toThrow()
   })
   it('scopes all company data',()=>{
-    const snapshot={accounts:[],associates:[{companyId:'a'},{companyId:'b'}],invitations:[{companyId:'b'}],batches:[{companyId:'a'},{companyId:'b'}]} as CompanyPortalSnapshot
-    expect(scopeCompanyPortal(snapshot,'a')).toEqual({associates:[{companyId:'a'}],invitations:[],batches:[{companyId:'a'}]})
+    const snapshot={accounts:[],associates:[{companyId:'a'},{companyId:'b'}],invitations:[{companyId:'b'}],batches:[{companyId:'a',status:'DRAFT'},{companyId:'b'},{companyId:'a',status:'EXPIRED'}]} as CompanyPortalSnapshot
+    expect(scopeCompanyPortal(snapshot,'a')).toEqual({associates:[{companyId:'a'}],invitations:[],batches:[{companyId:'a',status:'DRAFT'}]})
   })
   it('excludes expired ready batches from consolidated fees',()=>{
     const batches=[{status:'READY_FOR_PAYMENT',expiresAt:'2027-01-02T00:00:00Z',totalAmountPaise:100},{status:'READY_FOR_PAYMENT',expiresAt:'2026-12-31T00:00:00Z',totalAmountPaise:200},{status:'CONFIRMED',itemCount:2}] as CompanyPortalSnapshot['batches']
