@@ -1,3 +1,4 @@
+import { importCompanyEmployeesHandler, listCompanyEmployeesHandler, linkCompanyEmployeeHandler } from '../src/companyEmployeeRoster'
 import { createAdminRegistrationListHandler } from '../src/adminRegistrations'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
@@ -41,6 +42,45 @@ async function approve() {
 }
 
 describe('Company Portal trusted workflows', () => {
+  it('creates accountless roster rows atomically, rejects conflicts and allows exact retries', async()=>{
+    await approve()
+    const save=importCompanyEmployeesHandler(database),list=listCompanyEmployeesHandler(database)
+    const input={editionId:EDITION,companyId:COMPANY}
+    const row={name:'New Employee',employeeNumber:' e-001 ',mobile:'+91 87654 32109'}
+    await expect(save(call('associate',{...input,employees:[row]}))).rejects.toMatchObject({code:'permission-denied'})
+    const results=await Promise.all([save(call('owner',{...input,employees:[row]})),save(call('owner',{...input,employees:[row]}))])
+    expect(results.reduce((sum,result)=>sum+result.created,0)).toBe(1)
+    expect(results.reduce((sum,result)=>sum+result.unchanged,0)).toBe(1)
+    await expect(save(call('owner',{...input,employees:[{name:'Other',employeeNumber:'e-002',mobile:'7654321098'},{name:'Conflict',employeeNumber:'e-003',mobile:'8765432109'}]}))).rejects.toMatchObject({code:'already-exists'})
+    await expect(save(call('owner',{...input,employees:[{...row,employeeNumber:'E-001',mobile:'9876543210'}]}))).rejects.toMatchObject({code:'already-exists'})
+    const page=await list(call('owner',{...input,cursor:null}))
+    expect(page.employees).toEqual([expect.objectContaining({name:'New Employee',employeeNumber:'E-001',mobile:'8765432109',linkedUserId:null,linkedTarangId:null})])
+    expect((await database.collection(`editions/${EDITION}/memberships`).get()).size).toBe(2)
+    expect((await database.collection('users').get()).size).toBe(2)
+    await expect(list(call('associate',{...input,cursor:null}))).rejects.toMatchObject({code:'permission-denied'})
+    await reviewCompanyAccountHandler(database)(call('admin',{...input,decision:'REVOKE'},true))
+    await expect(list(call('owner',{...input,cursor:null}))).rejects.toMatchObject({code:'permission-denied'})
+  })
+
+  it('links only an existing same-company participant with matching verified mobile without granting associate status', async()=>{
+    await approve()
+    await database.doc('users/associate').update({mobileE164:'+918765432109'})
+    await seedUser('outsider','company-b')
+    const input={editionId:EDITION,companyId:COMPANY}
+    await importCompanyEmployeesHandler(database)(call('owner',{...input,employees:[{name:'Employee Owner',employeeNumber:'E1',mobile:'9876543210'}]}))
+    const list=listCompanyEmployeesHandler(database)
+    const row=(await list(call('owner',{...input,cursor:null}))).employees[0]
+    const link=linkCompanyEmployeeHandler(database)
+    await expect(link(call('owner',{...input,employeeId:row.id,userId:'outsider'}))).rejects.toMatchObject({code:'permission-denied'})
+    await expect(link(call('owner',{...input,employeeId:row.id,userId:'associate'}))).rejects.toMatchObject({code:'failed-precondition'})
+    await expect(link(call('associate',{...input,employeeId:row.id,userId:'owner'}))).rejects.toMatchObject({code:'permission-denied'})
+    expect(await link(call('owner',{...input,employeeId:row.id,userId:'owner'}))).toMatchObject({linkedTarangId:'TRG-OWNER'})
+    expect(await link(call('owner',{...input,employeeId:row.id,userId:'owner'}))).toMatchObject({linkedTarangId:'TRG-OWNER'})
+    expect((await list(call('owner',{...input,cursor:null}))).employees[0]).toMatchObject({linkedUserId:'owner',linkedTarangId:'TRG-OWNER'})
+    expect((await database.collection(`editions/${EDITION}/companyAccounts/${COMPANY}/associates`).get()).empty).toBe(true)
+    expect((await database.collection(`editions/${EDITION}/eventRegistrations`).get()).empty).toBe(true)
+  })
+
   it('requires authenticated eligible matching membership for onboarding', async () => {
     const handler = requestCompanyAccountHandler(database)
     await expect(handler(call(null, { editionId: EDITION, companyId: COMPANY }))).rejects.toMatchObject({ code: 'unauthenticated' })

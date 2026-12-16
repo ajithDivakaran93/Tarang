@@ -297,6 +297,16 @@ service cloud.firestore {
         allow read, write: if false;
       }
 
+      match /employeeRoster/{employeeId} {
+        allow read, write: if false;
+      }
+      match /employeeMobileReservations/{reservationId} {
+        allow read, write: if false;
+      }
+      match /employeeUserReservations/{reservationId} {
+        allow read, write: if false;
+      }
+
       match /associates/{userId} {
         allow read, write: if false;
       }

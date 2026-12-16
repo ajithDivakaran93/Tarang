@@ -642,6 +642,9 @@ describe('company portal security rules', () => {
     ['editions', 'edition-a', 'companyAccounts', 'company-a'],
     ['editions', 'edition-a', 'companyAccounts', 'company-a', 'roleAssignments', OWNER_UID],
     ['editions', 'edition-a', 'companyAccounts', 'company-a', 'associates', OWNER_UID],
+    ['editions', 'edition-a', 'companyAccounts', 'company-a', 'employeeRoster', 'employee-a'],
+    ['editions', 'edition-a', 'companyAccounts', 'company-a', 'employeeMobileReservations', 'mobile-a'],
+    ['editions', 'edition-a', 'companyAccounts', 'company-a', 'employeeUserReservations', 'user-a'],
     ['editions', 'edition-a', 'companyAccounts', 'company-a', 'invitations', 'invite-a'],
     ['editions', 'edition-a', 'companyBatches', 'batch-a'],
     ['editions', 'edition-a', 'eventRegistrationConsents', 'consent-a'],
@@ -663,5 +666,7 @@ describe('company portal security rules', () => {
     await assertFails(getDocs(collection(database, 'editions', 'edition-a', 'companyBatches')))
     await assertFails(getDocs(collection(database, 'editions', 'edition-a', 'eventRegistrationConsents')))
     await assertFails(getDocs(collectionGroup(database, 'roleAssignments')))
+    await assertFails(getDocs(collectionGroup(database, 'employeeRoster')))
+    await assertFails(getDocs(collection(adminDb(), 'editions', 'edition-a', 'companyAccounts', 'company-a', 'employeeRoster')))
   })
 })

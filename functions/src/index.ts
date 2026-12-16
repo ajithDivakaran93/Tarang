@@ -1,3 +1,4 @@
+import { importCompanyEmployeesHandler, listCompanyEmployeesHandler, linkCompanyEmployeeHandler } from './companyEmployeeRoster'
 import { listCompanyDirectoryHandler } from './companyDirectory'
 import { createAdminRegistrationListHandler, createAdminRegistrationRosterHandler } from './adminRegistrations'
 import { createGroupRosterHandler } from './groupRosters'
@@ -118,6 +119,9 @@ export const reviewCompanyAccount = onCall(callableOptions, reviewCompanyAccount
 export const listCompanyAccountsForAdmin = onCall(callableOptions, listCompanyAccountsForAdminHandler(database))
 export const getCompanyPortal = onCall(callableOptions, getCompanyPortalHandler(database))
 export const listCompanyDirectory = onCall(callableOptions, listCompanyDirectoryHandler(database))
+export const importCompanyEmployees = onCall(callableOptions, importCompanyEmployeesHandler(database))
+export const listCompanyEmployees = onCall(callableOptions, listCompanyEmployeesHandler(database))
+export const linkCompanyEmployee = onCall(callableOptions, linkCompanyEmployeeHandler(database))
 export const createCompanyInvitation = onCall(callableOptions, createCompanyInvitationHandler(database))
 export const revokeCompanyInvitation = onCall(callableOptions, revokeCompanyInvitationHandler(database))
 export const acceptCompanyInvitation = onCall(callableOptions, acceptCompanyInvitationHandler(database))
