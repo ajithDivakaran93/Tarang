@@ -255,7 +255,7 @@ describe('users/{uid} security rules', () => {
 
   it('allows the owner to complete allowed profile fields', async () => {
     await seedOwner()
-    await assertSucceeds(updateDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'users', OWNER_UID), { fullName: 'Ajith Divakaran', email: 'ajith@example.com', profileCompleted: true, updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'users', OWNER_UID), { fullName: 'Ajith Divakaran', email: 'ajith@example.com', gender: 'MALE', profileCompleted: true, updatedAt: serverTimestamp() }))
   })
 
   it('keeps unrelated collections denied', async () => {
@@ -670,5 +670,23 @@ describe('company portal security rules', () => {
     await assertFails(getDocs(collectionGroup(database, 'roleAssignments')))
     await assertFails(getDocs(collectionGroup(database, 'employeeRoster')))
     await assertFails(getDocs(collection(adminDb(), 'editions', 'edition-a', 'companyAccounts', 'company-a', 'employeeRoster')))
+  })
+})
+
+
+describe('mandatory profile fields and notification privacy', () => {
+  it('requires email and gender for profile completion, and prevents changing a recorded gender', async () => {
+    await seedOwner()
+    const ref=doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'users', OWNER_UID)
+    const profile={fullName:'Participant',profileCompleted:true,updatedAt:serverTimestamp()}
+    await assertFails(updateDoc(ref,{...profile,gender:'MALE'}))
+    await assertFails(updateDoc(ref,{...profile,email:'person@example.com'}))
+    await assertSucceeds(updateDoc(ref,{...profile,email:'person@example.com',gender:'MALE'}))
+    await assertFails(updateDoc(ref,{gender:'FEMALE',updatedAt:serverTimestamp()}))
+  })
+  it('denies client access to email notification records', async () => {
+    const ref=doc(adminDb(),'emailNotifications','sample')
+    await assertFails(setDoc(ref,{status:'AWAITING_EMAIL_VERIFICATION'}))
+    await assertFails(getDoc(ref))
   })
 })

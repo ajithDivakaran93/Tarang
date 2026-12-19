@@ -41,6 +41,7 @@ service cloud.firestore {
         'mobileVerified',
         'fullName',
         'email',
+        'gender',
         'status',
         'profileCompleted',
         'createdAt',
@@ -49,14 +50,16 @@ service cloud.firestore {
     }
 
     function validEmail(email) {
-      return email == null || (email is string && email.size() <= 254 && email.matches('^[^@]+@[^@]+\\.[^@]+$'));
+      return email == null || (email is string && email.size() <= 254 && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'));
     }
 
     function validProfile() {
       return request.resource.data.fullName is string
         && request.resource.data.fullName.size() > 0
         && request.resource.data.fullName.size() <= 100
+        && request.resource.data.email is string
         && validEmail(request.resource.data.email)
+        && request.resource.data.gender in ['MALE','FEMALE','OTHER','PREFER_NOT_TO_SAY']
         && request.resource.data.profileCompleted == true;
     }
 
@@ -72,6 +75,7 @@ service cloud.firestore {
         && request.resource.data.mobileVerified == true
         && request.resource.data.fullName == null
         && request.resource.data.email == null
+        && request.resource.data.get('gender', null) == null
         && request.resource.data.status == 'ACTIVE'
         && request.resource.data.profileCompleted == false
         && request.resource.data.createdAt == request.time
@@ -82,9 +86,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'fullName',
           'email',
+          'gender',
           'profileCompleted',
           'updatedAt'
         ])
+        && resource.data.status == 'ACTIVE'
+        && (resource.data.get('gender', null) == null || resource.data.gender == request.resource.data.gender)
         && validProfile()
         && request.resource.data.updatedAt == request.time;
 
@@ -394,6 +401,10 @@ service cloud.firestore {
     }
 
     // Every collection not explicitly opened above remains denied.
+    match /emailNotifications/{notificationId} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

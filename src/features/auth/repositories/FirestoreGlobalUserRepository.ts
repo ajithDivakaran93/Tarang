@@ -10,6 +10,7 @@ import {
   type Firestore,
 } from 'firebase/firestore'
 import { firestore } from '@/lib/firebase'
+import { isGender } from '../types/gender'
 import type { GlobalProfileInput, GlobalUser, VerifiedAuthIdentity } from '../types/globalUser'
 import type { GlobalUserRepository } from './GlobalUserRepository'
 
@@ -32,7 +33,7 @@ function parseGlobalUser(snapshot: DocumentSnapshot<DocumentData>): GlobalUser {
 
   const data = snapshot.data()
   const hasExactFields =
-    Object.keys(data).length === USER_FIELDS.length && USER_FIELDS.every((field) => field in data)
+    USER_FIELDS.every((field) => field in data) && Object.keys(data).every(field => field === 'gender' || USER_FIELDS.some(allowed => allowed === field))
 
   if (
     !hasExactFields ||
@@ -41,6 +42,7 @@ function parseGlobalUser(snapshot: DocumentSnapshot<DocumentData>): GlobalUser {
     data.mobileVerified !== true ||
     (data.fullName !== null && typeof data.fullName !== 'string') ||
     (data.email !== null && typeof data.email !== 'string') ||
+    (data.gender != null && !isGender(data.gender)) ||
     !['ACTIVE', 'SUSPENDED', 'DEACTIVATED'].includes(data.status) ||
     typeof data.profileCompleted !== 'boolean' ||
     !(data.createdAt instanceof Timestamp) ||
@@ -72,6 +74,7 @@ export class FirestoreGlobalUserRepository implements GlobalUserRepository {
         mobileVerified: true,
         fullName: null,
         email: null,
+        gender: null,
         status: 'ACTIVE',
         profileCompleted: false,
         createdAt: serverTimestamp(),
@@ -87,6 +90,7 @@ export class FirestoreGlobalUserRepository implements GlobalUserRepository {
     await updateDoc(userRef, {
       fullName: profile.fullName,
       email: profile.email,
+      gender: profile.gender,
       profileCompleted: true,
       updatedAt: serverTimestamp(),
     })

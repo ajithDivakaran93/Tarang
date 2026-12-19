@@ -1,8 +1,9 @@
+import type { Gender } from '../types/gender'
 import { claimMyHrRegistrations } from '../services/hrClaimService'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FirestoreGlobalUserRepository } from '../repositories/FirestoreGlobalUserRepository'
 import { FirebaseAuthSessionService, type AuthSessionService } from '../services/authSessionService'
-import { GlobalUserService, type GlobalUserServiceContract } from '../services/globalUserService'
+import { GlobalUserService, hasCompleteProfile, type GlobalUserServiceContract } from '../services/globalUserService'
 import type { AuthSessionState } from '../types/session'
 import { AuthContext } from './AuthContext'
 
@@ -42,7 +43,7 @@ export function AuthProvider({
           if (!active||current!==generation) return
           if (globalUser.status !== 'ACTIVE') {
             setSession({ status: 'ACCOUNT_UNAVAILABLE', firebaseUser, globalUser })
-          } else if (!globalUser.profileCompleted) {
+          } else if (!hasCompleteProfile(globalUser)) {
             setSession({ status: 'PROFILE_INCOMPLETE', firebaseUser, globalUser })
           } else {
             await claimHrEntries().catch(()=>undefined)
@@ -69,9 +70,9 @@ export function AuthProvider({
     () => ({
       session,
       logout: () => sessionService.logout(),
-      completeProfile: async (fullName: string, email: string) => {
+      completeProfile: async (fullName: string, email: string, gender: Gender) => {
         if (session.status !== 'PROFILE_INCOMPLETE') throw new Error('Profile completion is not available.')
-        const globalUser = await globalUserService.completeProfile(session.firebaseUser.uid, fullName, email)
+        const globalUser = await globalUserService.completeProfile(session.firebaseUser.uid, fullName, email, gender)
         await claimHrEntries().catch(()=>undefined)
         setSession(current=>current.status==='PROFILE_INCOMPLETE'&&current.firebaseUser.uid===session.firebaseUser.uid?{ status: 'AUTHENTICATED', firebaseUser: session.firebaseUser, globalUser }:current)
         return globalUser

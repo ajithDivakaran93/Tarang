@@ -215,3 +215,6 @@ Validate frontend, functions and rules suites before deployment. Deploy firestor
 ## Shared toast rollout (frontend only)
 
 Run npm run lint, npm run typecheck, npm run test and npm run build; verify representative actions and persistent inline errors on mobile and desktop; then use npm run hosting:deploy:testing. No functions, Firestore rules, indexes, migrations or new dependencies needed.
+
+### Gender/profile upgrade and email queue
+Run `npm run validate`, `npm run test:rules`, and deploy the updated rules, all Functions (shared eligibility and user validators changed), and the hosting build together before accepting new registrations. Schedule a maintenance window to avoid temporary client/backend version mismatch. Three additional Functions, `queueSignupEmail`, `queueEditionJoinEmail`, and `queueRegistrationEmail`, require Firestore event trigger infrastructure. These enqueue intents only; no outgoing email, provider account, sender domain, email ownership verification workflow or SMTP credentials are configured. Inspect the private queue via trusted administrator tooling. Actual delivery is a separate deployment after provider and verification setup.

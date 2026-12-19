@@ -31,7 +31,7 @@ function userDocument(uid = UID, overrides: Record<string, unknown> = {}) {
     mobileE164: '+919876543210',
     mobileVerified: true,
     fullName: 'Active Participant',
-    email: null,
+    email: 'participant@example.com', gender: 'MALE',
     status: 'ACTIVE',
     profileCompleted: true,
     createdAt: timestamp,

@@ -1,3 +1,4 @@
+import { isGender } from '../../src/features/auth/types/gender'
 import {
   Timestamp,
   type DocumentData,
@@ -76,7 +77,7 @@ export function requireEligibleGlobalUser(snapshot: DocumentSnapshot, uid: strin
   const validStatus = USER_STATUSES.includes(data.status)
   const validEmail = data.email === null
     || (typeof data.email === 'string' && data.email.length <= 254 && EMAIL_PATTERN.test(data.email))
-  const structurallyValid = hasExactFields(data, [
+  const baseFields = [
     'uid',
     'mobileE164',
     'mobileVerified',
@@ -86,7 +87,9 @@ export function requireEligibleGlobalUser(snapshot: DocumentSnapshot, uid: strin
     'profileCompleted',
     'createdAt',
     'updatedAt',
-  ])
+  ]
+  const structurallyValid = (hasExactFields(data,baseFields)||hasExactFields(data,[...baseFields,'gender']))
+    && (data.gender == null || isGender(data.gender))
     && data.uid === uid
     && typeof data.mobileE164 === 'string'
     && E164_PATTERN.test(data.mobileE164)
@@ -109,6 +112,8 @@ export function requireEligibleGlobalUser(snapshot: DocumentSnapshot, uid: strin
     || typeof data.fullName !== 'string'
     || data.fullName.trim().length === 0
     || data.fullName.length > 100
+    || typeof data.email !== 'string'
+    || !isGender(data.gender)
   ) {
     throw new HttpsError('failed-precondition', 'Complete the global profile before continuing.')
   }
