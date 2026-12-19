@@ -57,3 +57,13 @@ describe('AuthProvider', () => {
     expect(await screen.findByText('ACCOUNT_UNAVAILABLE')).toBeInTheDocument()
   })
 })
+
+it('prompts legacy completed profiles before claiming HR registrations', async () => {
+  const sessionService = new FakeSessionService()
+  const claimHrEntries = vi.fn(async()=>({claimed:0,needsReview:0}))
+  const globalUserService: GlobalUserServiceContract = {resolve:vi.fn(async()=>({...globalUser,fullName:'Existing User',profileCompleted:true})),completeProfile:vi.fn()}
+  render(<AuthProvider sessionService={sessionService} globalUserService={globalUserService} claimHrEntries={claimHrEntries}><Probe /></AuthProvider>)
+  await act(async()=>sessionService.emit(firebaseUser))
+  expect(await screen.findByText('PROFILE_INCOMPLETE')).toBeInTheDocument()
+  expect(claimHrEntries).not.toHaveBeenCalled()
+})

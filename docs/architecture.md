@@ -98,3 +98,6 @@ Employee roster (UC-25) uses backend-owned collections nested under edition/comp
 ## Application action feedback
 
 The app shell mounts an identity-scoped ToastProvider, with a typed useToast notification API and ToastFeedback adapter for existing action-result state. It portals transient notifications outside page layout, retains them across route navigation and clears on account change. No operational data, persistence or backend API changes; Alert remains the persistent feedback primitive and FormField remains responsible for field validation.
+
+### Profile and transactional email outbox
+Mobile OTP remains the identity mechanism. Profile completion requires name, email and a declared gender. Firestore write triggers enqueue private notification intents independently of application transactions; no sender is enabled yet. The future provider worker must verify address ownership before sending any private messages and resolve the current trusted source records at send time.

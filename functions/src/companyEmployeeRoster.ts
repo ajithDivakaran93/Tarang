@@ -25,9 +25,9 @@ function userIdKey(uid:string){return stableKey('user',uid)}
 function invalidRecord():never{throw new HttpsError('failed-precondition','Employee directory state is invalid.')}
 export function parseEmployee(snapshot:DocumentSnapshot,editionId:string,companyId:string):EmployeeRosterRow{
   const data=snapshot.data()
-  if(!data||!hasExactFields(data,EMPLOYEE_FIELDS)||data.editionId!==editionId||data.companyId!==companyId||data.id!==snapshot.id||!(data.createdAt instanceof Timestamp)||!(data.updatedAt instanceof Timestamp))return invalidRecord()
+  if(!data||!(hasExactFields(data,EMPLOYEE_FIELDS)||hasExactFields(data,[...EMPLOYEE_FIELDS,'gender']))||data.editionId!==editionId||data.companyId!==companyId||data.id!==snapshot.id||!(data.createdAt instanceof Timestamp)||!(data.updatedAt instanceof Timestamp))return invalidRecord()
   let normalized
-  try { normalized=normalizeEmployeeRoster([{name:data.name,employeeNumber:data.employeeNumber,mobile:data.mobile}])[0] } catch { return invalidRecord() }
+  try { normalized=normalizeEmployeeRoster([{name:data.name,employeeNumber:data.employeeNumber,mobile:data.mobile,gender:data.gender}])[0] } catch { return invalidRecord() }
   if(employeeId(normalized.employeeNumber)!==snapshot.id||normalized.name!==data.name||normalized.employeeNumber!==data.employeeNumber||normalized.mobile!==data.mobile) return invalidRecord()
   if(!((data.linkedUserId===null&&data.linkedTarangId===null)||(typeof data.linkedUserId==='string'&&typeof data.linkedTarangId==='string')))return invalidRecord()
   return {id:snapshot.id,...normalized,linkedUserId:data.linkedUserId,linkedTarangId:data.linkedTarangId}
@@ -50,23 +50,26 @@ export function importCompanyEmployeesHandler(database:Firestore){
         const snapshots=await transaction.getAll(...employeeRefs,...mobileRefs)
         const existing=snapshots.slice(0,rows.length),mobiles=snapshots.slice(rows.length)
         const newIndexes:number[]=[]
+        const enrichIndexes:number[]=[]
         for(let i=0;i<rows.length;i++){
           const row=rows[i]
           if(existing[i].exists){
             const saved=parseEmployee(existing[i],editionId,companyId)
-            if(saved.name!==row.name||saved.mobile!==row.mobile||!reservationMatches(mobiles[i],editionId,companyId,saved.id)) throw new HttpsError('already-exists','Employee number or mobile conflicts with existing row '+(i+1)+'.')
+            if(saved.name!==row.name||saved.mobile!==row.mobile||!reservationMatches(mobiles[i],editionId,companyId,saved.id)||(saved.gender&&row.gender&&saved.gender!==row.gender)) throw new HttpsError('already-exists','Employee number or mobile conflicts with existing row '+(i+1)+'.')
+            if(!saved.gender&&row.gender)enrichIndexes.push(i)
           }else{
             if(mobiles[i].exists)throw new HttpsError('already-exists','Mobile already exists for row '+(i+1)+'.')
             newIndexes.push(i)
           }
         }
         const now=Timestamp.now()
+        for(const i of enrichIndexes)transaction.update(employeeRefs[i],{gender:rows[i].gender,updatedAt:now})
         for(const i of newIndexes){
           const employee=employeeRefs[i].id
           transaction.create(employeeRefs[i],{editionId,companyId,id:employee,...rows[i],linkedUserId:null,linkedTarangId:null,createdAt:now,createdByUid:uid,updatedAt:now,linkedByUid:null})
           transaction.create(mobileRefs[i],{editionId,companyId,employeeId:employee,createdAt:now})
         }
-        return {created:newIndexes.length,unchanged:rows.length-newIndexes.length}
+        return {created:newIndexes.length,unchanged:rows.length-newIndexes.length-enrichIndexes.length,...(enrichIndexes.length?{updated:enrichIndexes.length}:{})}
       })
     }catch(error){throwSanitizedCallableError(error,'Unable to save employee roster.')}
   }

@@ -49,15 +49,17 @@ describe('GlobalUserService', () => {
     const repository = new MemoryGlobalUserRepository()
     const service = new GlobalUserService(repository)
     const original = await service.resolve({ uid: 'user-a', phoneNumber: '+919876543210' })
-    const updated = await service.completeProfile('user-a', '  Ajith   Divakaran ', ' AJITH@EXAMPLE.COM ')
+    const updated = await service.completeProfile('user-a', '  Ajith   Divakaran ', ' AJITH@EXAMPLE.COM ', 'MALE')
     expect(updated).toMatchObject({ fullName: 'Ajith Divakaran', email: 'ajith@example.com', profileCompleted: true })
     expect(updated.createdAt).toEqual(original.createdAt)
   })
 })
 
 describe('normalizeProfileInput', () => {
-  it('rejects blank names and invalid optional email', () => {
-    expect(() => normalizeProfileInput('   ', '')).toThrow('full name')
-    expect(() => normalizeProfileInput('Ajith', 'invalid')).toThrow('valid email')
+  it('rejects blank names and invalid or missing mandatory email', () => {
+    expect(() => normalizeProfileInput('   ', '', 'MALE')).toThrow('full name')
+    expect(() => normalizeProfileInput('Ajith', 'invalid', 'MALE')).toThrow('valid email')
+    expect(() => normalizeProfileInput('Ajith', '', 'FEMALE')).toThrow('email address')
+    expect(normalizeProfileInput('Ajith', 'Ajith@example.com', 'FEMALE').gender).toBe('FEMALE')
   })
 })

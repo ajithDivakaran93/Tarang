@@ -1,3 +1,4 @@
+import { genderCategory } from '../../src/features/auth/types/gender'
 import { Timestamp, type Firestore, type DocumentReference, type DocumentSnapshot } from 'firebase-admin/firestore'
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
 import { requireCompanyAuthority, requireCompanyPortalEdition } from './companyPortal'
@@ -7,7 +8,7 @@ import { validateIdempotencyKey } from '../../src/features/registrations/service
 import { companyCounterRef,eventCounterRef,participantCounterRef,parseRegistration,readCounter,requireMembership,requireRegistrationEvent,stableKey,writeCounter,PAYMENT_RESERVATION_MINUTES } from './eventRegistrationState'
 import { reserveSoloSlots } from './soloRegistrationLimit'
 import { requireSharedCompanyQuota } from './sharedCompanyQuota'
-import { requireGenderEligibility } from './genderEligibility'
+import { matchesGenderEligibility, requireGenderEligibility } from './genderEligibility'
 import { requireTestAccess } from './testEditionAccess'
 import { createMembershipAllocationPlan,requireSafeAllocatorInitialization,requireIdentityPolicy,formatTarangId } from './participantIdentity'
 import { mobileClaimRef,HR_PROVISIONAL_PREFIX,isProvisionalParticipant } from './hrClaimIdentity'
@@ -105,7 +106,7 @@ export function submitHrRosterBatchHandler(database:Firestore){
         const people=item.employeeIds.map(employeeId=>identities.get(employeeId)!)
         if(people.length>50||(event.type==='INDIVIDUAL'&&people.length!==1)||people.length<event.minParticipants||(event.maxParticipants!==null&&people.length>event.maxParticipants))fail('Participant count does not match '+event.name+'.')
         if(event.modelRequired)fail('Model-required events must use the existing consent-based registration.')
-        if(event.genderEligibility&&event.genderEligibility!=='OPEN'&&people.some(person=>person.claimedUid===null))fail('Restricted eligibility requires verified participant accounts.')
+        if(people.some(person=>person.claimedUid===null&&!matchesGenderEligibility(event.genderEligibility,genderCategory(person.employee.gender))))fail('The selected roster employee needs matching declared gender for this restricted event.')
         await requireGenderEligibility(database,event,editionId,people.filter(person=>person.claimedUid!==null).map(person=>person.key),tx)
         for(const person of people){
           const pair=stableKey(item.eventId,person.key)

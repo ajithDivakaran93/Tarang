@@ -19,3 +19,8 @@ describe('HR employee roster',()=>{
     expect(()=>parseEmployeeRosterCsv('name,employeeNumber,mobile\n"unclosed,1,9876543210')).toThrow()
   })
 })
+
+it('accepts the optional gender column and rejects unsupported values',()=>{
+  expect(parseEmployeeRosterCsv('name,employeeNumber,mobile,gender\nEmployee,001,9876543210,female')[0].gender).toBe('FEMALE')
+  expect(()=>parseEmployeeRosterCsv('name,employeeNumber,mobile,gender\nEmployee,001,9876543210,invalid')).toThrow('Invalid gender')
+})

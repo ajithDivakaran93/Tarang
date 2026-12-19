@@ -1,3 +1,5 @@
+import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore'
+import { enqueueEmailNotifications, signupIntents, editionJoinIntents, registrationIntents } from './emailNotifications'
 import { submitHrRosterBatchHandler, claimMyHrRegistrationsHandler } from './hrRosterRegistrations'
 import { importCompanyEmployeesHandler, listCompanyEmployeesHandler, linkCompanyEmployeeHandler } from './companyEmployeeRoster'
 import { listCompanyDirectoryHandler } from './companyDirectory'
@@ -175,3 +177,15 @@ export const getAdminRegistrationRoster = onCall(callableOptions, createAdminReg
 
 export const submitHrRosterBatch = onCall({...callableOptions,timeoutSeconds:120},submitHrRosterBatchHandler(database))
 export const claimMyHrRegistrations = onCall({...callableOptions,timeoutSeconds:120},claimMyHrRegistrationsHandler(database))
+
+ 
+// Queue only: delivery requires an independently configured, verified email provider.
+export const queueSignupEmail = onDocumentWritten({ ...callableOptions, document: 'users/{uid}', retry: true }, async event => {
+  await enqueueEmailNotifications(database, signupIntents(event.params.uid, event.data?.before.data(), event.data?.after.data()))
+})
+export const queueEditionJoinEmail = onDocumentCreated({ ...callableOptions, document: 'editions/{editionId}/memberships/{uid}', retry: true }, async event => {
+  await enqueueEmailNotifications(database, editionJoinIntents(event.params.editionId, event.params.uid, event.data?.data()))
+})
+export const queueRegistrationEmail = onDocumentWritten({ ...callableOptions, document: 'editions/{editionId}/eventRegistrations/{registrationId}', retry: true }, async event => {
+  await enqueueEmailNotifications(database, registrationIntents(event.params.editionId, event.params.registrationId, event.data?.before.data(), event.data?.after.data()))
+})

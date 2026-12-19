@@ -1,3 +1,4 @@
+import { genderCategory } from '../../src/features/auth/types/gender'
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore'
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
 import { hasExactFields, isRecord, requireAdminUid, requireEligibleGlobalUser } from './backendValidation'
@@ -10,12 +11,18 @@ export function matchesGenderEligibility(rule: unknown, category: unknown): bool
 
 export async function requireGenderEligibility(database: Firestore, event: FestivalEventInput, editionId: string, userIds: string[], transaction?: Transaction) {
   if (event.genderEligibility === undefined || event.genderEligibility === 'OPEN') return
-  const refs = [...new Set(userIds)].map((uid) => database.doc(`editions/${editionId}/participantEligibility/${uid}`))
-  const snapshots = await Promise.all(refs.map((ref) => transaction ? transaction.get(ref) : ref.get()))
-  if (snapshots.some((snapshot) => {
-    const data = snapshot.data()
-    return !data || data.editionId !== editionId || data.userId !== snapshot.id || !matchesGenderEligibility(event.genderEligibility, data.category)
-  })) throw new HttpsError('failed-precondition', 'One or more participants do not have the required organizer-confirmed eligibility. Contact the festival administrator.')
+  const ids = [...new Set(userIds)]
+  const read = (path: string) => transaction ? transaction.get(database.doc(path)) : database.doc(path).get()
+  const matches = await Promise.all(ids.map(async uid => {
+    const override = await read(`editions/${editionId}/participantEligibility/${uid}`)
+    if (override.exists) {
+      const data = override.data()
+      return data?.editionId === editionId && data.userId === uid && matchesGenderEligibility(event.genderEligibility, data.category)
+    }
+    const user = await read(`users/${uid}`)
+    return user.data()?.uid === uid && matchesGenderEligibility(event.genderEligibility, genderCategory(user.data()?.gender))
+  }))
+  if (matches.some(value => !value)) throw new HttpsError('failed-precondition', 'This event requires the matching gender eligibility. Check your profile or contact the festival administrator.')
 }
 
 export function createSetParticipantEligibilityHandler(database: Firestore) {
