@@ -1,3 +1,5 @@
+import { ParticipantHero } from '@/features/participant/components/ParticipantHero'
+import { ParticipantEditionNav } from '@/features/participant/components/ParticipantEditionNav'
 import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -15,7 +17,7 @@ import { Panel } from '@/shared/ui/Panel'
 import { eventService } from '../services/eventServiceInstance'
 import { canEnterEventRegistration, eventRegistrationMessage, formatEventDateRange } from '../services/eventPresentation'
 import { DisciplineMark } from '../components/DisciplineMark'
-import { eventDiscipline, participationLabel } from '../services/eventCardPresentation'
+import { disciplineMotif, eventDiscipline, participationLabel } from '../services/eventCardPresentation'
 import { filterExplorerEvents, isActiveExplorerEntry, explorerSoloCount, eventFeeLabel } from '../services/eventExplorer'
 import type { FestivalEvent } from '../types/event'
 
@@ -96,27 +98,14 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
   }
   const returnState = { explorerSearch: params.toString() }
   const activeEntries = own?.entries.filter(isActiveExplorerEntry) ?? []
-  return <div className="space-y-6">
-    <header className="relative overflow-hidden rounded-panel bg-public-purple px-5 py-6 text-white sm:px-8 sm:py-8">
-      <div aria-hidden="true" className="festival-grid absolute inset-0 opacity-50" />
-      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div><Link to={base} className="inline-flex min-h-11 items-center text-sm font-semibold text-white/80">← {edition.name}</Link>
-          <p className="mt-2 text-xs font-bold uppercase tracking-[0.2em] text-festival-cyan">Festival programme</p>
-          <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Discover your stage.</h1>
-          <p className="mt-2 text-sm text-white/80">Explore the events and express your talent.</p>
-        </div>
-        {own?.joined && <div className="w-full rounded-xl border border-white/20 bg-white/5 p-4 sm:w-52"><div className="flex items-baseline justify-between gap-2"><span className="text-xs font-semibold text-white/80">Solo registrations</span><span className="text-lg font-bold">{explorerSoloCount(own.entries)} / 5</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Solo registrations used" aria-valuemin={0} aria-valuemax={5} aria-valuenow={Math.min(5, explorerSoloCount(own.entries))}><div className="h-full rounded-full bg-festival-cyan" style={{width: Math.min(100, explorerSoloCount(own.entries) * 20) + '%'}} /></div><p className="mt-2 text-xs text-white/80">{Math.max(0, 5 - explorerSoloCount(own.entries))} remaining · Group events separate</p></div>}
-      </div>
-    </header>
-    <nav aria-label="Edition registration navigation" className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-border">
-      {uid && <Link className="inline-flex min-h-12 items-center text-sm font-semibold text-text-secondary hover:text-primary" to={'/participant?edition=' + encodeURIComponent(editionId)}>My Dashboard</Link>}
-      <span aria-current="page" className="inline-flex min-h-12 items-center border-b-2 border-action text-sm font-bold text-primary">Explore Events</span>
-      <Link className="inline-flex min-h-12 items-center text-sm font-semibold text-text-secondary hover:text-primary" to={participant + '/events'}>My Registrations{own ? ' (' + activeEntries.length + ')' : ''}</Link>
-      <Link className="inline-flex min-h-12 items-center text-sm font-semibold text-text-secondary hover:text-primary" to={participant + '/cart'}>Registration Summary{own ? ' (' + cart.entries.length + ')' : ''}</Link>
-      {own && !own.joined && <Link className="inline-flex min-h-11 items-center text-sm font-bold text-primary" to={base + '/register'}>Join edition</Link>}
-    </nav>
+  return <div className="space-y-4 sm:space-y-6">
+    <ParticipantHero title="Explore events" eyebrow={edition.name} image="/media/tarang-ensemble.webp">
+      {own?.joined ? <div className="max-w-sm rounded-xl border border-white/20 bg-public-deep/60 p-3 sm:w-56"><div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-white/90">Solo registrations</span><span className="text-lg font-bold tabular-nums">{explorerSoloCount(own.entries)} / 5</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Solo registrations used" aria-valuemin={0} aria-valuemax={5} aria-valuenow={Math.min(5, explorerSoloCount(own.entries))}><div className="h-full rounded-full bg-festival-cyan" style={{width: Math.min(100, explorerSoloCount(own.entries) * 20) + '%'}} /></div><p className="mt-2 text-xs text-white/90">{Math.max(0, 5 - explorerSoloCount(own.entries))} remaining · Group events separate</p></div> : <Link to={base} className="inline-flex min-h-11 items-center rounded-lg border border-white/30 bg-public-deep/50 px-3 text-sm font-bold text-white">Edition details</Link>}
+    </ParticipantHero>
+    {uid && <ParticipantEditionNav editionId={editionId} current="explore" registrationCount={own ? activeEntries.length : undefined} feeCount={own ? cart.entries.length : undefined}/>}
+    {own && !own.joined && <Link className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-action px-4 font-bold text-white sm:w-auto" to={base + '/register'}>Join edition</Link>}
     {notice?.scope === scope && <ToastFeedback tone={notice.error ? 'error' : 'success'} message={notice.text} />}
-    <section aria-label="Event filters" className="space-y-2">
+    <section aria-label="Event filters" className="participant-section space-y-2 p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
         <div className="relative w-full min-w-0 lg:flex-1">
           <label htmlFor="event-search" className="sr-only">Search events</label>
@@ -136,12 +125,12 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
         const available = canEnterEventRegistration(edition, item, now)
         const path = base + '/events/' + encodeURIComponent(item.id)
         const full = own && item.type === 'INDIVIDUAL' && explorerSoloCount(own.entries) >= 5
-        return <article key={item.id} className="flex min-w-0 flex-col rounded-xl border border-border bg-surface-elevated transition-colors hover:border-primary/40">
-          <div className="flex min-h-[112px] items-start gap-3 p-4 pb-3">
+        return <article key={item.id} data-discipline={disciplineMotif(item.category)} className="participant-event-card flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-primary/40">
+          <div className="flex min-h-[96px] items-start gap-3 p-4 pb-2">
             <DisciplineMark category={item.category} />
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-action">{eventDiscipline(item.category)}</p>
-              <h2 className="mt-1 break-words text-xl font-bold leading-snug tracking-tight text-text-primary">{item.name}</h2>
+              <h2 className="mt-1 break-words text-lg font-bold leading-snug tracking-tight text-text-primary sm:text-xl">{item.name}</h2>
               <p className="mt-1 text-xs font-semibold text-text-secondary">{participationLabel(item)}</p>
             </div>
           </div>
@@ -151,10 +140,10 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
               <span className="inline-flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M6 2v4m8-4v4M3 8h14"/></svg>{formatEventDateRange(item.startsAt, item.endsAt)}</span>
               <span className="font-semibold text-text-primary">{eventFeeLabel(item.feeAmountPaise)} <span className="font-normal text-text-secondary">{item.type === 'GROUP' ? 'per group' : 'entry fee'}</span></span>
             </div>
-            <details className="group text-sm"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-primary [&::-webkit-details-marker]:hidden">Event guidelines <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m5 7 5 5 5-5"/></svg></summary><div className="space-y-2 whitespace-pre-line break-words pb-2 text-xs leading-5 text-text-secondary">{item.description?.trim() && <p>{item.description}</p>}{item.rules?.trim() && <p className="whitespace-pre-line">{item.rules}</p>}{item.eligibility?.trim() && <p>{item.eligibility}</p>}{item.venue?.trim() && <p>Venue: {item.venue}</p>}{(!item.description?.trim() || !item.rules?.trim() || !item.venue?.trim()) && <p>Further event details will be announced.</p>}<Link to={path} state={returnState} className="inline-flex min-h-11 items-center font-bold text-primary">Full event details →</Link></div></details>
+            <details className="group text-sm"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-primary [&::-webkit-details-marker]:hidden">Event guidelines <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m5 7 5 5 5-5"/></svg></summary><div className="space-y-2 whitespace-pre-line break-words pb-2 text-xs leading-5 text-text-secondary">{item.description?.trim() && <p>{item.description}</p>}{item.rules?.trim() && <p className="whitespace-pre-line">{item.rules}</p>}{item.eligibility?.trim() && <p>{item.eligibility}</p>}{item.venue?.trim() && <p>Venue: {item.venue}</p>}{(!item.description?.trim() || !item.rules?.trim() || !item.venue?.trim()) && <p>Further event details will be announced.</p>}<Link to={path} state={returnState} className="inline-flex min-h-11 items-center font-bold text-primary">Full event details</Link></div></details>
           </div>
-          <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2">
-            {entry && item.maxEntriesPerParticipant === 1 ? <><span className={`text-xs font-semibold ${entry.status === 'CONFIRMED' ? 'text-success' : 'text-warning'}`}>{entry.status === 'CONFIRMED' ? 'Registered' : entry.status === 'PENDING_PAYMENT' ? 'Awaiting payment' : 'Awaiting consent'}</span><Link to={participant + '/registrations/' + entry.id} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">View entry →</Link></> : available && !full && own?.joined && item.type === 'INDIVIDUAL' && !item.modelRequired && item.maxEntriesPerParticipant === 1 ? (pendingEvent === scope + ':' + item.id ? <div className="w-full space-y-2"><p className="text-sm">Confirm your registration for {item.name}?</p>{item.rules && <p className="text-xs text-text-secondary">Review the rules above before confirming.</p>}<button type="button" disabled={busy} onClick={() => void quickRegister(item)} className="min-h-11 w-full rounded-lg bg-primary px-3 font-semibold text-white hover:bg-primary-hover disabled:opacity-50">{busy ? 'Submitting…' : 'Confirm Registration'}</button><button type="button" disabled={busy} onClick={() => setPendingEvent(null)} className="min-h-11 w-full text-sm font-bold text-primary">Cancel</button></div> : <button type="button" disabled={busy} onClick={() => { setPendingEvent(scope + ':' + item.id); setNotice(null) }} className="ml-auto min-h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50">Register</button>) : available && !full ? <Link to={path + '/register'} state={returnState} className="ml-auto inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover">{item.type === 'GROUP' ? 'Register Group' : 'Register'}</Link> : <p className="text-sm font-semibold text-text-secondary">{full ? 'Solo registration limit reached' : eventRegistrationMessage(edition, item, now)}</p>}
+          <div className="participant-ticket-divider flex min-h-16 flex-wrap items-center justify-between gap-2 px-4 py-3">
+            {entry && item.maxEntriesPerParticipant === 1 ? <><span className={`text-xs font-semibold ${entry.status === 'CONFIRMED' ? 'text-success' : 'text-warning'}`}>{entry.status === 'CONFIRMED' ? 'Registered' : entry.status === 'PENDING_PAYMENT' ? 'Awaiting payment' : 'Awaiting consent'}</span><Link to={participant + '/registrations/' + entry.id} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-bold text-primary">View entry</Link></> : available && !full && own?.joined && item.type === 'INDIVIDUAL' && !item.modelRequired && item.maxEntriesPerParticipant === 1 ? (pendingEvent === scope + ':' + item.id ? <div className="w-full space-y-2"><p className="text-sm">Confirm your registration for {item.name}?</p>{item.rules && <p className="text-xs text-text-secondary">Review the rules above before confirming.</p>}<button type="button" disabled={busy} onClick={() => void quickRegister(item)} className="min-h-12 w-full rounded-lg bg-action px-3 font-bold text-white hover:bg-action-hover disabled:opacity-50">{busy ? 'Submitting…' : 'Confirm Registration'}</button><button type="button" disabled={busy} onClick={() => setPendingEvent(null)} className="min-h-11 w-full text-sm font-bold text-primary">Cancel</button></div> : <button type="button" disabled={busy} onClick={() => { setPendingEvent(scope + ':' + item.id); setNotice(null) }} className="min-h-12 w-full rounded-lg bg-action px-5 text-sm font-bold text-white hover:bg-action-hover sm:ml-auto sm:w-auto disabled:opacity-50">Register</button>) : available && !full ? <Link to={path + '/register'} state={returnState} className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-action px-5 text-sm font-bold text-white hover:bg-action-hover sm:ml-auto sm:w-auto">{item.type === 'GROUP' ? 'Register Group' : 'Register'}</Link> : <p className="text-sm font-semibold text-text-secondary">{full ? 'Solo registration limit reached' : eventRegistrationMessage(edition, item, now)}</p>}
           </div>
         </article>
       })}

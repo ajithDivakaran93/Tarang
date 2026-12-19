@@ -218,3 +218,6 @@ Run npm run lint, npm run typecheck, npm run test and npm run build; verify repr
 
 ### Gender/profile upgrade and email queue
 Run `npm run validate`, `npm run test:rules`, and deploy the updated rules, all Functions (shared eligibility and user validators changed), and the hosting build together before accepting new registrations. Schedule a maintenance window to avoid temporary client/backend version mismatch. Three additional Functions, `queueSignupEmail`, `queueEditionJoinEmail`, and `queueRegistrationEmail`, require Firestore event trigger infrastructure. These enqueue intents only; no outgoing email, provider account, sender domain, email ownership verification workflow or SMTP credentials are configured. Inspect the private queue via trusted administrator tooling. Actual delivery is a separate deployment after provider and verification setup.
+
+### Participant visual refresh deployment
+After review and successful frontend lint, typecheck, test and build, deploy Hosting only with `npm run hosting:deploy:testing`. No Functions, Firestore Rules, indexes, migrations or secret changes are required. Verify authorized test edition with active/pending/free/group/HR entries at 375, 768, 1024 and 1440px, mobile navigation, no overflow, exact event actions and fees last. Keep real payments disabled. Roll back Hosting if a participant action regresses.

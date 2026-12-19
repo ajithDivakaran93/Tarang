@@ -48,7 +48,7 @@ export function EditionDetailPage({ service = publicEditionService }: { service?
 
   return (
     <div className="space-y-7 sm:space-y-10">
-      <Link to="/editions" className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:text-primary-hover">← All editions</Link>
+      <Link to="/editions" className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:text-primary-hover">All editions</Link>
       <section className="motion-enter relative overflow-hidden rounded-[2rem] bg-public-purple px-6 py-10 text-white shadow-festival sm:px-10 sm:py-14 lg:px-14 lg:py-20">
         <div aria-hidden="true" className="festival-noise absolute inset-0" />
         <div aria-hidden="true" className="festival-grid absolute inset-0 opacity-50 [mask-image:linear-gradient(to_right,black,transparent_70%)]" />
@@ -73,7 +73,7 @@ export function EditionDetailPage({ service = publicEditionService }: { service?
             <div className="grid gap-1 py-5 sm:grid-cols-[10rem_1fr]"><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Festival</dt><dd className="font-bold text-text-primary">{formatDateRange(edition.startDate, edition.endDate)}</dd></div>
             <div className="grid gap-1 py-5 sm:grid-cols-[10rem_1fr]"><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Registration</dt><dd className="font-bold text-text-primary">{formatRegistrationWindow(edition)}</dd></div>
           </dl>
-          <Link to={`/editions/${encodeURIComponent(edition.id)}/events`} className="mt-7 inline-flex min-h-11 items-center font-bold text-primary hover:text-primary-hover">Explore published events →</Link>
+          <Link to={`/editions/${encodeURIComponent(edition.id)}/events`} className="mt-7 inline-flex min-h-11 items-center font-bold text-primary hover:text-primary-hover">Explore published events</Link>
         </Panel>
         <Panel className="relative overflow-hidden p-6 sm:p-9">
           <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-1.5 ${registrationOpen ? 'bg-success' : 'bg-accent'}`} />

@@ -130,3 +130,6 @@ Implemented frontend-only application-wide action toasts across participant regi
 - Implemented on feature branch: mandatory email/gender, legacy-profile completion, profile-based restricted-event eligibility with admin override, optional HR roster gender, private lifecycle email-intent queue.
 - Pending: automated build/lint/unit/emulator validation, review/merge, coordinated staging deployment and responsive browser acceptance.
 - Deferred by product owner: transactional email provider, sender configuration, email ownership verification and delivery worker. Group member verification remains deferred to event day.
+
+### Participant UX refinement — registration-first dashboard
+Feature branch: festival-inspired participant visual refresh, succinct edition navigation, mobile registration list/cards and fee summary below the registration overview and schedule; remove decorative arrow characters from action labels across roles. Fix existing checkout toast hook scope in the cart workspace. Backend, Rules, payment availability and eligibility policies unchanged. Automated UI regressions added/updated; build/lint/typecheck and hosted responsive acceptance remain pending.

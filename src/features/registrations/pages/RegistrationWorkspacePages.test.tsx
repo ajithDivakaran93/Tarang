@@ -46,7 +46,7 @@ describe('registration workspace pages', () => {
   it('shows paid entries as pending and never as paid success', async () => {
     const item = registration(); const gateway = { listMine: async () => [item], respond: vi.fn(async () => item), cancel: vi.fn(async () => item) }
     render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/registrations/registration-a']}><Routes><Route path="/participant/editions/:editionId/registrations/:registrationId" element={<EventRegistrationDetailPage registrationGateway={gateway} />} /></Routes></MemoryRouter>))
-    expect(await screen.findByText('Payment pending')).toBeInTheDocument(); expect(screen.getByText(/Payment checkout is not active yet/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
+    expect(await screen.findByText('Payment pending')).toBeInTheDocument(); expect(screen.getByText(/Online payment is not available yet/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
   })
 
   it('lets only an invited participant explicitly accept a group entry', async () => {

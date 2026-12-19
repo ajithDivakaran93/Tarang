@@ -186,7 +186,7 @@ export function CompanySelectionEntryState({
 
   if (loadState.status === 'ERROR') {
     return (
-      <Panel className="p-6 sm:p-9">
+      <Panel className="p-4 sm:p-8">
         <Alert tone="error">Company options could not be loaded. No registration action was taken.</Alert>
         <Button className="mt-5" variant="secondary" onClick={() => setReloadVersion((value) => value + 1)}>Try again</Button>
       </Panel>
@@ -196,7 +196,7 @@ export function CompanySelectionEntryState({
   if (loadState.pendingRequest) {
     const request = loadState.pendingRequest
     return (
-      <Panel className="relative overflow-hidden p-6 sm:p-9">
+      <Panel className="relative overflow-hidden p-4 sm:p-8">
         <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-festival-cyan" />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -228,7 +228,7 @@ export function CompanySelectionEntryState({
   }
 
   return (
-    <Panel className="relative overflow-hidden p-6 sm:p-9">
+    <Panel className="relative overflow-hidden p-4 sm:p-8">
       <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-accent" />
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-action">Company selection</p>
       <h2 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">Choose your company</h2>
@@ -268,7 +268,7 @@ export function CompanySelectionEntryState({
           <div className="mt-7 border-t border-border pt-6">
             <p className="font-semibold text-text-primary">Company not listed?</p>
             <p className="mt-1 text-sm leading-6 text-text-secondary">Submit the company name for admin review. No membership or Tarang ID is created while the request is pending.</p>
-            <Button className="mt-4" variant="secondary" disabled={busyAction !== null} onClick={() => { setShowOtherCompany(true); setSelectedCompanyId(null) }}>Request another company</Button>
+            <Button className="mt-4 w-full sm:w-auto" variant="secondary" disabled={busyAction !== null} onClick={() => { setShowOtherCompany(true); setSelectedCompanyId(null) }}>Request another company</Button>
           </div>
         </div>
       ) : (
@@ -277,8 +277,8 @@ export function CompanySelectionEntryState({
             <TextInput id="requested-company-name" value={requestedName} onChange={(event) => { setRequestedName(event.target.value); setRequestNameError(null) }} hasError={Boolean(requestNameError)} aria-describedby={requestNameError ? 'requested-company-name-error' : 'requested-company-name-hint'} maxLength={120} autoComplete="organization" />
           </FormField>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Button type="submit" isLoading={busyAction === 'SUBMIT_REQUEST'} loadingLabel="Submitting request" disabled={busyAction !== null}>Submit for review</Button>
-            <Button type="button" variant="ghost" disabled={busyAction !== null} onClick={() => { setShowOtherCompany(false); setRequestNameError(null) }}>Back to companies</Button>
+            <Button className="w-full sm:w-auto" type="submit" isLoading={busyAction === 'SUBMIT_REQUEST'} loadingLabel="Submitting request" disabled={busyAction !== null}>Submit for review</Button>
+            <Button className="w-full sm:w-auto" type="button" variant="ghost" disabled={busyAction !== null} onClick={() => { setShowOtherCompany(false); setRequestNameError(null) }}>Back to companies</Button>
           </div>
         </form>
       )}

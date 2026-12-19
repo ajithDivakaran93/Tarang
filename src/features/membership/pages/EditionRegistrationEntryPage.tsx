@@ -1,3 +1,4 @@
+import { ParticipantHero } from '@/features/participant/components/ParticipantHero'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
@@ -101,22 +102,15 @@ export function EditionRegistrationEntryPage({
   }
 
   return (
-    <div className="space-y-7 sm:space-y-10">
-      <Link to={`/editions/${encodeURIComponent(edition.id)}`} className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:text-primary-hover">← Edition details</Link>
-      <header className="relative overflow-hidden rounded-[2rem] bg-public-purple px-6 py-9 text-white shadow-festival sm:px-10 sm:py-12">
-        <div aria-hidden="true" className="festival-noise absolute inset-0" />
-        <div className="relative max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-festival-cyan">Registration entry</p>
-          <h1 className="mt-4 text-4xl font-bold leading-[1.02] tracking-[-0.04em] sm:text-5xl">{edition.branding.title ?? edition.name}</h1>
-          <p className="mt-4 text-base leading-7 text-white/70">{registrationStatusMessage(edition)}</p>
-        </div>
-      </header>
-
+    <div className="space-y-4 sm:space-y-6">
+      <Link to={`/editions/${encodeURIComponent(edition.id)}`} className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:text-primary-hover">Edition details</Link>
+      <ParticipantHero title={edition.branding.title ?? edition.name} eyebrow="Join edition" description={registrationStatusMessage(edition)} />
+      
       {session.status === 'AUTHENTICATED' && membershipState.status === 'LOADING' && <Panel className="flex min-h-48 items-center justify-center p-8"><LoadingIndicator label="Checking edition membership" /></Panel>}
       {session.status === 'AUTHENTICATED' && membershipState.status === 'ERROR' && <Alert tone="error">Your edition membership could not be checked. No registration action was taken.</Alert>}
 
       {session.status === 'AUTHENTICATED' && membershipState.status === 'READY' && membershipState.membership && (
-        <Panel className="relative overflow-hidden p-6 sm:p-9">
+        <Panel className="relative overflow-hidden p-4 sm:p-8">
           <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-success" />
           <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Edition membership</p><h2 className="mt-2 text-2xl font-bold text-text-primary">You are registered</h2></div><StatusBadge tone="success">Registered</StatusBadge></div>
           <dl className="mt-6 grid gap-4 border-y border-border py-5 sm:grid-cols-2">
@@ -125,7 +119,7 @@ export function EditionRegistrationEntryPage({
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Tarang ID</dt><dd className="mt-1 font-bold text-text-primary">{membershipState.membership.tarangId}</dd></div>
             <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Company</dt><dd className="mt-1 font-semibold text-text-primary">{membershipState.membership.companyNameSnapshot}</dd></div>
           </dl>
-          <div className="mt-6 flex flex-wrap gap-4"><Link className="inline-flex min-h-12 items-center rounded-xl bg-action px-5 font-bold text-white" to={`/editions/${edition.id}/events`}>Explore & register for events</Link><Link className="inline-flex min-h-12 items-center font-bold text-primary" to={`/participant/editions/${edition.id}/events`}>My Registrations</Link></div>
+          <div className="mt-6 flex flex-wrap gap-3"><Link className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-action px-5 font-bold text-white sm:w-auto" to={`/editions/${edition.id}/events`}>Explore & register for events</Link><Link className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-border px-4 font-bold text-primary sm:w-auto" to={`/participant/editions/${edition.id}/events`}>My Registrations</Link></div>
         </Panel>
       )}
 
@@ -140,7 +134,7 @@ export function EditionRegistrationEntryPage({
       )}
 
       {!registrationOpen && !(session.status === 'AUTHENTICATED' && membershipState.status === 'READY' && membershipState.membership) && (
-        <Panel className="relative overflow-hidden p-6 sm:p-9"><div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-accent" /><StatusBadge tone="warning">Registration unavailable</StatusBadge><h2 className="mt-4 text-2xl font-bold text-text-primary">Registration cannot be started now</h2><p className="mt-3 text-sm leading-6 text-text-secondary">This edition is public, but its current lifecycle stage does not permit new participant registration.</p></Panel>
+        <Panel className="relative overflow-hidden p-4 sm:p-8"><div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-accent" /><StatusBadge tone="warning">Registration unavailable</StatusBadge><h2 className="mt-4 text-2xl font-bold text-text-primary">Registration cannot be started now</h2><p className="mt-3 text-sm leading-6 text-text-secondary">This edition is public, but its current lifecycle stage does not permit new participant registration.</p></Panel>
       )}
     </div>
   )
