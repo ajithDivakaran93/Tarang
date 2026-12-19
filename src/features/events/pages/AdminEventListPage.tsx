@@ -1,3 +1,4 @@
+import { useToast } from '@/shared/ui/toastContext'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert } from '@/shared/ui/Alert'
@@ -16,6 +17,7 @@ import { formatEventDateRange } from '../services/eventPresentation'
 import type { FestivalEvent } from '../types/event'
 
 export function AdminEventListPage() {
+  const notify = useToast()
   const { editionId = '' } = useParams(); const [events, setEvents] = useState<FestivalEvent[]>([]); const [state, setState] = useState<'LOADING' | 'READY' | 'ERROR'>('LOADING')
   const [revision, setRevision] = useState(0)
   const [category, setCategory] = useState('')
@@ -37,7 +39,7 @@ export function AdminEventListPage() {
       const csv = serializeEventCsv(events)
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
       const link = document.createElement('a'); link.href = url; link.download = 'tarang-events-' + editionId + '.csv'; link.click(); URL.revokeObjectURL(url)
-    } catch (error) { setPublishError(error instanceof Error ? error.message : 'Unable to export events.') }
+    } catch (error) { notify('error', error instanceof Error ? error.message : 'Unable to export events.') }
   }
   async function publishSelected() {
     if (!confirmPublish || !selected.length || blocked.length || publishing || importBusy) return
@@ -48,6 +50,7 @@ export function AdminEventListPage() {
         output.push(...await bulkPublishEvents(editionId, selected.slice(offset, offset + 20)))
         setPublishResults([...output])
       }
+      notify(output.some(item => item.status === 'FAILED') ? 'warning' : 'success', 'Publication processing complete. Review event results.')
     } catch { setPublishError('Publication interrupted. Refresh and review current statuses before retrying.') }
     finally { setPublishing(false); setSelected([]); refresh() }
   }

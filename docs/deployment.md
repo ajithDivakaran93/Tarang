@@ -211,3 +211,7 @@ After review and validation, deploy `npx firebase deploy --only firestore:rules 
 ## HR roster registrations / phone mapping deployment
 
 Validate frontend, functions and rules suites before deployment. Deploy firestore rules and changed existing guards, visibility projections and expiry scheduler BEFORE making `submitHrRosterBatch` available. Deploy `claimMyHrRegistrations` and `submitHrRosterBatch` next, then testing hosting. All existing functions may be deployed together if the new submit callable is deployed last. No migration or new composite index is required. Test an employee not yet registered, then OTP login with the same number; verify same registration and reserved ID, company payment responsibility, no duplicate quotas, and expiry visibility. For a private test edition grant access to the new account after profile completion, then refresh dashboard.
+
+## Shared toast rollout (frontend only)
+
+Run npm run lint, npm run typecheck, npm run test and npm run build; verify representative actions and persistent inline errors on mobile and desktop; then use npm run hosting:deploy:testing. No functions, Firestore rules, indexes, migrations or new dependencies needed.

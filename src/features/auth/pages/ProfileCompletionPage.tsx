@@ -1,6 +1,7 @@
+import { useToast } from '@/shared/ui/toastContext'
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { FormField } from '@/shared/ui/FormField'
 import { Panel } from '@/shared/ui/Panel'
@@ -10,6 +11,7 @@ import { useAuth } from '../hooks/useAuth'
 import { AuthExperienceLayout } from '../components/AuthExperienceLayout'
 
 export function ProfileCompletionPage() {
+  const notify = useToast()
   const { session, completeProfile } = useAuth()
   const navigate = useNavigate()
   const [fullName, setFullName] = useState('')
@@ -24,6 +26,7 @@ export function ProfileCompletionPage() {
     setIsSaving(true)
     try {
       await completeProfile(fullName, email)
+      notify('success', 'Your profile has been saved.')
       navigate('/participant', { replace: true })
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Unable to save your profile.')
@@ -35,7 +38,7 @@ export function ProfileCompletionPage() {
   return (
     <AuthExperienceLayout eyebrow="Global profile · Step 2 of 2" title="Make your Tarang identity yours" description="Add the details used for your global profile. Edition, company and event information come later.">
       <Panel className="p-5 sm:p-7">
-        {error && <div className="mb-5"><Alert tone="error">{error}</Alert></div>}
+        {error && <ToastFeedback tone="error" message={error} />}
         <form onSubmit={submit} className="space-y-5">
           <FormField htmlFor="verified-mobile" label="Mobile number" hint="Verified by Firebase Phone Authentication and read-only in this workflow.">
             <div className="relative">

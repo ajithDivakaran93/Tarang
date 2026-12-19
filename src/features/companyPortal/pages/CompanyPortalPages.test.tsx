@@ -1,3 +1,4 @@
+import { ToastProvider } from '@/shared/ui/ToastProvider'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -21,7 +22,7 @@ vi.mock('../services/companyPortalServiceInstance', () => ({ companyPortalServic
   updateBatch: mocks.updateBatch, submitBatch: mocks.submitBatch, prepareCheckout: mocks.prepareCheckout,
 } }))
 
-function route(path: string, element: React.ReactNode) { return render(<MemoryRouter initialEntries={[path]}><Routes><Route path="company/editions/:editionId/onboarding" element={element} /><Route path="company/editions/:editionId" element={element} /><Route path="company/invitations/:token" element={element} /></Routes></MemoryRouter>) }
+function route(path: string, element: React.ReactNode) { return render(<ToastProvider><MemoryRouter initialEntries={[path]}><Routes><Route path="company/editions/:editionId/onboarding" element={element} /><Route path="company/editions/:editionId" element={element} /><Route path="company/invitations/:token" element={element} /></Routes></MemoryRouter></ToastProvider>) }
 
 beforeEach(() => {
   vi.clearAllMocks()

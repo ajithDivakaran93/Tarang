@@ -121,3 +121,7 @@ Manual employee addition and 100-row CSV import, private paginated company roste
 ## HR roster registration and mobile account linking
 
 HR can submit up to 10 event entries (100 participant selections) in one transaction, using roster records rather than requiring existing Tarang accounts. The existing consent workflow remains available. Accountless employees receive reserved edition IDs and active entries are automatically mapped after verified phone login/profile completion. Preserve fees, capacities, shared quotas and five-solo limit. No payment gateway or event-day verification change in this phase. Review and test before deployment.
+
+## UI stabilization — shared notifications
+
+Implemented frontend-only application-wide action toasts across participant registration and roster, HR roster/workspace, admin configuration/company/event actions and authentication service errors. Keep inline validation and persistent load/access/business states. No Cloud Functions, Firestore rules or payment behavior changed. Provider and company workspace integration tests added; local lint/typecheck/build/browser verification pending because the working checkout is unavailable.

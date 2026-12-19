@@ -1,3 +1,4 @@
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { companyService } from '@/features/company/services/companyServiceInstance'
@@ -23,6 +24,7 @@ function CompanyRequestWorkspace({ editionId }: { editionId: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [actionError, setActionError] = useState('')
   const [revision, setRevision] = useState(0)
   const [confirmation, setConfirmation] = useState<{ request: CompanyRequest; decision: AdminCompanyRequestDecision } | null>(null)
 
@@ -49,7 +51,7 @@ function CompanyRequestWorkspace({ editionId }: { editionId: string }) {
     if (!confirmation || busy) return
     setBusy(true)
     setError('')
-    setNotice('')
+    setNotice(''); setActionError('')
     try {
       await repository.resolve(editionId, confirmation.request.id, confirmation.decision)
       setNotice('Company request resolved successfully.')
@@ -57,7 +59,7 @@ function CompanyRequestWorkspace({ editionId }: { editionId: string }) {
       refresh()
     } catch {
       setConfirmation(null)
-      setError('Unable to resolve the request. Refresh and verify the current request and Company Master before retrying.')
+      setActionError('Unable to resolve the request. Refresh and verify the current request and Company Master before retrying.')
     } finally {
       setBusy(false)
     }
@@ -70,8 +72,8 @@ function CompanyRequestWorkspace({ editionId }: { editionId: string }) {
         <h1 className="mt-3 text-3xl font-bold text-text-primary">Participant company requests</h1>
         <p className="mt-2 text-sm text-text-secondary">Map a request to an active company, approve a new canonical company, or reject the request. Approval creates the participant membership through the trusted backend.</p>
       </header>
-      {error && <Alert tone="error">{error}</Alert>}
-      {notice && <Alert tone="info">{notice}</Alert>}
+      {error && <Alert tone="error">{error}</Alert>}{actionError && <ToastFeedback tone="error" message={actionError} />}
+      {notice && <ToastFeedback tone="success" message={notice} />}
       <Button variant="secondary" disabled={loading || busy || Boolean(confirmation)} onClick={refresh}>Refresh requests</Button>
       {loading ? <LoadingIndicator label="Loading company requests" /> : !error && requests.length === 0 ? <Panel className="p-6">No pending company requests.</Panel> : null}
       {!loading && requests.map((request) => (

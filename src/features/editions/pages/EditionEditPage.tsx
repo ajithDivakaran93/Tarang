@@ -1,3 +1,4 @@
+import { useToast } from '@/shared/ui/toastContext'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert } from '@/shared/ui/Alert'
@@ -16,6 +17,7 @@ import type { Edition, EditionInput, EditionUpdateInput } from '../types/edition
 import type { EditionValidationErrors } from '../services/editionValidation'
 
 export function EditionEditPage() {
+  const notify = useToast()
   const { editionId = '' } = useParams()
   const [edition, setEdition] = useState<Edition | null>(null)
   const [state, setState] = useState<'LOADING' | 'READY' | 'NOT_FOUND' | 'ERROR'>('LOADING')
@@ -33,7 +35,7 @@ export function EditionEditPage() {
 
   async function save(input: EditionInput | EditionUpdateInput) {
     setIsSaving(true); setErrors({}); setSubmitError('')
-    try { setEdition(await editionService.update(editionId, input as EditionUpdateInput)) }
+    try { setEdition(await editionService.update(editionId, input as EditionUpdateInput)); notify('success', 'Edition details saved.') }
     catch (error) {
       if (error instanceof EditionValidationError) setErrors(error.fields)
       else setSubmitError(error instanceof Error ? error.message : 'Unable to save edition.')
@@ -45,7 +47,7 @@ export function EditionEditPage() {
     const next = getNextEditionStatus(edition.status)
     if (!next) return
     setIsSaving(true); setSubmitError('')
-    try { setEdition(await editionService.transition(edition.id, edition.status, next)) }
+    try { setEdition(await editionService.transition(edition.id, edition.status, next)); notify('success', 'Edition status updated.') }
     catch (error) { setSubmitError(error instanceof Error ? error.message : 'Unable to update lifecycle status.') }
     finally { setIsSaving(false) }
   }

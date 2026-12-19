@@ -1,3 +1,4 @@
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useState } from 'react'
 import { Panel } from '@/shared/ui/Panel'
 import { Button } from '@/shared/ui/Button'
@@ -36,12 +37,12 @@ export function ManageGroupRoster({ editionId, registrationId }: { editionId: st
   if(!roster && !error) return null
   return <Panel className="space-y-4 p-5 sm:p-7">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Manage Members</h2>{roster && <span className="text-sm font-semibold text-text-secondary">{roster.complete ? 'Details complete · Verification pending' : 'Details incomplete'}</span>}</div>
-    {error && <Alert tone="error">{error}</Alert>}
+    {error && (roster ? <ToastFeedback tone="error" message={error} /> : <Alert tone="error">{error}</Alert>)}
     {roster && <><GroupRosterEditor members={members} onChange={setMembers} minimum={roster.minParticipants} maximum={roster.maxParticipants} disabled={!roster.editable || saving}/>
       {!roster.editable && <p className="text-sm text-text-secondary">Member details are read-only because the registration or editing window has closed.</p>}
       {roster.editable && <Button disabled={saving || JSON.stringify(members) === JSON.stringify(roster.members)} isLoading={saving} onClick={() => void save()}>Save Group Details</Button>}
     </>}
-    {message && <Alert tone="info">{message}</Alert>}
+    {message && <ToastFeedback tone="success" message={message} />}
     <Button variant="ghost" disabled={saving} onClick={() => setRevision(n=>n+1)}>Reload saved details</Button>
   </Panel>
 }

@@ -1,3 +1,4 @@
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useState } from 'react'
 import { Button } from '@/shared/ui/Button'
 import { Alert } from '@/shared/ui/Alert'
@@ -25,6 +26,7 @@ export function EmployeeRosterPanel({editionId,companyId,members}:{editionId:str
   const [search,setSearch]=useState('')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
+  const [validationError,setValidationError]=useState('')
   const [notice,setNotice]=useState('')
   const [linking,setLinking]=useState('')
   const [target,setTarget]=useState('')
@@ -52,7 +54,7 @@ export function EmployeeRosterPanel({editionId,companyId,members}:{editionId:str
   function change(key:keyof EmployeeRosterInput,value:string){setInput(previous=>({...previous,[key]:value}))}
   async function save(employees:EmployeeRosterInput[],bulk=false){
     if(busy)return
-    setBusy(true);setError('');setNotice('')
+    setBusy(true);setError('');setNotice('');setValidationError('')
     try{
       const result=await employeeRosterService.save(editionId,companyId,employees)
       setNotice(result.created+' added · '+result.unchanged+' already in roster')
@@ -61,21 +63,21 @@ export function EmployeeRosterPanel({editionId,companyId,members}:{editionId:str
     }catch(cause){setError(errorMessage(cause))}finally{setBusy(false)}
   }
   function add(){
-    setError('');setNotice('')
-    try{void save(normalizeEmployeeRoster([input]))}catch(cause){setError(cause instanceof Error?cause.message:'Invalid employee.')}
+    setError('');setNotice('');setValidationError('')
+    try{void save(normalizeEmployeeRoster([input]))}catch(cause){setValidationError(cause instanceof Error?cause.message:'Invalid employee.')}
   }
   async function selectFile(file:File|undefined){
-    setCsv(null);setFileName('');setError('');setNotice('')
+    setCsv(null);setFileName('');setError('');setNotice('');setValidationError('')
     if(!file)return
     setBusy(true)
     try{
       if(file.size>250_000)throw new Error('CSV file is too large.')
       setCsv(parseEmployeeRosterCsv(await file.text()));setFileName(file.name)
-    }catch(cause){setError(cause instanceof Error?cause.message:'Invalid CSV file.')}finally{setBusy(false)}
+    }catch(cause){setValidationError(cause instanceof Error?cause.message:'Invalid CSV file.')}finally{setBusy(false)}
   }
   async function link(){
     if(busy||!target||!linking)return
-    setBusy(true);setError('');setNotice('')
+    setBusy(true);setError('');setNotice('');setValidationError('')
     try{
       const result=await employeeRosterService.link(editionId,companyId,linking,target)
       setNotice('Linked Tarang ID '+result.linkedTarangId+'.');setLinking('');setTarget('');setRevision(v=>v+1)
@@ -96,7 +98,7 @@ export function EmployeeRosterPanel({editionId,companyId,members}:{editionId:str
       <label className="block text-sm font-semibold">Choose employee CSV<input type="file" className="mt-2 block w-full text-sm" accept=".csv,text/csv" disabled={busy} onChange={event=>{void selectFile(event.target.files?.[0]);event.target.value=''}}/></label>
       {csv&&<div className="space-y-3 rounded-lg border border-border p-3"><p className="font-semibold">{fileName} · {csv.length} rows ready for review</p><div className="max-h-48 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>Name</th><th>Employee number</th><th>Mobile</th></tr></thead><tbody>{csv.map(row=><tr key={row.employeeNumber}><td>{row.name}</td><td>{row.employeeNumber}</td><td>{row.mobile}</td></tr>)}</tbody></table></div><div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={()=>void save(csv,true)}>Import {csv.length} employees</Button><Button disabled={busy} variant="secondary" onClick={()=>{setCsv(null);setFileName('')}}>Cancel import</Button></div></div>}
     </div>
-    {error&&<Alert tone="error">{error}</Alert>}{notice&&<Alert tone="success">{notice}</Alert>}
+    {validationError&&<Alert tone="error">{validationError}</Alert>}{error&&<ToastFeedback tone="error" message={error} />}{notice&&<ToastFeedback tone="success" message={notice} />}
     <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4"><label className="flex-1 text-sm font-semibold">Search roster<input type="search" className={field} value={search} onChange={event=>setSearch(event.target.value)}/></label><Button variant="secondary" disabled={busy||state==='loading'} onClick={()=>setRevision(v=>v+1)}>Refresh roster</Button></div>
     {state==='loading'?<p role="status">Loading employee roster…</p>:state==='error'?<Alert tone="error">Employee roster could not be loaded.</Alert>:<>
       <p className="text-sm text-text-secondary">{visible.length} of {rows.length} employee records</p>

@@ -1,3 +1,4 @@
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useState, type FormEvent } from 'react'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
@@ -48,7 +49,7 @@ export function EventForm({ event, isSaving, errors, submitError, onSubmit }: { 
 
   return (
     <form onSubmit={(formEvent) => void submit(formEvent)} noValidate className="space-y-6">
-      {submitError && <Alert tone="error">{submitError}</Alert>}
+      {submitError && <ToastFeedback tone="error" message={submitError} />}
       {locked && <Alert tone="info">Registration settings are locked. Description, schedule, venue, judging criteria and prizes may be edited before the edition goes live.</Alert>}
       <Panel className="p-5 sm:p-7">
         <h2 className="text-xl font-bold text-text-primary">Core configuration</h2>

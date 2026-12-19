@@ -1,3 +1,5 @@
+import { useToast } from '@/shared/ui/toastContext'
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Company } from '@/features/company/types/company'
 import { Alert } from '@/shared/ui/Alert'
@@ -37,6 +39,7 @@ export function CompanySelectionEntryState({
   registrationService,
   onMembershipRefresh,
 }: CompanySelectionEntryStateProps) {
+  const notify = useToast()
   const [loadState, setLoadState] = useState<LoadState>({ status: 'LOADING' })
   const [reloadVersion, setReloadVersion] = useState(0)
   const [search, setSearch] = useState('')
@@ -112,6 +115,7 @@ export function CompanySelectionEntryState({
     try {
       await registrationService.joinEdition(editionId, userId, selectedCompany.id)
       if (scope !== scopeRef.current) return
+      notify('success', 'Edition registration completed.')
       await onMembershipRefresh()
     } catch (error) {
       if (scope === scopeRef.current) await reconcileAfterFailure(scope, error)
@@ -144,6 +148,7 @@ export function CompanySelectionEntryState({
       if (loadState.status === 'READY') setLoadState({ ...loadState, pendingRequest })
       setRequestedName('')
       setShowOtherCompany(false)
+      notify('success', 'Company request submitted.')
     } catch (error) {
       if (scope === scopeRef.current) await reconcileAfterFailure(scope, error)
     } finally {
@@ -159,6 +164,7 @@ export function CompanySelectionEntryState({
     try {
       await registrationService.withdrawCompanyRequest(editionId, request.id)
       if (scope !== scopeRef.current) return
+      notify('success', 'Company request withdrawn.')
       const pendingRequest = await registrationService.getPendingCompanyRequest(editionId, userId)
       if (scope !== scopeRef.current) return
       setConfirmWithdrawal(false)
@@ -204,7 +210,7 @@ export function CompanySelectionEntryState({
           <dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Requested company</dt>
           <dd className="mt-1 text-lg font-bold text-text-primary">{request.requestedName}</dd>
         </dl>
-        {actionError && <div className="mt-5"><Alert tone="error">{actionError}</Alert></div>}
+        {actionError && <ToastFeedback tone="error" message={actionError} />}
         {!confirmWithdrawal ? (
           <Button className="mt-6" variant="secondary" onClick={() => setConfirmWithdrawal(true)}>Withdraw request</Button>
         ) : (
@@ -227,7 +233,7 @@ export function CompanySelectionEntryState({
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-action">Company selection</p>
       <h2 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">Choose your company</h2>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-text-secondary">Your company will be recorded for this edition. It cannot be changed by participants after membership is created.</p>
-      {actionError && <div className="mt-5"><Alert tone="error">{actionError}</Alert></div>}
+      {actionError && <ToastFeedback tone="error" message={actionError} />}
 
       {!showOtherCompany ? (
         <div className="mt-7">

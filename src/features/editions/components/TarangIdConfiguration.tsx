@@ -1,3 +1,4 @@
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
@@ -50,7 +51,7 @@ export function TarangIdConfiguration({ editionId }: { editionId: string }) {
 
   return <Panel className="space-y-5 p-5 sm:p-7">
     <div><h2 className="text-lg font-bold text-text-primary">Tarang ID configuration</h2><p className="mt-1 text-sm text-text-secondary">Set the participant ID format for this edition before registration opens.</p></div>
-    {error && <Alert tone="error">{error}</Alert>}
+    {error && (config ? <ToastFeedback tone="error" message={error} /> : <Alert tone="error">{error}</Alert>)}
     {!config && <Button variant="secondary" disabled={busy} onClick={() => { setError(''); setRevision((value) => value + 1) }}>Reload configuration</Button>}
     {config && <form className="space-y-5" onSubmit={(event) => void save(event)}>
       {config.locked ? <Alert tone="info">Configuration locked: registration has opened or participant IDs have already been allocated.</Alert> : <Alert tone="info">{config.policy ? 'Existing configuration loaded.' : 'No ID configuration has been saved yet.'}</Alert>}
@@ -60,7 +61,7 @@ export function TarangIdConfiguration({ editionId }: { editionId: string }) {
         <FormField htmlFor="tarang-id-start" label="Starting sequence" error={errors.startingSequence}><TextInput id="tarang-id-start" type="number" min={1} step={1} value={starting} disabled={disabled} onChange={(event) => { setStarting(event.target.value); setSuccess(false) }} /></FormField>
       </div>
       <div className="rounded-xl border border-border p-4"><p className="text-sm text-text-secondary">First ID format preview (not the next allocated ID)</p><p className="mt-2 break-all font-mono text-xl font-bold text-primary">{valid ? prefix + '-' + String(policy.startingSequence).padStart(policy.sequencePadding, '0') : 'Enter a valid configuration'}</p></div>
-      {success && <p role="status" className="text-sm font-semibold text-text-primary">Tarang ID configuration saved.</p>}
+      {success && <ToastFeedback tone="success" message="Tarang ID configuration saved." />}
       <Button type="submit" disabled={disabled || !valid} isLoading={busy}>Save Tarang ID configuration</Button>
     </form>}
   </Panel>
