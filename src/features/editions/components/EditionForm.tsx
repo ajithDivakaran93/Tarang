@@ -1,5 +1,5 @@
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useState, type FormEvent } from 'react'
-import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { FormField } from '@/shared/ui/FormField'
 import { Panel } from '@/shared/ui/Panel'
@@ -61,7 +61,7 @@ export function EditionForm({ edition, isSaving, errors, submitError, onSubmit }
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6" noValidate>
-      {submitError && <Alert tone="error">{submitError}</Alert>}
+      {submitError && <ToastFeedback tone="error" message={submitError} />}
       <Panel className="p-5 sm:p-7">
         <h2 className="text-lg font-bold text-text-primary">Edition identity</h2>
         <div className="mt-5 grid gap-5 md:grid-cols-2">

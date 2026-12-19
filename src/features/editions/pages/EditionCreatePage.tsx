@@ -1,3 +1,4 @@
+import { useToast } from '@/shared/ui/toastContext'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { EditionForm } from '../components/EditionForm'
@@ -7,6 +8,7 @@ import type { EditionInput, EditionUpdateInput } from '../types/edition'
 import type { EditionValidationErrors } from '../services/editionValidation'
 
 export function EditionCreatePage() {
+  const notify = useToast()
   const navigate = useNavigate()
   const [isSaving, setIsSaving] = useState(false)
   const [errors, setErrors] = useState<EditionValidationErrors>({})
@@ -16,6 +18,7 @@ export function EditionCreatePage() {
     setIsSaving(true); setErrors({}); setSubmitError('')
     try {
       const edition = await editionService.create(input as EditionInput)
+      notify('success', 'Edition created.')
       navigate(`/admin/editions/${edition.id}`, { replace: true })
     } catch (error) {
       if (error instanceof EditionValidationError) setErrors(error.fields)

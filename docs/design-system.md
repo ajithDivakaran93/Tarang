@@ -89,3 +89,7 @@ Never allow horizontal overflow, clipped logos, clipped forms or inaccessible OT
 - **Public website:** the most expressive surface, suitable for festival imagery, storytelling and richer—but still accessible—motion.
 
 All roles share the same tokens, typography, primitives, focus behavior and official brand-asset rules.
+
+## Global action notifications
+
+Use the application-level ToastProvider for transient action feedback on all roles and breakpoints. Success 3 seconds, information 4 seconds, warning 5 seconds, error 6 seconds; deduplicate identical active messages, allow dismissal, pause on hover/focus, cap at four visible messages and honor reduced motion. The mobile viewport is top-center below the header; desktop/tablet (768px and above) bottom-right; both respect safe areas and avoid layout shifts. Use existing semantic tokens. Toasts are scoped to the authenticated identity and accessible through status/alert roles. Never replace field-level errors, access/lifecycle restrictions, checkout deadlines, interrupted-operation recovery guidance or persistent business states with transient messages.

@@ -1,3 +1,4 @@
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { HrRosterRegistrationPanel } from '../components/HrRosterRegistrationPanel'
 import { EmployeeRosterPanel } from '../components/EmployeeRosterPanel'
 import { isVisibleRegistration } from '@/features/registrations/services/registrationVisibility'
@@ -135,6 +136,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
         type === 'REPRESENTATIVE' ? 'HR' : null,
       )
       setInviteLink(`${window.location.origin}/company/invitations/${result.token}`)
+      setNotice('Invitation created.')
       await refresh()
     } catch {
       setError('Invitation could not be created.')
@@ -149,6 +151,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
     try {
       await companyPortalService.revokeInvitation(editionId, account.companyId, invitationId)
       setInviteLink('')
+      setNotice('Invitation revoked.')
       await refresh()
     } catch {
       setError('Invitation could not be revoked.')
@@ -162,6 +165,7 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
     setBusy(`associate-${userId}`)
     try {
       await companyPortalService.verifyAssociate(editionId, account.companyId, userId, decision)
+      setNotice('Employee verification status updated.')
       await refresh()
     } catch {
       setError('Associate status could not be updated.')
@@ -278,8 +282,8 @@ function CompanyWorkspace({editionId}:{editionId:string}) {
       {tab==='overview'&&<><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Company participants',directoryReady?directoryMembers.length:'—'],['Event registrations',directoryReady?companyRegistrations.length:'—'],['Verified employees',verified.length],['Draft batches',totals.drafts],['Awaiting consent',totals.awaitingConsent],['Confirmed event entries',directoryReady?companyRegistrations.filter(row=>row.status==='CONFIRMED').length:'—'],['Payment-ready batches',totals.readyCount]].map(([name,value])=><Panel key={name} className="p-4"><p className="text-xs font-semibold text-text-secondary">{name}</p><p className="mt-2 text-2xl font-bold text-primary">{value}</p></Panel>)}</div><Panel className="space-y-3 p-5"><h2 className="text-lg font-bold">Consolidated fees ready for payment</h2><p className="text-3xl font-bold text-primary">{formatCurrency(totals.readyFees)}</p><p className="text-sm text-text-secondary">Only unexpired, payment-ready HR batches in the loaded workspace are included.</p><Button onClick={()=>setTab('payments')}>Review fees</Button><p className="text-xs text-text-secondary">Event counts include direct and company-origin entries. HR draft and payment totals remain separate and do not include participant-paid fees.</p></Panel></>}
       {currentDirectory?.status==='error' && <Alert tone="error">Company participant and registration data could not be loaded. Refresh to try again.</Alert>}
       {eventError && <Alert tone="info">{eventError}</Alert>}
-      {error && <Alert tone="error">{error}</Alert>}
-      {notice && <Alert tone="success">{notice}</Alert>}
+      {error && <ToastFeedback tone="error" message={error} />}
+      {notice && <ToastFeedback tone="success" message={notice} />}
       {tab==='employees'&&<EmployeeRosterPanel key={editionId+':'+account.companyId} editionId={editionId} companyId={account.companyId} members={directoryMembers}/>}
       <div hidden={tab!=='employees'}>
         <Panel className="p-6">

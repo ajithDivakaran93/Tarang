@@ -1,3 +1,4 @@
+import { useToast } from '@/shared/ui/toastContext'
 import { useState } from 'react'
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '@/lib/firebase'
@@ -11,6 +12,7 @@ import type { CompanyInput } from '../types/company'
 type Result = { index: number; status: 'READY' | 'EXISTS' | 'DUPLICATE' | 'FAILED' | 'CREATED'; message: string }
 
 export function BulkCompanyImport({ onImported }: { onImported(): void }) {
+  const notify = useToast()
   const [rows, setRows] = useState<CompanyInput[]>([])
   const [results, setResults] = useState<Result[]>([])
   const [previewed, setPreviewed] = useState(false)
@@ -53,6 +55,7 @@ export function BulkCompanyImport({ onImported }: { onImported(): void }) {
         setResults([...output].sort((a, b) => a.index - b.index))
       }
       setPreviewed(preview)
+      notify(output.some(item => item.status === 'FAILED') ? 'warning' : 'info', preview ? 'CSV review complete. Check the row results.' : 'Import processing complete. Check the row results.')
     } catch {
       setError('Request interrupted. Some rows may already have been imported. Preview again before retrying; existing names are preserved.')
     } finally { setBusy(false); if (!preview) onImported() }

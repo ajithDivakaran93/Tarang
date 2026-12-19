@@ -1,3 +1,4 @@
+import { useToast } from '@/shared/ui/toastContext'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert } from '@/shared/ui/Alert'
@@ -12,11 +13,12 @@ import type { EventValidationErrors } from '../services/eventValidation'
 import type { FestivalEvent, FestivalEventInput } from '../types/event'
 
 export function AdminEventEditPage() {
+  const notify = useToast()
   const { editionId = '', eventId = '' } = useParams(); const [event, setEvent] = useState<FestivalEvent | null>(null); const [state, setState] = useState<'LOADING' | 'READY' | 'ERROR' | 'NOT_FOUND'>('LOADING'); const [isSaving, setIsSaving] = useState(false); const [isConfirmingPublish, setIsConfirmingPublish] = useState(false); const [errors, setErrors] = useState<EventValidationErrors>({}); const [submitError, setSubmitError] = useState('')
   async function reload() { const item = await eventService.getForAdmin(editionId, eventId); setEvent(item); setState(item ? 'READY' : 'NOT_FOUND') }
   useEffect(() => { let active = true; void eventService.getForAdmin(editionId, eventId).then((item) => { if (active) { setEvent(item); setState(item ? 'READY' : 'NOT_FOUND') } }).catch(() => active && setState('ERROR')); return () => { active = false } }, [editionId, eventId])
-  async function save(input: FestivalEventInput) { setIsSaving(true); setErrors({}); setSubmitError(''); try { await eventService.update(editionId, eventId, input); await reload() } catch (error) { if (error instanceof EventValidationError) setErrors(error.fields); else setSubmitError(error instanceof Error ? error.message : 'Unable to save event.') } finally { setIsSaving(false) } }
-  async function publish() { setIsSaving(true); setSubmitError(''); try { await eventService.publish(editionId, eventId); setIsConfirmingPublish(false); await reload() } catch (error) { setSubmitError(error instanceof Error ? error.message : 'Unable to publish event.') } finally { setIsSaving(false) } }
+  async function save(input: FestivalEventInput) { setIsSaving(true); setErrors({}); setSubmitError(''); try { await eventService.update(editionId, eventId, input); notify('success', 'Event details saved.'); await reload() } catch (error) { if (error instanceof EventValidationError) setErrors(error.fields); else setSubmitError(error instanceof Error ? error.message : 'Unable to save event.') } finally { setIsSaving(false) } }
+  async function publish() { setIsSaving(true); setSubmitError(''); try { await eventService.publish(editionId, eventId); notify('success', 'Event published.'); setIsConfirmingPublish(false); await reload() } catch (error) { setSubmitError(error instanceof Error ? error.message : 'Unable to publish event.') } finally { setIsSaving(false) } }
   if (state === 'LOADING') return <Panel className="p-8"><LoadingIndicator label="Loading event" /></Panel>
   if (state === 'NOT_FOUND') return <Alert tone="info">Event not found.</Alert>
   if (state === 'ERROR' || !event) return <Alert tone="error">Unable to load this event.</Alert>

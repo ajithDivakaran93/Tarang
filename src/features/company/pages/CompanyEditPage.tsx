@@ -1,3 +1,4 @@
+import { useToast } from '@/shared/ui/toastContext'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert } from '@/shared/ui/Alert'
@@ -12,6 +13,7 @@ import type { CompanyValidationErrors } from '../services/companyValidation'
 import type { Company, CompanyInput, CompanyStatus } from '../types/company'
 
 export function CompanyEditPage() {
+  const notify = useToast()
   const { companyId = '' } = useParams()
   const [company, setCompany] = useState<Company | null>(null)
   const [state, setState] = useState<'LOADING' | 'READY' | 'NOT_FOUND' | 'ERROR'>('LOADING')
@@ -28,7 +30,7 @@ export function CompanyEditPage() {
 
   async function save(input: CompanyInput) {
     setIsSaving(true); setErrors({}); setSubmitError('')
-    try { setCompany(await companyService.update(companyId, input)) }
+    try { setCompany(await companyService.update(companyId, input)); notify('success', 'Company details saved.') }
     catch (error) {
       if (error instanceof CompanyValidationError) setErrors(error.fields)
       else if (error instanceof DuplicateCompanyError) setErrors({ name: error.message })
@@ -38,7 +40,7 @@ export function CompanyEditPage() {
 
   async function changeStatus(status: CompanyStatus) {
     setIsSaving(true); setSubmitError('')
-    try { setCompany(await companyService.setStatus(companyId, status)); setConfirmingStatus(false) }
+    try { setCompany(await companyService.setStatus(companyId, status)); setConfirmingStatus(false); notify('success', 'Company status updated.') }
     catch (error) { setSubmitError(error instanceof Error ? error.message : 'Unable to change company status.') }
     finally { setIsSaving(false) }
   }

@@ -1,3 +1,5 @@
+import { useToast } from '@/shared/ui/toastContext'
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useState } from 'react'
 import { Button } from '@/shared/ui/Button'
 import { Panel } from '@/shared/ui/Panel'
@@ -6,6 +8,7 @@ import { listSharedQuotas, saveSharedQuota, type SharedQuota } from '../services
 import type { FestivalEvent } from '../types/event'
 
 export function SharedQuotaAdmin({ editionId, events }: { editionId: string; events: FestivalEvent[] }) {
+  const notify = useToast()
   const [quotas, setQuotas] = useState<SharedQuota[]>([])
   const [quotaId, setQuotaId] = useState('')
   const [maximum, setMaximum] = useState('3')
@@ -23,6 +26,7 @@ export function SharedQuotaAdmin({ editionId, events }: { editionId: string; eve
     setBusy(true); setError('')
     try {
       const saved = await saveSharedQuota({ editionId, quotaId: quotaId.trim(), eventIds: selected, maximum: Number(maximum) })
+      notify('success', 'Shared quota saved.')
       setQuotas((items) => [...items.filter((item) => item.quotaId !== saved.quotaId), saved])
     } catch { setError('Unable to save quota. Check edition status, event selection and overlapping quotas.') }
     finally { setBusy(false) }
@@ -30,7 +34,7 @@ export function SharedQuotaAdmin({ editionId, events }: { editionId: string; eve
   return <Panel className="space-y-4 p-5">
     <h2 className="font-bold">Shared company entry quotas</h2>
     <p className="text-sm text-text-secondary">Select 2–20 events sharing one company limit. Configure before registration opens. Each event can belong to one shared quota.</p>
-    {error && <Alert tone="error">{error}</Alert>}
+    {error && (ready ? <ToastFeedback tone="error" message={error} /> : <Alert tone="error">{error}</Alert>)}
     <div className="flex flex-wrap gap-2">{quotas.map((quota) => <Button key={quota.quotaId} variant="secondary" disabled={busy} onClick={() => { setQuotaId(quota.quotaId); setSelected(quota.eventIds); setMaximum(String(quota.maximum)) }}>{quota.quotaId} · {quota.maximum} entries</Button>)}</div>
     <label className="block text-sm">Quota code<input value={quotaId} disabled={busy} onChange={(e) => setQuotaId(e.target.value)} className="block w-full rounded-xl border border-border bg-surface p-2" /></label>
     <label className="block text-sm">Combined maximum per company<input value={maximum} type="number" min="1" disabled={busy} onChange={(e) => setMaximum(e.target.value)} className="block w-full rounded-xl border border-border bg-surface p-2" /></label>

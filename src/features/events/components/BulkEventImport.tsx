@@ -1,3 +1,4 @@
+import { useToast } from '@/shared/ui/toastContext'
 import { useState } from 'react'
 import { Button } from '@/shared/ui/Button'
 import { Panel } from '@/shared/ui/Panel'
@@ -7,6 +8,7 @@ import { bulkEvents, type EventImportMode, type EventImportResult } from '../ser
 import type { FestivalEventInput } from '../types/event'
 
 export function BulkEventImport({ editionId, onImported, onBusyChange }: { editionId: string; onImported(): void; onBusyChange(value: boolean): void }) {
+  const notify = useToast()
   const [mode, setMode] = useState<EventImportMode>('CREATE')
   const [rows, setRows] = useState<FestivalEventInput[]>([])
   const [results, setResults] = useState<EventImportResult[]>([])
@@ -47,6 +49,7 @@ export function BulkEventImport({ editionId, onImported, onBusyChange }: { editi
         setResults([...output].sort((a, b) => a.index - b.index))
       }
       setPreviewed(preview)
+      notify(output.some(item => item.status === 'FAILED') ? 'warning' : 'info', preview ? 'CSV review complete. Check the row results.' : 'Import processing complete. Check the row results.')
     } catch { setError('Request interrupted. Some drafts may have been created. Preview again before retrying; existing codes are preserved.') }
     finally { setBusy(false); onBusyChange(false); if (!preview) onImported() }
   }

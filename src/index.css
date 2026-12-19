@@ -129,3 +129,23 @@ input {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Action feedback stays above content without shifting the page. */
+.tarang-toast-viewport {
+  top: calc(env(safe-area-inset-top, 0px) + 4.75rem);
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  max-height: calc(100dvh - 6rem - env(safe-area-inset-bottom, 0px));
+}
+.tarang-toast { animation: fade-rise 180ms ease-out both; }
+@media (min-width: 768px) {
+  .tarang-toast-viewport {
+    top: auto;
+    left: auto;
+    right: max(1.5rem, env(safe-area-inset-right, 0px));
+    bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+    width: min(26rem, calc(100vw - 3rem));
+    max-height: calc(100dvh - 3rem);
+  }
+}

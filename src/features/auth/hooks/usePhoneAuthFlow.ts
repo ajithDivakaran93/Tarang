@@ -12,6 +12,7 @@ export function usePhoneAuthFlow(serviceOverride?: PhoneAuthService) {
   const [cooldown, setCooldown] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [validationError, setValidationError] = useState<string | null>(null)
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -22,10 +23,11 @@ export function usePhoneAuthFlow(serviceOverride?: PhoneAuthService) {
   useEffect(() => () => service.clear(), [service])
 
   async function sendOtp(phoneInput: string) {
-    setError(null)
+    setError(null); setValidationError(null)
+    let normalized: string
+    try { normalized = normalizeIndianPhoneNumber(phoneInput) } catch (cause) { setValidationError(getAuthErrorMessage(cause)); return }
     setIsLoading(true)
     try {
-      const normalized = normalizeIndianPhoneNumber(phoneInput)
       await service.sendOtp(normalized, 'phone-recaptcha')
       setMobileE164(normalized)
       setStage('OTP')
@@ -43,10 +45,12 @@ export function usePhoneAuthFlow(serviceOverride?: PhoneAuthService) {
   }
 
   async function verifyOtp(codeInput: string) {
-    setError(null)
+    setError(null); setValidationError(null)
+    let code: string
+    try { code = validateOtp(codeInput) } catch (cause) { setValidationError(getAuthErrorMessage(cause)); return }
     setIsLoading(true)
     try {
-      await service.verifyOtp(validateOtp(codeInput))
+      await service.verifyOtp(code)
     } catch (verificationError) {
       setError(getAuthErrorMessage(verificationError))
     } finally {
@@ -59,8 +63,8 @@ export function usePhoneAuthFlow(serviceOverride?: PhoneAuthService) {
     setStage('PHONE')
     setMobileE164('')
     setCooldown(0)
-    setError(null)
+    setError(null); setValidationError(null)
   }
 
-  return { stage, mobileE164, cooldown, isLoading, error, sendOtp, resendOtp, verifyOtp, changePhone }
+  return { stage, mobileE164, cooldown, isLoading, error, validationError, sendOtp, resendOtp, verifyOtp, changePhone }
 }

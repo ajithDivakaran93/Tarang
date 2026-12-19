@@ -1,3 +1,4 @@
+import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
@@ -114,7 +115,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
       <Link className="inline-flex min-h-12 items-center text-sm font-semibold text-text-secondary hover:text-primary" to={participant + '/cart'}>Registration Summary{own ? ' (' + cart.entries.length + ')' : ''}</Link>
       {own && !own.joined && <Link className="inline-flex min-h-11 items-center text-sm font-bold text-primary" to={base + '/register'}>Join edition</Link>}
     </nav>
-    {notice?.scope === scope && <div role="status"><Alert tone={notice.error ? 'error' : 'info'}>{notice.text}</Alert></div>}
+    {notice?.scope === scope && <ToastFeedback tone={notice.error ? 'error' : 'success'} message={notice.text} />}
     <section aria-label="Event filters" className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
         <div className="relative w-full min-w-0 lg:flex-1">

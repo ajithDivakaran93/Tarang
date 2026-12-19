@@ -1,3 +1,4 @@
+import { useToast } from '@/shared/ui/toastContext'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CompanyForm } from '../components/CompanyForm'
@@ -7,6 +8,7 @@ import type { CompanyValidationErrors } from '../services/companyValidation'
 import type { CompanyInput } from '../types/company'
 
 export function CompanyCreatePage() {
+  const notify = useToast()
   const navigate = useNavigate()
   const [isSaving, setIsSaving] = useState(false)
   const [errors, setErrors] = useState<CompanyValidationErrors>({})
@@ -14,7 +16,7 @@ export function CompanyCreatePage() {
 
   async function create(input: CompanyInput) {
     setIsSaving(true); setErrors({}); setSubmitError('')
-    try { const company = await companyService.create(input); navigate(`/admin/companies/${company.id}`, { replace: true }) }
+    try { const company = await companyService.create(input); notify('success', 'Company created.'); navigate(`/admin/companies/${company.id}`, { replace: true }) }
     catch (error) {
       if (error instanceof CompanyValidationError) setErrors(error.fields)
       else if (error instanceof DuplicateCompanyError) setErrors({ name: error.message })
