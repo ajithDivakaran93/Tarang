@@ -149,3 +149,27 @@ input {
     max-height: calc(100dvh - 3rem);
   }
 }
+
+/* Participant experience: stage photography, high-contrast editorial headers,
+   festival-ticket details and mobile-first workflow controls. */
+.participant-hero-image { opacity: .7; }
+.participant-hero-shade {
+  background: linear-gradient(90deg, rgb(var(--color-public-deep)) 0%, rgb(var(--color-public-deep) / .96) 34%, rgb(var(--color-public-purple) / .82) 66%, rgb(var(--color-public-deep) / .45) 100%);
+}
+.participant-ticket {
+  position: relative;
+  border-inline-start: 4px solid rgb(var(--color-action));
+  background: rgb(var(--color-surface));
+}
+.participant-ticket-divider { border-block-start: 1px dashed rgb(var(--color-border)); }
+.participant-section { border-radius: 1.25rem; border: 1px solid rgb(var(--color-border)); background: rgb(var(--color-surface)); }
+.participant-accent-line { border-inline-start: 3px solid rgb(var(--color-action)); }
+.participant-event-card { border-block-start: 3px solid rgb(var(--color-primary) / .32); }
+.participant-event-card[data-discipline="music"] { border-block-start-color: rgb(var(--color-action)); }
+.participant-event-card[data-discipline="dance"] { border-block-start-color: rgb(var(--color-info)); }
+.participant-event-card[data-discipline="art"] { border-block-start-color: rgb(var(--color-primary)); }
+.participant-event-card[data-discipline="word"] { border-block-start-color: rgb(var(--color-warning)); }
+.participant-event-card[data-discipline="film"], .participant-event-card[data-discipline="stage"] { border-block-start-color: rgb(var(--color-info)); }
+@media (max-width: 639px) {
+  .participant-hero-shade { background: linear-gradient(90deg, rgb(var(--color-public-deep)) 0%, rgb(var(--color-public-deep) / .92) 48%, rgb(var(--color-public-purple) / .76) 100%); }
+}

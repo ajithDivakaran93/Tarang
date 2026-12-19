@@ -26,5 +26,5 @@ export function EditionCreatePage() {
     } finally { setIsSaving(false) }
   }
 
-  return <div className="space-y-6"><header><Link to="/admin/editions" className="text-sm font-semibold text-primary">← Editions</Link><h1 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">Create edition</h1><p className="mt-2 text-sm text-text-secondary">The edition starts in Draft. Lifecycle changes are separate explicit actions.</p></header><EditionForm isSaving={isSaving} errors={errors} submitError={submitError} onSubmit={create} /></div>
+  return <div className="space-y-6"><header><Link to="/admin/editions" className="text-sm font-semibold text-primary">Editions</Link><h1 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">Create edition</h1><p className="mt-2 text-sm text-text-secondary">The edition starts in Draft. Lifecycle changes are separate explicit actions.</p></header><EditionForm isSaving={isSaving} errors={errors} submitError={submitError} onSubmit={create} /></div>
 }

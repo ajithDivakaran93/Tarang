@@ -1,3 +1,5 @@
+import { ParticipantHero } from '@/features/participant/components/ParticipantHero'
+import { ParticipantEditionNav } from '@/features/participant/components/ParticipantEditionNav'
 import { useToast } from '@/shared/ui/toastContext'
 import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useState } from 'react'
@@ -16,7 +18,6 @@ import type { EventRegistration } from '../types/eventRegistration'
 const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 
 export function RegistrationCartPage() {
-  const notify = useToast()
   const { editionId = '' } = useParams()
   const { session } = useAuth()
   if (session.status !== 'AUTHENTICATED') return null
@@ -25,6 +26,7 @@ export function RegistrationCartPage() {
 }
 
 function CartWorkspace({ editionId, uid }: { editionId: string; uid: string }) {
+  const notify = useToast()
   const [items, setItems] = useState<EventRegistration[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -64,18 +66,19 @@ function CartWorkspace({ editionId, uid }: { editionId: string; uid: string }) {
     catch (cause) { setActionError(eventRegistrationErrorMessage(cause)) }
     finally { setBusy(false); setConfirm('') }
   }
-  return <div className="space-y-6">
-    <header><nav className="flex flex-wrap gap-4" aria-label="Edition navigation"><Link to={'/editions/' + editionId + '/events'} className="inline-flex min-h-11 items-center font-semibold text-primary">← Explore events</Link><Link to={'/participant/editions/' + editionId + '/events'} className="inline-flex min-h-11 items-center font-semibold text-primary">My Registrations</Link></nav><h1 className="mt-3 text-3xl font-bold text-primary">Registration Summary</h1><p className="mt-2 text-text-secondary">Review your submitted registrations and complete the combined registration fee when payment becomes available. Group entries appear here after all members accept. Company-paid entries are handled by your company.</p></header>
+  return <div className="space-y-4 sm:space-y-6">
+    <ParticipantHero title="Registration Summary" description="Review your submitted entries and pending fees." image="/media/tarang-kathakali.webp" />
+    <ParticipantEditionNav editionId={editionId} current="fees" feeCount={loading ? undefined : cart.entries.length}/>
+    <p className="text-sm leading-6 text-text-secondary">Group entries appear after all members accept. Company-paid entries are handled by your company.</p>
     {error && <Alert tone="error">{error}</Alert>}{actionError && <ToastFeedback tone="error" message={actionError} />}
-    <Button variant="secondary" disabled={loading || busy} onClick={refresh}>Refresh registrations</Button>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold text-primary">Pending entries</h2><Button variant="secondary" disabled={loading || busy} onClick={refresh}>Refresh</Button></div>
     {loading ? <LoadingIndicator label="Loading registrations" /> : !error && <>
-      {cart.entries.length === 0 ? <Panel className="p-6">No registrations awaiting payment. <Link className="font-bold text-primary underline" to={'/editions/' + editionId + '/events'}>Explore events</Link>.</Panel> : cart.entries.map((entry) => <Panel key={entry.id} className="space-y-3 p-5">
-        <div className="flex flex-wrap justify-between gap-3"><Link className="font-bold text-primary" to={'/participant/editions/' + editionId + '/registrations/' + entry.id}>{entry.eventNameSnapshot}</Link><span className="font-semibold">{currency.format(entry.amountPaise / 100)}</span></div>
-        <p className="text-sm text-text-secondary">{entry.type} · Payment due {entry.expiresAt?.toLocaleString('en-IN')}</p>
-        {entry.initiatorUserId === uid && (confirm === entry.id ? <div className="flex flex-wrap gap-2"><span>Withdraw this pending registration?</span><Button variant="danger" disabled={busy} isLoading={busy} onClick={() => void remove(entry.id)}>Confirm Withdrawal</Button><Button variant="ghost" disabled={busy} onClick={() => setConfirm('')}>Keep Registration</Button></div> : <Button variant="secondary" disabled={busy || Boolean(confirm)} onClick={() => setConfirm(entry.id)}>Withdraw Registration</Button>)}
-      </Panel>)}
-      <Panel className="space-y-3 p-5"><div className="flex justify-between font-bold"><span>Total Registration Fee</span><span>{currency.format(cart.totalAmountPaise / 100)}</span></div><Alert tone="info">Online payment is not available yet. New paid registrations are held for 48 hours; check each payment deadline.</Alert>{checkoutError && <ToastFeedback tone="error" message={checkoutError} />}{cart.entries.length > 50 && <Alert tone="info">Checkout supports at most 50 entries at a time.</Alert>}<Button disabled={busy || Boolean(confirm) || !cart.entries.length || cart.entries.length > 50} onClick={() => void reviewCheckout()}>Review Registration Fees</Button>{activeQuote && <div className="space-y-2 border-t border-border pt-3"><p className="font-semibold">Server-verified total: {currency.format(activeQuote.amountPaise / 100)}</p><p className="text-sm text-text-secondary">Valid until {new Date(activeQuote.expiresAt).toLocaleString('en-IN')}. No payment order created.</p></div>}<Button variant="secondary" disabled>Complete Payment</Button></Panel>
-      <Link className="font-semibold text-primary" to={'/editions/' + editionId + '/events'}>Explore events →</Link>
+      {cart.entries.length === 0 ? <Panel className="p-6">No registrations awaiting payment. <Link className="font-bold text-primary underline" to={'/editions/' + editionId + '/events'}>Explore events</Link>.</Panel> : cart.entries.map((entry) => <section key={entry.id} className="participant-ticket space-y-3 rounded-xl border-y border-r border-border p-4 sm:p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><Link className="min-w-0 break-words text-lg font-bold text-primary" to={'/participant/editions/' + editionId + '/registrations/' + entry.id}>{entry.eventNameSnapshot}</Link><span className="text-lg font-bold tabular-nums text-primary">{currency.format(entry.amountPaise / 100)}</span></div>
+        <p className="text-sm text-text-secondary">{entry.type === 'GROUP' ? 'Group' : 'Solo'} · Payment due {entry.expiresAt?.toLocaleString('en-IN')}</p>
+        {entry.initiatorUserId === uid && (confirm === entry.id ? <div className="flex flex-wrap gap-2"><span>Withdraw this pending registration?</span><Button variant="danger" disabled={busy} isLoading={busy} onClick={() => void remove(entry.id)}>Confirm Withdrawal</Button><Button variant="ghost" disabled={busy} onClick={() => setConfirm('')}>Keep Registration</Button></div> : <Button className="w-full sm:w-auto" variant="secondary" disabled={busy || Boolean(confirm)} onClick={() => setConfirm(entry.id)}>Withdraw Registration</Button>)}
+      </section>)}
+      <Panel className="participant-accent-line space-y-3 p-4 sm:p-6"><h2 className="text-lg font-bold text-primary">Registration fees</h2><div className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm font-semibold text-text-secondary">Total pending payment</span><span className="text-3xl font-bold tabular-nums text-primary">{currency.format(cart.totalAmountPaise / 100)}</span></div><Alert tone="info">Online payment is not available yet. New paid registrations are held for 48 hours; check each payment deadline.</Alert>{checkoutError && <ToastFeedback tone="error" message={checkoutError} />}{cart.entries.length > 50 && <Alert tone="info">Checkout supports at most 50 entries at a time.</Alert>}<Button className="w-full sm:w-auto" disabled={busy || Boolean(confirm) || !cart.entries.length || cart.entries.length > 50} onClick={() => void reviewCheckout()}>Review Registration Fees</Button>{activeQuote && <div className="space-y-2 border-t border-border pt-3"><p className="font-semibold">Server-verified total: {currency.format(activeQuote.amountPaise / 100)}</p><p className="text-sm text-text-secondary">Valid until {new Date(activeQuote.expiresAt).toLocaleString('en-IN')}. No payment order created.</p></div>}<Button className="w-full sm:ml-2 sm:w-auto" variant="secondary" disabled>Complete Payment</Button></Panel>
     </>}
   </div>
 }

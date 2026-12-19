@@ -75,7 +75,7 @@ export function AuthenticationPage() {
             </Button>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm">
-              <Button type="button" variant="ghost" onClick={flow.changePhone} className="min-h-11 px-3">← Change number</Button>
+              <Button type="button" variant="ghost" onClick={flow.changePhone} className="min-h-11 px-3">Change number</Button>
               <Button type="button" variant="secondary" onClick={() => void flow.resendOtp()} disabled={flow.cooldown > 0 || flow.isLoading} className="min-h-11 px-4">
                 {flow.cooldown > 0 ? `Resend in ${flow.cooldown}s` : 'Resend code'}
               </Button>

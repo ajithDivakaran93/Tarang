@@ -25,8 +25,8 @@ export function GroupRosterEditor({ members, onChange, minimum, maximum, disable
       <label className="block text-sm font-semibold">Employee number<input className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3" value={draft.employeeNumber} maxLength={60} onChange={e => setDraft({...draft, employeeNumber:e.target.value})}/></label>
       <label className="block text-sm font-semibold">Mobile number<input type="tel" className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3" value={draft.mobile} onChange={e => setDraft({...draft, mobile:e.target.value})}/></label>
       <p className="text-xs text-text-secondary">Only add colleagues from your company who have agreed to share these details for festival registration.</p>
-      <div className="flex flex-wrap gap-2"><Button onClick={save}>Save Member</Button><Button variant="ghost" onClick={() => {setDraft(null);setEditing(null);setError('')}}>Cancel</Button></div>
-    </div> : !disabled && <Button variant="secondary" disabled={members.length + 1 >= maximum} onClick={() => {setDraft({name:'',employeeNumber:'',mobile:''});setEditing(null);setError('')}}>+ Add Group Member</Button>}
+      <div className="flex flex-wrap gap-2"><Button className="flex-1 sm:flex-none" onClick={save}>Save Member</Button><Button className="flex-1 sm:flex-none" variant="ghost" onClick={() => {setDraft(null);setEditing(null);setError('')}}>Cancel</Button></div>
+    </div> : !disabled && <Button className="w-full sm:w-auto" variant="secondary" disabled={members.length + 1 >= maximum} onClick={() => {setDraft({name:'',employeeNumber:'',mobile:''});setEditing(null);setError('')}}>+ Add Group Member</Button>}
     {error && <Alert tone="error">{error}</Alert>}
   </div>
 }

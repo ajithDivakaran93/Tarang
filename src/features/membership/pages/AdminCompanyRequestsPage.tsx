@@ -68,7 +68,7 @@ function CompanyRequestWorkspace({ editionId }: { editionId: string }) {
   return (
     <div className="space-y-6">
       <header>
-        <Link to={'/admin/editions/' + editionId} className="text-sm font-semibold text-primary">← Edition settings</Link>
+        <Link to={'/admin/editions/' + editionId} className="text-sm font-semibold text-primary">Edition settings</Link>
         <h1 className="mt-3 text-3xl font-bold text-text-primary">Participant company requests</h1>
         <p className="mt-2 text-sm text-text-secondary">Map a request to an active company, approve a new canonical company, or reject the request. Approval creates the participant membership through the trusted backend.</p>
       </header>

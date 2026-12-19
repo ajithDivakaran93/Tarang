@@ -101,3 +101,6 @@ The app shell mounts an identity-scoped ToastProvider, with a typed useToast not
 
 ### Profile and transactional email outbox
 Mobile OTP remains the identity mechanism. Profile completion requires name, email and a declared gender. Firestore write triggers enqueue private notification intents independently of application transactions; no sender is enabled yet. The future provider worker must verify address ownership before sending any private messages and resolve the current trusted source records at send time.
+
+### Participant visual composition
+Presentation-only shared ParticipantHero and ParticipantEditionNav are composed in existing feature pages; the pure ParticipantDashboardContent receives buildParticipantDashboard results and approved image assets. No new domain data, Firestore access, routes, permissions, or payment APIs. The cart workspace owns its toast hook alongside the actions that invoke it.
