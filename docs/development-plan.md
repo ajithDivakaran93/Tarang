@@ -125,3 +125,8 @@ HR can submit up to 10 event entries (100 participant selections) in one transac
 ## UI stabilization — shared notifications
 
 Implemented frontend-only application-wide action toasts across participant registration and roster, HR roster/workspace, admin configuration/company/event actions and authentication service errors. Keep inline validation and persistent load/access/business states. No Cloud Functions, Firestore rules or payment behavior changed. Provider and company workspace integration tests added; local lint/typecheck/build/browser verification pending because the working checkout is unavailable.
+
+### Profile and registration reliability follow-up (draft PR #39)
+- Implemented on feature branch: mandatory email/gender, legacy-profile completion, profile-based restricted-event eligibility with admin override, optional HR roster gender, private lifecycle email-intent queue.
+- Pending: automated build/lint/unit/emulator validation, review/merge, coordinated staging deployment and responsive browser acceptance.
+- Deferred by product owner: transactional email provider, sender configuration, email ownership verification and delivery worker. Group member verification remains deferred to event day.
