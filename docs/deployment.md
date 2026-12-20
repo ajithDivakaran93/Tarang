@@ -225,3 +225,7 @@ After review and successful frontend lint, typecheck, test and build, deploy Hos
 ### Admin workspace UI refresh
 
 Frontend-only change. Before deploying Hosting, run `npm run lint`, `npm run typecheck`, `npm test` and the appropriate Hosting build. Verify the admin shell at 320–430px and desktop, direct edition/event registration URLs, record actions, import/publication confirmation and authorized/denied access. No Functions, Firestore rules or indexes change.
+
+### Desktop and mobile responsive refinement
+
+Hosting-only rollout after `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass. Verify admin directory cards versus tables and both navigation levels, participant entries-before-fees order, company employee/registration and batch grids, forms and public pages at mobile and desktop widths. No Functions, rules, indexes or migrations changed.

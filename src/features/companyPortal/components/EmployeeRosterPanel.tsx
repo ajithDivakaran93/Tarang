@@ -86,7 +86,7 @@ export function EmployeeRosterPanel({editionId,companyId,members}:{editionId:str
   }
   const linkedIds=new Set(rows.map(row=>row.linkedUserId).filter(Boolean))
   const visible=rows.filter(row=>[row.name,row.employeeNumber,row.mobile,row.linkedTarangId??''].some(value=>value.toLowerCase().includes(search.trim().toLowerCase())))
-  return <Panel className="space-y-5 p-6">
+  return <Panel className="space-y-5 p-4 sm:p-6">
     <div><h2 className="text-xl font-bold text-primary">Employee roster</h2><p className="mt-2 text-sm text-text-secondary">Add employees without a Tarang account. Link them to a matching edition participant when available. This does not register them for an event or verify their HR associate status.</p></div>
     <form onSubmit={event=>{event.preventDefault();add()}} className="grid gap-3 sm:grid-cols-3">
       <label className="text-sm font-semibold">Employee name<input required maxLength={120} className={field} value={input.name} onChange={event=>change('name',event.target.value)} disabled={busy}/></label>

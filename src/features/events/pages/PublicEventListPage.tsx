@@ -119,7 +119,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
       </div>
       <div className="flex min-h-11 items-center justify-between gap-2"><p aria-live="polite" className="text-sm text-text-secondary">{hasFilters ? visible.length + ' of ' + events.length : events.length} events</p>{hasFilters && <button type="button" onClick={() => { const next = new URLSearchParams(params); ['q','type','category','view'].forEach((key) => next.delete(key)); setParams(next, { replace: true }) }} className="min-h-11 text-sm font-semibold text-primary">Clear filters</button>}</div>
     </section>
-    {visible.length === 0 ? <Panel className="p-8 text-center">{events.length ? 'No matching events. Try another search or clear filters.' : 'Events will be announced soon.'}</Panel> : <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {visible.length === 0 ? <Panel className="p-8 text-center">{events.length ? 'No matching events. Try another search or clear filters.' : 'Events will be announced soon.'}</Panel> : <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {visible.map((item) => {
         const entry = activeEntries.find((registration) => registration.eventId === item.id)
         const available = canEnterEventRegistration(edition, item, now)

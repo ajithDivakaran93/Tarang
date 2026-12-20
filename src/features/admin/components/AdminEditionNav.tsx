@@ -29,11 +29,11 @@ export function AdminEditionNav() {
     { id: 'company-accounts', label: 'Company accounts', to: root + '/company-accounts' },
   ]
   return (
-    <nav aria-label="Edition administration" className="rounded-2xl border border-border bg-surface p-2">
-      <p className="px-2 pb-1 text-xs font-semibold text-text-secondary">{context?.id === scopedId ? context.name + (context.isTest ? ' · Test edition' : '') : 'Edition workspace'}</p>
-      <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 xl:grid-cols-5">
+    <nav aria-label="Edition administration" className="rounded-2xl border border-border bg-surface p-2 xl:p-3">
+      <p className="px-2 pb-1 text-xs font-semibold text-text-secondary xl:pb-3 xl:text-sm xl:font-bold xl:text-primary">{context?.id === scopedId ? context.name + (context.isTest ? ' · Test edition' : '') : 'Edition workspace'}</p>
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-1">
         {tabs.map(tab => <Link key={tab.id} to={tab.to} aria-current={section === tab.id ? 'page' : undefined}
-          className={`flex min-h-12 items-center justify-center rounded-lg px-2 py-2 text-center text-xs font-semibold sm:text-sm ${section === tab.id ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/20' : 'text-text-secondary hover:bg-background'}`}>{tab.label}</Link>)}
+          className={`flex min-h-12 items-center justify-center rounded-lg px-2 py-2 text-center text-xs font-semibold sm:text-sm xl:justify-start xl:px-4 ${section === tab.id ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/20' : 'text-text-secondary hover:bg-background'}`}>{tab.label}</Link>)}
       </div>
     </nav>
   )

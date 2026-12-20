@@ -60,8 +60,9 @@ export function EditionEditPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary">{edition.name}</h1><p className="mt-2 font-mono text-xs text-text-secondary">{edition.code}</p></div><div className="flex flex-wrap items-center gap-3"><EditionStatusBadge status={edition.status} /></div></header>
       <LifecyclePanel edition={edition} isSaving={isSaving} onConfirm={transition} />
+      <div className={`grid min-w-0 gap-4 ${edition.isTest ? 'lg:grid-cols-2' : ''}`}>
       {edition.isTest && <details className="rounded-xl border border-border bg-surface p-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">Test edition access</summary><TestEditionAccessPanel key={edition.id} editionId={edition.id} /></details>}
-      <details className="rounded-xl border border-border bg-surface p-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">Tarang ID configuration</summary><TarangIdConfiguration key={edition.id + ':' + edition.status} editionId={edition.id} /></details>
+      <details className="rounded-xl border border-border bg-surface p-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">Tarang ID configuration</summary><TarangIdConfiguration key={edition.id + ':' + edition.status} editionId={edition.id} /></details></div>
       <EditionForm key={`${edition.id}-${edition.updatedAt.toISOString()}`} edition={edition} isSaving={isSaving} errors={errors} submitError={submitError} onSubmit={save} />
     </div>
   )

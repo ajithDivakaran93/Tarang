@@ -59,8 +59,8 @@ export function ParticipantDashboardContent({ edition, membership, data, events,
           <dt className="text-xs font-semibold text-text-secondary">{label}</dt><dd className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-primary">{value}</dd>
         </div>)}
       </dl>
-      {data.active.length ? <ul className="mx-4 mt-3 divide-y divide-border sm:mx-6" aria-label="Active event entries">
-        {data.active.map(entry => <li key={entry.id}>
+      {data.active.length ? <ul className="mx-4 mt-3 divide-y divide-border sm:mx-6 xl:grid xl:grid-cols-2 xl:gap-x-6 xl:divide-y-0" aria-label="Active event entries">
+        {data.active.map(entry => <li key={entry.id} className="xl:border-b xl:border-border">
           <Link to={participant + '/registrations/' + encodeURIComponent(entry.id)} className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-lg py-3 hover:bg-primary/5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
             <DisciplineMark category={eventById.get(entry.eventId)?.category ?? ''} />
             <div className="min-w-0 flex-1"><p className="break-words font-bold leading-snug text-primary">{entry.eventNameSnapshot}</p><p className="mt-1 text-xs leading-relaxed text-text-secondary">{entry.type === 'GROUP' ? 'Group' : 'Solo'}{entry.origin === 'COMPANY' ? ' · Company entry' : ''}{rosters[entry.id] === 'incomplete' ? ' · Member details incomplete' : rosters[entry.id] === 'complete' ? ' · Details complete, verification pending' : ''}</p></div>
@@ -71,6 +71,7 @@ export function ParticipantDashboardContent({ edition, membership, data, events,
       <div className="participant-ticket-divider px-4 py-4 sm:px-6"><Link className={action + ' w-full sm:w-auto'} to={base + '/events'}>Explore events</Link></div>
     </section>
 
+    <div className="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
     {(incomplete.length > 0 || data.invitations.length > 0 || rosterUnknown) && <section aria-labelledby="dashboard-actions" className="participant-section p-4 sm:p-6">
       <h2 id="dashboard-actions" className="text-xl font-bold text-primary">Action required</h2>
       <div className="mt-2 divide-y divide-border">
@@ -86,6 +87,8 @@ export function ParticipantDashboardContent({ edition, membership, data, events,
       {!scheduleUnavailable && !data.upcoming.length && <p className="mt-3 text-sm text-text-secondary">No upcoming confirmed events with announced start times.</p>}
       <div className="mt-2 divide-y divide-border">{data.upcoming.map(event => <Link key={event.id} to={base + '/events/' + encodeURIComponent(event.id)} className="flex min-h-14 items-start gap-3 rounded-lg py-3 hover:bg-primary/5"><DisciplineMark category={event.category}/><div className="min-w-0"><p className="break-words font-bold text-primary">{event.name}</p><p className="mt-1 text-sm text-text-secondary">{date.format(event.startsAt!)} IST · {event.venue || 'Venue pending'}</p></div></Link>)}</div>
     </section>
+
+    </div>
 
     <section aria-labelledby="dashboard-fees" className="participant-section overflow-hidden">
       <div className="px-4 py-4 sm:px-6 sm:py-5"><h2 id="dashboard-fees" className="text-xl font-bold tracking-tight text-primary">Registration fees</h2><div className="mt-3 flex flex-wrap items-baseline justify-between gap-2"><p className="text-sm font-semibold text-text-secondary">Total pending payment</p><p className="text-3xl font-bold tabular-nums tracking-tight text-primary">{money.format(data.payable.totalAmountPaise / 100)}</p></div><p className="mt-1 text-sm text-text-secondary">{data.payable.entries.length} self-paid {data.payable.entries.length === 1 ? 'entry' : 'entries'} awaiting payment.</p>

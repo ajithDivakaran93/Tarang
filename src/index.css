@@ -192,7 +192,8 @@ input {
 .admin-responsive-table {
   table-layout: auto;
 }
-@media (max-width: 1279px) {
+.admin-content { container: admin-content / inline-size; }
+@container admin-content (max-width: 51rem) {
   .admin-responsive-table, .admin-responsive-table tbody {
     display: block;
     min-width: 0;
@@ -256,7 +257,43 @@ input {
   .admin-responsive-table td[data-label="Select draft"]::before {
     margin: 0;
   }
+}
+@media (max-width: 767px) {
   .admin-workspace :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+  }
+}
+@container admin-content (min-width: 51.001rem) {
+  .admin-responsive-table :is(th, td) {
+    padding: 0.875rem 0.75rem;
+    vertical-align: middle;
+  }
+  .admin-responsive-table thead {
+    background: rgb(var(--color-background));
+    color: rgb(var(--color-text-secondary));
+  }
+  .admin-responsive-table tbody > tr:not(.admin-detail-row):hover {
+    background: rgb(var(--color-primary) / 0.035);
+  }
+  .admin-responsive-table td[data-label="Action"] {
+    min-width: 7.5rem;
+  }
+  .admin-responsive-table td[data-label="Select draft"] {
+    width: 3rem;
+  }
+  .admin-responsive-table td[data-label="Action"] > a,
+  .admin-responsive-table td[data-label="Action"] > button {
+    max-width: 100%;
+  }
+}
+/* Workspaces expand at desktop widths; cards and forms must shrink within grids. */
+.app-workspace { min-width: 0; overflow-wrap: anywhere; }
+.app-workspace :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  .app-workspace :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
     font-size: 16px;
   }
 }
