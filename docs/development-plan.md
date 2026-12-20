@@ -141,3 +141,7 @@ Dedicated admin shell, live edition overview, shared edition navigation, respons
 ### Desktop and cross-viewport UX refinement
 
 Responsive presentation implemented for shared workspace width, admin navigation and directories, participant dashboard/entry and fee views, event explorer and company/HR dashboards and lists. Mobile card pattern preserved. Full application lint/typecheck/build and hosted visual acceptance at all reference widths remain release gates. No backend or authorization changes.
+
+### Edition-first admin registration navigation
+
+Registration management lives at `/admin/editions/:editionId/registrations` with optional `event` query. Legacy scoped bookmarks redirect to this route, unscoped bookmarks to Editions. Remove the separate global menu and redundant edition selector; tighten mobile header and edition list. Existing client services, expired filtering and authorization unchanged. Full build and hosted visual acceptance remain release gates.

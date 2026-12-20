@@ -13,10 +13,10 @@ describe('AdminEditionNav', () => {
     const nav = screen.getByRole('navigation', { name: 'Edition administration' })
     expect(within(nav).getAllByRole('link')).toHaveLength(5)
     expect(within(nav).getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Registrations' })).toHaveAttribute('href', '/admin/registrations?edition=season-4')
+    expect(within(nav).getByRole('link', { name: 'Registrations' })).toHaveAttribute('href', '/admin/editions/season-4/registrations')
   })
   it('keeps the selected event scope on registration deep links', () => {
-    const url = '/admin/registrations?edition=season-4&event=clay'
+    const url = '/admin/editions/season-4/registrations?event=clay'
     render(<MemoryRouter initialEntries={[url]}><AdminEditionNav /></MemoryRouter>)
     expect(screen.getByRole('link', { name: 'Registrations' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Registrations' })).toHaveAttribute('href', url)

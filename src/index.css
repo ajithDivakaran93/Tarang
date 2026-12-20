@@ -297,3 +297,22 @@ input {
     font-size: 16px;
   }
 }
+
+/* The edition name already identifies the record; keep the action beside visibility
+   on compact cards rather than adding a separate full-width action row. */
+@container admin-content (max-width: 51rem) {
+  .admin-edition-table tbody > tr {
+    gap: 0.625rem 0.75rem;
+    padding: 0.875rem;
+  }
+  .admin-edition-table td[data-label="Edition"]::before {
+    display: none;
+  }
+  .admin-edition-table td[data-label="Action"] {
+    grid-column: auto;
+    border-top: 0;
+    padding-top: 0;
+    align-self: end;
+    text-align: right;
+  }
+}

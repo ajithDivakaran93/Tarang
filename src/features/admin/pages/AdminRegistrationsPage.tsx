@@ -1,6 +1,6 @@
 import { isVisibleRegistration } from '@/features/registrations/services/registrationVisibility'
 import { Fragment, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { editionService } from '@/features/editions/services/editionServiceInstance'
 import { eventService } from '@/features/events/services/eventServiceInstance'
 import type { FestivalEvent } from '@/features/events/types/event'
@@ -26,19 +26,23 @@ function downloadCsv(rows:AdminRegistrationRow[],edition:Edition,event?:Festival
 }
 
 export function AdminRegistrationsPage(){
+  const { editionId = '' } = useParams()
+  return <EditionRegistrations key={editionId} editionId={editionId}/>
+}
+
+function EditionRegistrations({editionId}:{editionId:string}){
   const [params,setParams]=useSearchParams()
-  const selected=params.get('edition')??''
   const eventId=params.get('event')??''
-  const [editions,setEditions]=useState<Edition[]>([])
+  const [edition,setEdition]=useState<Edition|null>(null)
   const [state,setState]=useState<'loading'|'ready'|'error'>('loading')
-  useEffect(()=>{let active=true;void editionService.list().then(items=>{if(active){setEditions(items);setState('ready')}}).catch(()=>{if(active)setState('error')});return()=>{active=false}},[])
-  const edition=editions.find(e=>e.id===selected)
-  return <div className="space-y-5">
-    <header><p className="text-xs font-bold uppercase tracking-widest text-primary">Edition operations</p><h1 className="mt-2 text-3xl font-bold">Registration management</h1><p className="mt-2 text-sm text-text-secondary">Review entries, payment status and group member details for a selected edition.</p></header>
-    {state==='loading'?<LoadingIndicator label="Loading editions"/>:state==='error'?<Alert tone="error">Unable to load editions.</Alert>:<>
-      <label className="block max-w-md text-sm font-semibold">Festival edition<select className={field+' mt-1'} value={selected} onChange={e=>setParams({edition:e.target.value})}><option value="">Select an edition</option>{editions.map(e=><option key={e.id} value={e.id}>{e.name}{e.isTest?' (Test)':''}</option>)}</select></label>
-      {edition?<RegistrationDirectory key={edition.id+':'+eventId} edition={edition} eventId={eventId} onEventChange={id=>setParams(id?{edition:edition.id,event:id}:{edition:edition.id})}/>:<Panel className="p-6 text-sm text-text-secondary">Select an edition to view its registrations.</Panel>}
-    </>}
+  useEffect(()=>{
+    let active=true
+    void editionService.getById(editionId).then(item=>{if(active){setEdition(item);setState('ready')}}).catch(()=>{if(active)setState('error')})
+    return()=>{active=false}
+  },[editionId])
+  return <div className="space-y-4">
+    <header><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Registrations</h1></header>
+    {state==='loading'?<LoadingIndicator label="Loading edition"/>:state==='error'?<Alert tone="error">Unable to load edition.</Alert>:edition?<RegistrationDirectory key={edition.id+':'+eventId} edition={edition} eventId={eventId} onEventChange={id=>setParams(id?{event:id}:{})}/>:<Alert tone="info">Edition not found.</Alert>}
   </div>
 }
 function RegistrationDirectory({edition,eventId,onEventChange}:{edition:Edition;eventId:string;onEventChange:(id:string)=>void}){
@@ -62,11 +66,10 @@ function RegistrationDirectory({edition,eventId,onEventChange}:{edition:Edition;
   function change(key:keyof RegistrationFilters,value:string){setFilters(old=>({...old,[key]:value}));setPage(0);setDetail(null)}
   const filterSelect=(key:keyof RegistrationFilters,title:string,values:string[][])=><label className="block min-w-0 text-xs font-semibold">{title}<select className={field+' mt-1'} value={filters[key]} onChange={e=>change(key,e.target.value)}><option value="">All</option>{values.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select></label>
   return <div className="space-y-5">
-    <div className="flex flex-wrap items-end justify-between gap-3"><label className="block min-w-0 flex-1 text-sm font-semibold">Event<select className={field+' mt-1'} value={eventId} onChange={e=>onEventChange(e.target.value)}><option value="">All events</option>{eventId&&!event&&<option value={eventId}>Selected event</option>}{[...events].sort((a,b)=>a.name.localeCompare(b.name)).map(e=><option key={e.id} value={e.id}>{e.name} · {e.code}</option>)}</select></label></div>
-    {event&&<Panel className="p-4"><p className="text-xs font-semibold uppercase tracking-wide text-primary">Event registrations</p><h2 className="mt-1 text-xl font-bold">{event.name}</h2><p className="text-sm text-text-secondary">{event.category} · {event.type==='GROUP'?'Group':'Solo'}</p></Panel>}
+    <div className="flex flex-wrap items-end justify-between gap-3"><label className="block min-w-0 flex-1 text-sm font-semibold">Event<select className={field+' mt-1'} value={eventId} onChange={e=>onEventChange(e.target.value)}><option value="">All events</option>{eventId&&!event&&<option value={eventId}>Selected event</option>}{[...events].sort((a,b)=>a.name.localeCompare(b.name)).map(e=><option key={e.id} value={e.id}>{e.name} · {e.code}</option>)}</select></label><Button variant="secondary" disabled={state==='loading'} onClick={()=>setRefresh(n=>n+1)}>Refresh</Button></div>
+    {event&&<p className="text-sm text-text-secondary">{event.category} · {event.type==='GROUP'?'Group':'Solo'}</p>}
     {state==='ready'&&eventId&&!event&&<Alert tone="info">Selected event is not configured in this edition.</Alert>}
     {edition.isTest&&<Alert tone="info">Test edition — data is separate from the actual festival.</Alert>}
-    <div className="flex justify-end"><Button variant="secondary" disabled={state==='loading'} onClick={()=>setRefresh(n=>n+1)}>Refresh</Button></div>
     {state==='loading'?<LoadingIndicator label="Loading registration directory"/>:state==='error'?<Alert tone="error">Unable to load registrations. Confirm admin authorization and refresh.</Alert>:<>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{[['Total records',stats.total],['Active entries',stats.active],['Active solo',stats.solo],['Active group',stats.group],['Confirmed',stats.confirmed],['Awaiting payment',stats.pending]].map(([title,value])=><Panel key={title} className="p-3 sm:p-4"><p className="text-xs font-semibold text-text-secondary">{title}</p><p className="mt-2 text-2xl font-bold tabular-nums text-primary">{value}</p></Panel>)}</div>
       <Panel className="space-y-3 p-4">
