@@ -137,3 +137,7 @@ Feature branch: festival-inspired participant visual refresh, succinct edition n
 ### Admin mobile UX refinement
 
 Dedicated admin shell, live edition overview, shared edition navigation, responsive directory records, event search, collapsible advanced controls, and inline registration detail. Presentation-only change: existing authorization, publication confirmation, registration visibility and data operations remain intact. Verify mobile and desktop before promotion.
+
+### Desktop and cross-viewport UX refinement
+
+Responsive presentation implemented for shared workspace width, admin navigation and directories, participant dashboard/entry and fee views, event explorer and company/HR dashboards and lists. Mobile card pattern preserved. Full application lint/typecheck/build and hosted visual acceptance at all reference widths remain release gates. No backend or authorization changes.

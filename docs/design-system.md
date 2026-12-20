@@ -100,3 +100,7 @@ Use the existing approved Tarang stage, ensemble and Kathakali images as decorat
 ### Admin mobile workspace
 
 Admin uses its own compact header and four visible primary destinations, with a single edition-context navigation for settings, events, registrations, company requests and company accounts. On narrow viewports, directory tables render as labeled record cards with the same underlying rows/actions; desktop retains table layout. Keep row actions touch-friendly and avoid duplicate page-level navigation. Registration details expand alongside their record; optional filters and advanced configuration use disclosures.
+
+### Responsive desktop workspaces
+
+Public editorial pages retain their standard reading measure. Admin, participant journeys and company workspaces use a fluid maximum 100rem container and the same mobile gutters. Admin uses a sticky 14rem navigation rail at 1280px+, grouping edition navigation with the primary navigation. Below that width, both navs remain in flow. Admin tables switch to the existing labeled mobile rows at an actual content width of 51rem or less, not viewport width. Desktop directories retain the same table and actions. Participant dashboard keeps entries before actions/schedule and fees last; wide layouts use columns for entries and secondary sections. Fee-review and HR workspace screens use desktop multi-column layouts where useful, with mobile DOM reading order preserved. No new campaign assets or role/data logic.

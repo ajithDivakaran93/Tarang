@@ -161,3 +161,7 @@ Actor: authenticated edition participant. Existing edition selection and members
 ### Admin mobile navigation
 
 An authorized admin can enter an edition and switch among its settings, events, registrations, requests and accounts without returning to the edition list. Event-specific registrations retain the edition and event query parameters. Search and optional filters narrow directory results; registration details open immediately after the selected record. Expired registrations remain excluded from results and counts.
+
+### Cross-viewport workspace acceptance
+
+Existing public, participant, company/HR and admin actors retain the same authentication, scope and permissions. On desktop, use available workspace width and an admin navigation rail, with readable tables on sufficiently wide content and card rows at narrow widths. Participant entries precede fees in reading order; HR entries, approval and checkout actions remain unchanged. On narrow devices, all actions and field validation remain reachable and content reflows without clipped controls. Error/empty/denied states continue to use existing services and guards. Verify at 375, 768, 1024, 1280 and 1440px with long names, active registration details, filters, import, role switching and checkout review (real payment disabled). No change to data ownership or business policy.

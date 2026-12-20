@@ -52,7 +52,7 @@ function Dashboard({uid,name,mobile,email,onLogout}:{uid:string;name:string;mobi
     <ParticipantHero eyebrow="My dashboard" title={`Welcome, ${name}`} image="/media/tarang-stage.webp">
       <details className="rounded-lg border border-white/30 bg-public-deep/80 px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-white">My profile</summary><div className="space-y-2 border-t border-white/20 py-3"><p className="break-words text-sm">{name} · {mobile}</p><p className="break-all text-sm text-white/90">{email ?? 'Email not provided'}</p><Button className="mt-2 w-full" variant="secondary" onClick={onLogout}>Sign out</Button></div></details>
     </ParticipantHero>
-    <div className="flex flex-wrap items-end gap-2 sm:gap-3">
+    <div className="flex flex-wrap items-end gap-2 sm:gap-3 lg:max-w-2xl">
       <label className="min-w-0 flex-1 text-sm font-semibold text-primary">Festival edition
         <select className="mt-1 block min-h-12 w-full rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-text-primary" value={edition?.id ?? ''} onChange={e=>setParams({edition:e.target.value})}>
           {!edition && <option value="">Select edition</option>}
