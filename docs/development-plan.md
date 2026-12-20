@@ -133,3 +133,7 @@ Implemented frontend-only application-wide action toasts across participant regi
 
 ### Participant UX refinement — registration-first dashboard
 Feature branch: festival-inspired participant visual refresh, succinct edition navigation, mobile registration list/cards and fee summary below the registration overview and schedule; remove decorative arrow characters from action labels across roles. Fix existing checkout toast hook scope in the cart workspace. Backend, Rules, payment availability and eligibility policies unchanged. Automated UI regressions added/updated; build/lint/typecheck and hosted responsive acceptance remain pending.
+
+### Admin mobile UX refinement
+
+Dedicated admin shell, live edition overview, shared edition navigation, responsive directory records, event search, collapsible advanced controls, and inline registration detail. Presentation-only change: existing authorization, publication confirmation, registration visibility and data operations remain intact. Verify mobile and desktop before promotion.

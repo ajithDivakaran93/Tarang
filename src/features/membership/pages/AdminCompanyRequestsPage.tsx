@@ -1,6 +1,6 @@
 import { ToastFeedback } from '@/shared/ui/ToastFeedback'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { companyService } from '@/features/company/services/companyServiceInstance'
 import type { Company } from '@/features/company/types/company'
 import { Alert } from '@/shared/ui/Alert'
@@ -68,8 +68,7 @@ function CompanyRequestWorkspace({ editionId }: { editionId: string }) {
   return (
     <div className="space-y-6">
       <header>
-        <Link to={'/admin/editions/' + editionId} className="text-sm font-semibold text-primary">Edition settings</Link>
-        <h1 className="mt-3 text-3xl font-bold text-text-primary">Participant company requests</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">Participant company requests</h1>
         <p className="mt-2 text-sm text-text-secondary">Map a request to an active company, approve a new canonical company, or reject the request. Approval creates the participant membership through the trusted backend.</p>
       </header>
       {error && <Alert tone="error">{error}</Alert>}{actionError && <ToastFeedback tone="error" message={actionError} />}
@@ -77,16 +76,17 @@ function CompanyRequestWorkspace({ editionId }: { editionId: string }) {
       <Button variant="secondary" disabled={loading || busy || Boolean(confirmation)} onClick={refresh}>Refresh requests</Button>
       {loading ? <LoadingIndicator label="Loading company requests" /> : !error && requests.length === 0 ? <Panel className="p-6">No pending company requests.</Panel> : null}
       {!loading && requests.map((request) => (
-        <RequestCard key={request.id} request={request} companies={companies} disabled={busy || Boolean(confirmation) || Boolean(error)} onChoose={(decision) => setConfirmation({ request, decision })} />
-      ))}
-      {confirmation && <Panel className="space-y-4 p-5">
+        <div key={request.id} className="space-y-2"><RequestCard request={request} companies={companies} disabled={busy || Boolean(confirmation) || Boolean(error)} onChoose={(decision) => setConfirmation({ request, decision })} />
+        {confirmation?.request.id === request.id && <Panel className="space-y-4 border-primary/20 p-4">
         <h2 className="font-bold text-text-primary">Confirm resolution: {confirmation.request.requestedName}</h2>
         <p className="text-sm text-text-secondary">{confirmation.decision.decision === 'APPROVE_EXISTING' ? 'Map to ' + companies.find((company) => company.id === (confirmation.decision as { companyId: string }).companyId)?.name : confirmation.decision.decision === 'APPROVE_NEW' ? 'Create a new Company Master record and approve membership.' : 'Reject this pending request.'}</p>
         <div className="flex flex-wrap gap-3">
           <Button isLoading={busy} onClick={() => void resolve()}>Confirm resolution</Button>
           <Button variant="ghost" disabled={busy} onClick={() => setConfirmation(null)}>Cancel</Button>
         </div>
-      </Panel>}
+      </Panel>}</div>
+      ))}
+
     </div>
   )
 }

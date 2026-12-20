@@ -221,3 +221,7 @@ Run `npm run validate`, `npm run test:rules`, and deploy the updated rules, all 
 
 ### Participant visual refresh deployment
 After review and successful frontend lint, typecheck, test and build, deploy Hosting only with `npm run hosting:deploy:testing`. No Functions, Firestore Rules, indexes, migrations or secret changes are required. Verify authorized test edition with active/pending/free/group/HR entries at 375, 768, 1024 and 1440px, mobile navigation, no overflow, exact event actions and fees last. Keep real payments disabled. Roll back Hosting if a participant action regresses.
+
+### Admin workspace UI refresh
+
+Frontend-only change. Before deploying Hosting, run `npm run lint`, `npm run typecheck`, `npm test` and the appropriate Hosting build. Verify the admin shell at 320–430px and desktop, direct edition/event registration URLs, record actions, import/publication confirmation and authorized/denied access. No Functions, Firestore rules or indexes change.
