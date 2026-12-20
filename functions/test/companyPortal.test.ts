@@ -1,3 +1,5 @@
+import { createManageTestAccessHandler } from '../src/testEditionAccess'
+import { listCompanyAccountsForAdminHandler } from '../src/companyPortal'
 import { submitHrRosterBatchHandler, claimMyHrRegistrationsHandler } from '../src/hrRosterRegistrations'
 import { createExpireCompanyBatchesHandler } from '../src/companyBatchRegistrations'
 import { participantCounterRef, eventCounterRef } from '../src/eventRegistrationState'
@@ -46,6 +48,27 @@ async function approve() {
 }
 
 describe('Company Portal trusted workflows', () => {
+  it('resolves exact verified mobile for private tester access without weakening admin checks', async () => {
+    await database.doc(`editions/${EDITION}`).update({isTest:true,isPublic:false})
+    await database.doc('users/owner').update({mobileE164:'+919876543211'})
+    const manage = createManageTestAccessHandler(database)
+    const request = {editionId:EDITION,mobile:'+919876543211',active:true}
+    await expect(manage(call('owner',request))).rejects.toMatchObject({code:'permission-denied'})
+    await expect(manage(call('admin',request,true))).resolves.toMatchObject({uid:'owner',active:true})
+    expect((await database.doc(`editions/${EDITION}/testAccess/owner`).get()).data()?.active).toBe(true)
+    await database.doc('users/associate').update({mobileE164:request.mobile})
+    await expect(manage(call('admin',{...request,active:false},true))).rejects.toMatchObject({code:'failed-precondition'})
+    expect((await database.doc(`editions/${EDITION}/testAccess/owner`).get()).data()?.active).toBe(true)
+    await manage(call('admin',{editionId:EDITION,uid:'owner',active:false},true))
+    expect((await database.doc(`editions/${EDITION}/testAccess/owner`).get()).data()?.active).toBe(false)
+  })
+  it('only exposes requester names in the admin account list', async () => {
+    await requestCompanyAccountHandler(database)(call('owner',{editionId:EDITION,companyId:COMPANY}))
+    const list = listCompanyAccountsForAdminHandler(database)
+    await expect(list(call('owner',{editionId:EDITION}))).rejects.toMatchObject({code:'permission-denied'})
+    expect((await list(call('admin',{editionId:EDITION},true))).accounts).toMatchObject([{requesterName:'User owner'}])
+    expect((await getCompanyPortalHandler(database)(call('owner',{editionId:EDITION}))).accounts[0]).not.toHaveProperty('requesterName')
+  })
   async function accountlessRegistration(){
     await approve()
     const input={editionId:EDITION,companyId:COMPANY}
@@ -199,6 +222,11 @@ describe('Company Portal trusted workflows', () => {
     expect(adminDirectory.rows).toHaveLength(1)
     expect(adminDirectory.rows[0].companyId).toBe('company-b')
     expect((await expiredRef.get()).data()?.status).toBe('EXPIRED')
+    await expiredRef.update({status:'CANCELLED',paymentStatus:'EXPIRED',cancelledAt:now(),cancelledByUid:'owner'})
+    expect((await list(call('owner', {...input, kind:'registrations'}))).registrations).toEqual([])
+    expect((await createAdminRegistrationListHandler(database)(call('admin',{editionId:EDITION,cursor:null},true))).rows).toHaveLength(1)
+    expect((await listMyEventRegistrationsHandler(database)(call('owner',{editionId:EDITION}))).registrations).toEqual([])
+    expect((await expiredRef.get()).data()?.status).toBe('CANCELLED')
     await database.doc(`editions/${EDITION}/companyBatches/expired-batch`).set({companyId:COMPANY,status:'EXPIRED'})
     expect((await getCompanyPortalHandler(database)(call('owner',{editionId:EDITION}))).batches).toEqual([])
     expect((await database.collection(`editions/${EDITION}/companyAccounts/${COMPANY}/associates`).get()).empty).toBe(true)

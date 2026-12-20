@@ -115,7 +115,11 @@ export function listCompanyAccountsForAdminHandler(database: Firestore) {
     requireAdminUid(request)
     if (!isRecord(request.data)) invalid('Edition ID is required.'); exact(request.data, ['editionId']); const editionId = identifier(request.data.editionId, 'Edition ID')
     const snapshot = await database.collection(`editions/${editionId}/companyAccounts`).limit(100).get()
-    return { accounts: snapshot.docs.map((doc) => { const data = parseCompanyAccount(doc, editionId, doc.id); return { editionId, companyId: doc.id, companyName: data.companyNameSnapshot, status: data.status, requestedByUid: data.requestedByUid, approvedByUid: data.approvedByUid, reviewedAt: iso(data.reviewedAt), role: null } }) }
+    const accounts = snapshot.docs.map(doc => ({ id: doc.id, data: parseCompanyAccount(doc, editionId, doc.id) }))
+    const ids = [...new Set(accounts.map(account => account.data.requestedByUid))]
+    const users = ids.length ? await database.getAll(...ids.map(uid => database.doc(`users/${uid}`))) : []
+    const names = new Map(users.map(user => [user.id, typeof user.data()?.fullName === 'string' ? user.data()?.fullName as string : null]))
+    return { accounts: accounts.map(({ id, data }) => ({ editionId, companyId: id, companyName: data.companyNameSnapshot, status: data.status, requestedByUid: data.requestedByUid, requesterName: names.get(data.requestedByUid) ?? null, approvedByUid: data.approvedByUid, reviewedAt: iso(data.reviewedAt), role: null })) }
   }
 }
 

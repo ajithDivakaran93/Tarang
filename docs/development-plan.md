@@ -145,3 +145,6 @@ Responsive presentation implemented for shared workspace width, admin navigation
 ### Edition-first admin registration navigation
 
 Registration management lives at `/admin/editions/:editionId/registrations` with optional `event` query. Legacy scoped bookmarks redirect to this route, unscoped bookmarks to Editions. Remove the separate global menu and redundant edition selector; tighten mobile header and edition list. Existing client services, expired filtering and authorization unchanged. Full build and hosted visual acceptance remain release gates.
+
+### Admin screenshot stabilization (PR #43 follow-up)
+Compact edition settings, locked ID summary, date input sizing, event tools/status filters, company directory status filter/pagination, account decisions and registration summary. Tester access supports exact verified mobile or existing UID; admin account listing returns requester display name. Both expired registration and expired payment states are excluded from registration presentation; stored historical records remain unchanged. Full build, emulator and real iPhone/desktop acceptance pending.

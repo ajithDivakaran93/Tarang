@@ -30,7 +30,7 @@ export function createAdminRegistrationListHandler(database: Firestore) {
       const base = collection.orderBy(FieldPath.documentId())
       const snapshot = await (cursor ? base.startAfter(cursor) : base).limit(101).get()
       const docs = snapshot.docs.slice(0,100)
-      const registrations = docs.filter(doc => doc.data().status !== 'EXPIRED').map(doc => parseRegistration(doc,editionId,doc.id))
+      const registrations = docs.filter(doc => doc.data().status !== 'EXPIRED' && doc.data().paymentStatus !== 'EXPIRED').map(doc => parseRegistration(doc,editionId,doc.id))
       const uids = [...new Set(registrations.flatMap(r=>[r.contract.initiatorUserId,...r.contract.participantIds]))]
       const names = new Map<string,string>()
       for(let i=0;i<uids.length;i+=100) {
@@ -58,7 +58,7 @@ export function createAdminRegistrationRosterHandler(database: Firestore) {
         database.doc(`editions/${editionId}/groupRosters/${registrationId}`).get(),
       ])
       const entry=parseRegistration(registration,editionId,registrationId).contract
-      if(entry.status==='EXPIRED'||entry.type!=='GROUP'||!roster.exists)return null
+      if(entry.status==='EXPIRED'||entry.paymentStatus==='EXPIRED'||entry.type!=='GROUP'||!roster.exists)return null
       const stored=roster.data()!
       if(stored.editionId!==editionId||stored.registrationId!==registrationId||stored.coordinatorUid!==entry.initiatorUserId)throw new HttpsError('failed-precondition','Invalid roster state.')
       const members=parseRosterMembers(stored.members)

@@ -39,7 +39,7 @@ export function listCompanyDirectoryHandler(database: Firestore) {
             fullName: typeof names.get(item.userId) === 'string' ? names.get(item.userId) as string : 'Name unavailable',
           })), registrations: [], nextCursor }
         }
-        const registrations = docs.filter(doc => doc.data().status !== 'EXPIRED').map(doc => parseRegistration(doc, editionId, doc.id).contract)
+        const registrations = docs.filter(doc => doc.data().status !== 'EXPIRED' && doc.data().paymentStatus !== 'EXPIRED').map(doc => parseRegistration(doc, editionId, doc.id).contract)
         if (registrations.some(item => item.companyId !== companyId)) throw new HttpsError('failed-precondition', 'Invalid company registration.')
         const provisionalIds=[...new Set(registrations.flatMap(item=>item.participantIds.filter(isProvisionalParticipant)))]
         const names=new Map<string,string>()

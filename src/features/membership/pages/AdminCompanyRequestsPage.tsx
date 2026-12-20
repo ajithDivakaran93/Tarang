@@ -66,14 +66,14 @@ function CompanyRequestWorkspace({ editionId }: { editionId: string }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <header>
-        <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">Participant company requests</h1>
-        <p className="mt-2 text-sm text-text-secondary">Map a request to an active company, approve a new canonical company, or reject the request. Approval creates the participant membership through the trusted backend.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">Company requests</h1>
+        <p className="mt-2 text-sm text-text-secondary">Approve, map or reject participant company requests.</p>
       </header>
       {error && <Alert tone="error">{error}</Alert>}{actionError && <ToastFeedback tone="error" message={actionError} />}
       {notice && <ToastFeedback tone="success" message={notice} />}
-      <Button variant="secondary" disabled={loading || busy || Boolean(confirmation)} onClick={refresh}>Refresh requests</Button>
+      <Button variant="secondary" disabled={loading || busy || Boolean(confirmation)} onClick={refresh}>Refresh</Button>
       {loading ? <LoadingIndicator label="Loading company requests" /> : !error && requests.length === 0 ? <Panel className="p-6">No pending company requests.</Panel> : null}
       {!loading && requests.map((request) => (
         <div key={request.id} className="space-y-2"><RequestCard request={request} companies={companies} disabled={busy || Boolean(confirmation) || Boolean(error)} onChoose={(decision) => setConfirmation({ request, decision })} />
@@ -94,7 +94,7 @@ function CompanyRequestWorkspace({ editionId }: { editionId: string }) {
 function RequestCard({ request, companies, disabled, onChoose }: { request: CompanyRequest; companies: Company[]; disabled: boolean; onChoose(decision: AdminCompanyRequestDecision): void }) {
   const [companyId, setCompanyId] = useState('')
   const existingMatch = companies.some((company) => company.normalizedName === request.normalizedRequestedName)
-  return <Panel className="space-y-4 p-5">
+  return <Panel className="space-y-3 p-3 sm:p-4">
     <div>
       <h2 className="text-lg font-bold text-text-primary">{request.requestedName}</h2>
       <p className="text-sm text-text-secondary">Participant UID: {request.userId}</p>

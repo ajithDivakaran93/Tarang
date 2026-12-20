@@ -21,6 +21,13 @@ describe('admin registration reports',()=>{
     expect(registrationStats([row,expired]).total).toBe(1)
     expect(registrationCsv([row,expired])).not.toContain('expired-only')
   })
+  it('excludes cancelled entries with expired payment without hiding ordinary cancellations',()=>{
+    const expiredPayment={...row,id:'expired-payment',status:'CANCELLED' as const,paymentStatus:'EXPIRED' as const}
+    const cancelled={...row,id:'ordinary-cancelled',status:'CANCELLED' as const}
+    expect(filterRegistrations([row,expiredPayment,cancelled],emptyFilters)).toEqual([row,cancelled])
+    expect(registrationStats([row,expiredPayment,cancelled]).total).toBe(2)
+    expect(registrationCsv([row,expiredPayment,cancelled])).not.toContain('expired-payment')
+  })
   it('escapes CSV quotes and formula prefixes',()=>{
     expect(csvCell('a"b')).toBe('"a""b"')
     expect(csvCell('=1+1')).toBe('"\'=1+1"')
