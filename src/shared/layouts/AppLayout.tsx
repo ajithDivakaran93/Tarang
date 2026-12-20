@@ -17,6 +17,7 @@ export function AppLayout() {
   }, [location.pathname])
 
   if (isImmersive) return <Outlet />
+  if (/^\/admin(?:\/|$)/.test(location.pathname)) return <main id="main-content" className="min-h-screen bg-background text-text-primary"><PageContainer className="py-3 sm:py-5 lg:py-6"><Outlet /></PageContainer></main>
 
   return (
     <div className="min-h-screen bg-background text-text-primary">

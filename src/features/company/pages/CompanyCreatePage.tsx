@@ -1,6 +1,6 @@
 import { useToast } from '@/shared/ui/toastContext'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { CompanyForm } from '../components/CompanyForm'
 import { CompanyValidationError, DuplicateCompanyError } from '../services/CompanyService'
 import { companyService } from '../services/companyServiceInstance'
@@ -24,5 +24,5 @@ export function CompanyCreatePage() {
     } finally { setIsSaving(false) }
   }
 
-  return <div className="space-y-6"><header><Link to="/admin/companies" className="text-sm font-semibold text-primary">Company Master</Link><h1 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">Add company</h1><p className="mt-2 text-sm text-text-secondary">Names are normalized for exact duplicate comparison.</p></header><CompanyForm isSaving={isSaving} errors={errors} submitError={submitError} onSubmit={create} /></div>
+  return <div className="space-y-6"><header><h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary">Add company</h1><p className="mt-2 text-sm text-text-secondary">Names are normalized for exact duplicate comparison.</p></header><CompanyForm isSaving={isSaving} errors={errors} submitError={submitError} onSubmit={create} /></div>
 }

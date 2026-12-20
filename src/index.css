@@ -173,3 +173,90 @@ input {
 @media (max-width: 639px) {
   .participant-hero-shade { background: linear-gradient(90deg, rgb(var(--color-public-deep)) 0%, rgb(var(--color-public-deep) / .92) 48%, rgb(var(--color-public-purple) / .76) 100%); }
 }
+
+
+/* Admin directories remain a single accessible table; narrow workspaces use
+   stacked record layouts rather than horizontal scrolling or duplicate actions. */
+.admin-workspace {
+  overflow-wrap: anywhere;
+}
+.admin-workspace :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-workspace :where(input[type="checkbox"], input[type="radio"]) {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+.admin-responsive-table {
+  table-layout: auto;
+}
+@media (max-width: 1279px) {
+  .admin-responsive-table, .admin-responsive-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .admin-responsive-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .admin-responsive-table tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .admin-responsive-table tbody > tr > td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .admin-responsive-table td[data-label]::before {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: inherit;
+    opacity: 0.8;
+    content: attr(data-label);
+  }
+  .admin-responsive-table td[data-label="Edition"],
+  .admin-responsive-table td[data-label="Company"]:first-child,
+  .admin-responsive-table td[data-label="Event"],
+  .admin-responsive-table td[data-label="Event / entry"],
+  .admin-responsive-table td[data-label="Coordinator / participant"],
+  .admin-responsive-table td[data-label="Action"],
+  .admin-responsive-table td[data-label="Select draft"],
+  .admin-responsive-table .admin-detail-row > td {
+    grid-column: 1 / -1;
+  }
+  .admin-responsive-table td[data-label="Action"]::before,
+  .admin-responsive-table td[data-label="Select draft"]:empty {
+    display: none;
+  }
+  .admin-responsive-table td[data-label="Action"] {
+    border-top: 1px solid rgba(100, 116, 139, 0.18);
+    padding-top: 0.5rem;
+  }
+  .admin-responsive-table td[data-label="Select draft"] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .admin-responsive-table td[data-label="Select draft"]:empty::before { display: none; }
+  .admin-responsive-table td[data-label="Select draft"]::before {
+    margin: 0;
+  }
+  .admin-workspace :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+  }
+}

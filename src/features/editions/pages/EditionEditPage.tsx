@@ -1,6 +1,6 @@
 import { useToast } from '@/shared/ui/toastContext'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { Alert } from '@/shared/ui/Alert'
 import { Button } from '@/shared/ui/Button'
 import { LoadingIndicator } from '@/shared/ui/LoadingIndicator'
@@ -58,10 +58,10 @@ export function EditionEditPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><Link to="/admin/editions" className="text-sm font-semibold text-primary">Editions</Link><h1 className="mt-3 text-3xl font-bold tracking-tight text-text-primary">{edition.name}</h1><p className="mt-2 font-mono text-xs text-text-secondary">{edition.code}</p></div><div className="flex flex-wrap items-center gap-3"><EditionStatusBadge status={edition.status} /><Link to={`/admin/registrations?edition=${encodeURIComponent(edition.id)}`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-primary">Registrations</Link><Link to={`/admin/editions/${edition.id}/company-requests`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-primary">Company Requests</Link><Link to={`/admin/editions/${edition.id}/company-accounts`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-primary">Company Accounts</Link><Link to={`/admin/editions/${edition.id}/events`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-primary">Manage events</Link></div></header>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary">{edition.name}</h1><p className="mt-2 font-mono text-xs text-text-secondary">{edition.code}</p></div><div className="flex flex-wrap items-center gap-3"><EditionStatusBadge status={edition.status} /></div></header>
       <LifecyclePanel edition={edition} isSaving={isSaving} onConfirm={transition} />
-      {edition.isTest && <TestEditionAccessPanel key={edition.id} editionId={edition.id} />}
-      <TarangIdConfiguration key={edition.id + ':' + edition.status} editionId={edition.id} />
+      {edition.isTest && <details className="rounded-xl border border-border bg-surface p-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">Test edition access</summary><TestEditionAccessPanel key={edition.id} editionId={edition.id} /></details>}
+      <details className="rounded-xl border border-border bg-surface p-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">Tarang ID configuration</summary><TarangIdConfiguration key={edition.id + ':' + edition.status} editionId={edition.id} /></details>
       <EditionForm key={`${edition.id}-${edition.updatedAt.toISOString()}`} edition={edition} isSaving={isSaving} errors={errors} submitError={submitError} onSubmit={save} />
     </div>
   )
