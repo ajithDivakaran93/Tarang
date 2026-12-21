@@ -8,6 +8,7 @@ import { FestivalImage } from '@/shared/ui/FestivalImage'
 import { LinkButton } from '@/shared/ui/LinkButton'
 import { PageContainer } from '@/shared/ui/PageContainer'
 import { PublicSectionHeading } from '../components/PublicSectionHeading'
+import { PublicEventShowcase, type PublicEventReader } from '../components/PublicEventShowcase'
 
 interface FeaturedEditionReader {
   discover(): Promise<{ featuredEdition: Edition | null; editions: Edition[] }>
@@ -18,7 +19,7 @@ type FeaturedState =
   | { status: 'READY'; featuredEdition: Edition | null; editions: Edition[] }
   | { status: 'ERROR' }
 
-export function PublicHomePage({ service = publicEditionService }: { service?: FeaturedEditionReader }) {
+export function PublicHomePage({ service = publicEditionService, eventReader }: { service?: FeaturedEditionReader; eventReader?: PublicEventReader }) {
   const [featured, setFeatured] = useState<FeaturedState>({ status: 'LOADING' })
 
   useEffect(() => {
@@ -29,9 +30,9 @@ export function PublicHomePage({ service = publicEditionService }: { service?: F
     return () => { active = false }
   }, [service])
 
-  const featuredEdition = featured.status === 'READY' ? featured.featuredEdition : null
+  const featuredEdition = featured.status === 'READY' && featured.featuredEdition?.isPublic && !featured.featuredEdition.isTest ? featured.featuredEdition : null
   const otherEditions = featured.status === 'READY'
-    ? featured.editions.filter((edition) => edition.id !== featuredEdition?.id).slice(0, 3)
+    ? featured.editions.filter((edition) => edition.isPublic && !edition.isTest && edition.id !== featuredEdition?.id).slice(0, 3)
     : []
   const registrationOpen = featuredEdition
     ? getRegistrationAvailability(featuredEdition.status) === 'OPEN'
@@ -58,7 +59,8 @@ export function PublicHomePage({ service = publicEditionService }: { service?: F
             <h1 className="mt-6 max-w-4xl text-5xl font-bold leading-[0.92] tracking-[-0.055em] sm:text-7xl lg:text-[6.7rem]">Where Kerala's tech community takes the <span className="text-accent">stage.</span></h1>
             <p className="mt-7 max-w-2xl text-base leading-7 text-white/75 sm:text-lg">A recurring cultural festival where technology professionals meet through performance, creativity and community—one edition at a time.</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <LinkButton to="/editions">Explore public editions</LinkButton>
+              {featured.status === 'READY' && featured.editions.some(edition => edition.isPublic && !edition.isTest) && <a href="#festival-events" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action px-5 py-3 text-sm font-bold text-white hover:bg-action-hover">Explore events</a>}
+              <LinkButton to="/editions" variant={featuredEdition ? "inverse" : "primary"}>Explore public editions</LinkButton>
               {featuredEdition && <LinkButton to={`/editions/${encodeURIComponent(featuredEdition.id)}`} variant="inverse">View featured edition</LinkButton>}
             </div>
           </div>
@@ -82,6 +84,8 @@ export function PublicHomePage({ service = publicEditionService }: { service?: F
           </div>
         </PageContainer>
       </section>
+
+      {featured.status === 'READY' && <PublicEventShowcase editions={featured.editions} featuredEdition={featuredEdition} reader={eventReader} />}
 
       <PageContainer className="empty:hidden py-6"><AuthorizedTestEditions /></PageContainer>
 

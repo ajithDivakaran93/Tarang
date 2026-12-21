@@ -378,3 +378,11 @@ input {
   #main-content:has(.participant-nav) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
   #main-content:has(.participant-nav) + footer { display: none; }
 }
+
+/* Public programme: discipline colour is decorative; labels convey all meaning. */
+.public-programme-mark { background: rgb(var(--color-primary) / .09); }
+.public-programme-card[data-discipline="music"] .public-programme-mark { background: rgb(var(--color-action) / .12); }
+.public-programme-card[data-discipline="dance"] .public-programme-mark,
+.public-programme-card[data-discipline="stage"] .public-programme-mark { background: rgb(var(--color-info) / .12); }
+.public-programme-card[data-discipline="word"] .public-programme-mark { background: rgb(var(--color-warning) / .12); }
+.public-programme-card[data-discipline="film"] .public-programme-mark { background: rgb(var(--color-primary) / .16); }
