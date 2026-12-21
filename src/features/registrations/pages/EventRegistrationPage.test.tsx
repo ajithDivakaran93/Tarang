@@ -19,9 +19,9 @@ const membership: EditionMembership = { editionId: 'edition-a', userId: 'user-a'
 function event(type: 'INDIVIDUAL' | 'GROUP'): FestivalEvent { const now = Date.now(); return { id: 'event-a', editionId: 'edition-a', name: type === 'GROUP' ? 'Group Dance' : 'Solo Song', code: 'event-code', category: 'Arts', type, mode: 'LIVE', description: 'Description', rules: 'Rules', eligibility: 'Edition members', minParticipants: type === 'GROUP' ? 2 : 1, maxParticipants: type === 'GROUP' ? 5 : 1, maxEntriesPerParticipant: 1, maxEntriesPerCompany: 5, capacity: 20, feeAmountPaise: 0, currency: 'INR', registrationOpenAt: new Date(now - 1000), registrationCloseAt: new Date(now + 60_000), startsAt: new Date(now + 120_000), endsAt: new Date(now + 180_000), venue: 'Stage', judgingCriteria: ['Skill'], prizes: [{ position: 1, label: 'First', points: 10 }], status: 'PUBLISHED', publishedAt: new Date(), createdAt: new Date(), updatedAt: new Date() } }
 function registration(type: 'INDIVIDUAL' | 'GROUP'): EventRegistration { return { id: 'registration-a', editionId: 'edition-a', eventId: 'event-a', eventCodeSnapshot: 'event-code', eventNameSnapshot: type === 'GROUP' ? 'Group Dance' : 'Solo Song', type, participantIds: type === 'GROUP' ? ['user-a', 'user-b'] : ['user-a'], participantTarangIds: type === 'GROUP' ? ['TRG26-00001', 'TRG26-00002'] : ['TRG26-00001'], confirmedParticipantIds: ['user-a'], pendingParticipantIds: type === 'GROUP' ? ['user-b'] : [], initiatorUserId: 'user-a', companyId: 'company-a', companyNameSnapshot: 'Example Company', origin: 'PARTICIPANT', paymentResponsibility: { type: 'PARTICIPANT', userId: 'user-a', companyId: null, batchId: null }, paymentOrderId: null, amountPaise: 0, currency: 'INR', status: type === 'GROUP' ? 'PENDING_MEMBER_CONFIRMATION' : 'CONFIRMED', paymentStatus: 'NOT_REQUIRED', idempotencyKey: 'request-1234567890', expiresAt: type === 'GROUP' ? new Date(Date.now() + 1000) : null, cancelledAt: null, cancelledByUid: null, createdAt: new Date(), updatedAt: new Date() } }
 
-function renderPage(type: 'INDIVIDUAL' | 'GROUP', ownMembership: EditionMembership | null = membership) {
+function renderPage(type: 'INDIVIDUAL' | 'GROUP', ownMembership: EditionMembership | null = membership, shared = false) {
   const gateway = { createIndividual: vi.fn(async () => registration('INDIVIDUAL')), createGroup: vi.fn(async () => registration('GROUP')), createCoordinatorGroup: vi.fn(async () => ({...registration('GROUP'), participantIds:['user-a'], participantTarangIds:['TRG26-00001'], confirmedParticipantIds:['user-a'], pendingParticipantIds:[], status:'CONFIRMED' as const, expiresAt:null})) }
-  render(<AuthContext.Provider value={{ session: { status: 'AUTHENTICATED', firebaseUser, globalUser }, logout: vi.fn(), completeProfile: vi.fn() }}><MemoryRouter initialEntries={['/editions/edition-a/events/event-a/register']}><Routes><Route path="/editions/:editionId/events/:eventId/register" element={<EventRegistrationPage editionReader={{ getById: async () => edition }} eventReader={{ getPublished: async () => event(type) }} membershipReader={{ getOwnMembership: async () => ownMembership }} registrationGateway={gateway} />} /><Route path="/participant/editions/:editionId/registrations/:registrationId" element={<p>Registration detail</p>} /></Routes></MemoryRouter></AuthContext.Provider>)
+  render(<AuthContext.Provider value={{ session: { status: 'AUTHENTICATED', firebaseUser, globalUser }, logout: vi.fn(), completeProfile: vi.fn() }}><MemoryRouter initialEntries={[{ pathname: '/editions/edition-a/events/event-a/register', state: shared ? { explorerOrigin: 'shared', explorerSearch: 'discipline=music&q=Song' } : undefined }]}><Routes><Route path="/editions/:editionId/events/:eventId/register" element={<EventRegistrationPage editionReader={{ getById: async () => edition }} eventReader={{ getPublished: async () => event(type) }} membershipReader={{ getOwnMembership: async () => ownMembership }} registrationGateway={gateway} />} /><Route path="/participant/editions/:editionId/registrations/:registrationId" element={<p>Registration detail</p>} /></Routes></MemoryRouter></AuthContext.Provider>)
   return gateway
 }
 
@@ -53,4 +53,13 @@ describe('EventRegistrationPage', () => {
     rerender(view('user-b'))
     expect(await screen.findByText('TRG26-00002')).toBeInTheDocument(); expect(screen.queryByText('You’re registered!')).not.toBeInTheDocument()
   })
+})
+
+it('returns to the selected shared catalogue and filters after registration', async () => {
+  const user = userEvent.setup()
+  renderPage('INDIVIDUAL', membership, true)
+  expect(await screen.findByRole('link', { name: 'Explore events' })).toHaveAttribute('href', '/events?discipline=music&q=Song&edition=edition-a')
+  await user.click(screen.getByRole('checkbox'))
+  await user.click(screen.getByRole('button', { name: 'Confirm Registration' }))
+  expect(await screen.findByRole('link', { name: 'Explore More Events' })).toHaveAttribute('href', '/events?discipline=music&q=Song&edition=edition-a')
 })

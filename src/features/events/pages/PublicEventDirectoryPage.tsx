@@ -37,6 +37,6 @@ export function PublicEventDirectoryPage({ editionReader = publicEditionService,
         {editions.map(item => <option key={item.id} value={item.id}>{item.branding.title ?? item.name}{item.isTest ? ' (Test edition)' : ''}</option>)}
       </select>
     </label>}
-    <PublicEventListPage key={selected.id} editionIdOverride={selected.id} editionReader={editionReader} eventReader={eventReader} browseOnly />
+    <PublicEventListPage key={selected.id} editionIdOverride={selected.id} editionReader={editionReader} eventReader={eventReader} sharedExplorer />
   </div>
 }

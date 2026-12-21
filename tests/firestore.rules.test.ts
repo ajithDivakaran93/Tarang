@@ -322,6 +322,13 @@ describe('edition event security rules', () => {
     await assertFails(setDoc(doc(db, 'editions', 'test-open', 'eventRegistrations', 'new'), { editionId: 'test-open' }))
     await seedActiveUser(OWNER_UID, OWNER_PHONE)
     const owner = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    const otherPhone = '+919876543211'
+    await seedActiveUser(OTHER_UID, otherPhone)
+    const ungranted = authenticatedDb(OTHER_UID, otherPhone)
+    await assertSucceeds(getDoc(doc(ungranted, 'editions', 'test-open', 'events', 'published')))
+    await assertFails(getDoc(doc(ungranted, 'editions', 'test-open', 'memberships', OTHER_UID)))
+    await assertFails(getDoc(doc(ungranted, 'editions', 'test-open', 'memberships', OWNER_UID)))
+    await assertFails(getDoc(doc(ungranted, 'editions', 'test-open', 'eventRegistrations', 'registration')))
     await assertSucceeds(getDoc(doc(owner, 'editions', 'test-open', 'memberships', OWNER_UID)))
     await assertSucceeds(getDoc(doc(owner, 'editions', 'test-open', 'eventRegistrations', 'registration')))
     await environment.withSecurityRulesDisabled(async context => {

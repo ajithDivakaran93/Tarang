@@ -25,7 +25,7 @@ import type { GroupRosterMember } from '../types/groupRoster'
 import { ModelConsentPanel } from '../components/ModelConsentPanel'
 import { RegistrationStatusBadge } from '../components/RegistrationStatusBadge'
 
-type State = { status: 'LOADING' } | { status: 'ERROR' | 'NOT_FOUND' } | { status: 'READY'; edition: Edition; event: FestivalEvent; membership: EditionMembership | null }
+type State = { status: 'LOADING' } | { status: 'ERROR' } | { status: 'NOT_FOUND' } | { status: 'READY'; edition: Edition; event: FestivalEvent; membership: EditionMembership | null }
 
 function requestKey() { return globalThis.crypto?.randomUUID?.() ?? `request-${Date.now()}-${Math.random().toString(36).slice(2)}` }
 
@@ -44,8 +44,11 @@ export function EventRegistrationPage({
 }: EventRegistrationPageProps = {}) {
   const notify = useToast()
   const { editionId = '', eventId = '' } = useParams(); const { session } = useAuth(); const location = useLocation()
-  const explorerSearch = typeof location.state?.explorerSearch === 'string' ? new URLSearchParams(location.state.explorerSearch).toString() : ''
-  const explorerPath = `/editions/${encodeURIComponent(editionId)}/events${explorerSearch ? '?' + explorerSearch : ''}`
+  const explorerSearch = new URLSearchParams(typeof location.state?.explorerSearch === 'string' ? location.state.explorerSearch : '')
+  const sharedExplorer = location.state?.explorerOrigin === 'shared'
+  if (sharedExplorer) explorerSearch.set('edition', editionId)
+  else explorerSearch.delete('edition')
+  const explorerPath = (sharedExplorer ? '/events' : `/editions/${encodeURIComponent(editionId)}/events`) + (explorerSearch.size ? '?' + explorerSearch.toString() : '')
   const [state, setState] = useState<State>({ status: 'LOADING' }); const [members, setMembers] = useState<GroupRosterMember[]>([]); const [confirmed, setConfirmed] = useState(false)
   const [saving, setSaving] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState<EventRegistration | null>(null)
   const keyRef = useRef(requestKey()); const authenticatedUid = session.status === 'AUTHENTICATED' ? session.firebaseUser.uid : null
