@@ -121,3 +121,6 @@ Public event discovery now uses a compact homepage introduction and direct Explo
 
 ### Homepage event highlights
 Use a compact dark festival panel with three photographic category links (Dance, Music, Fine Arts) and one Explore all events action. Reuse the approved ambient festival photographs; artwork is illustrative, not evidence of a particular competition. Keep category names visible at mobile widths, and avoid returning individual event cards to Home.
+
+### Compact dark homepage
+Home uses the existing approved hero photograph, a shorter headline and one primary Explore Events action with an account-aware secondary action. The entire homepage uses the deep aubergine surface; test and featured edition summaries use tinted panels only when data exists. Category links use existing abstract discipline marks rather than mislabeling stage photographs. Gallery images are arranged as one wide and two small tiles on mobile, three tiles on desktop. Empty archive and unconfigured sponsor placeholders are omitted; the edition directory remains reachable. Header is compact on Home and the shared footer is concise and account-aware. The supplied Season 3 master logo is unchanged pending an approved global asset.
