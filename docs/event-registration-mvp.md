@@ -37,7 +37,7 @@ An event stores:
 `createEditionEvent`, `updateEditionEvent` and `publishEditionEvent` are Functions v2 callables in `us-central1`. They require an authenticated token carrying the server-issued `admin: true` claim. All input fields are allowlisted and validated again on the server.
 
 - Draft creation and editing are permitted while the parent edition is `DRAFT` or `CONFIGURATION`.
-- Publication is permitted only while the parent edition is `CONFIGURATION`.
+- Publication of reviewed existing drafts is permitted while the parent edition is `CONFIGURATION` or `REGISTRATION_OPEN`. Draft creation/editing/import remain locked after configuration.
 - Published event configuration is immutable in this MVP. A controlled correction/versioning workflow is TBD.
 - Event codes are immutable and unique within an edition.
 - Direct client creates, updates and deletes are denied, including for admin clients.

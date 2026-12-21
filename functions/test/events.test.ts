@@ -2,7 +2,7 @@ import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import type { CallableRequest } from 'firebase-functions/v2/https'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { createEditionEventHandler, publishEditionEventHandler, updateEditionEventHandler } from '../src/events'
+import { createBulkEventPublishHandler, createEditionEventHandler, publishEditionEventHandler, updateEditionEventHandler } from '../src/events'
 
 const PROJECT_ID = 'demo-tarang-phase1c2a'
 const EDITION_ID = 'edition-events'
@@ -103,11 +103,48 @@ describe('edition event administration', () => {
     expect((await ref.get()).data()).toMatchObject({ status: 'DRAFT', publishedAt: null })
   })
 
-  it('locks draft edits and publication after the edition leaves configuration', async () => {
+  it('publishes additional drafts while registration is open without unlocking configuration edits', async () => {
     const created = await createEvent(request('admin-a', { editionId: EDITION_ID, event: eventInput() }))
     await database.doc(`editions/${EDITION_ID}`).update({ status: 'REGISTRATION_OPEN' })
+    const target = { editionId: EDITION_ID, eventId: created.eventId }
+    const ref = database.doc(`editions/${EDITION_ID}/events/${created.eventId}`)
+    await expect(updateEvent(request('admin-a', { ...target, event: eventInput() }))).rejects.toMatchObject({ code: 'failed-precondition' })
+    await expect(createEvent(request('admin-a', { editionId: EDITION_ID, event: eventInput('new-event') }))).rejects.toMatchObject({ code: 'failed-precondition' })
+    await expect(publishEvent(request(null, target))).rejects.toMatchObject({ code: 'unauthenticated' })
+    await expect(publishEvent(request('user-a', target, false))).rejects.toMatchObject({ code: 'permission-denied' })
+    const before = (await ref.get()).data()
+    await expect(publishEvent(request('admin-a', target))).resolves.toEqual(target)
+    const after = (await ref.get()).data()
+    expect(after).toEqual({ ...before, status: 'PUBLISHED', publishedAt: expect.any(Timestamp), updatedAt: expect.any(Timestamp) })
+    await expect(publishEvent(request('admin-a', target))).resolves.toEqual(target)
+    expect((await ref.get()).data()).toEqual(after)
+  })
+
+  it('bulk-publishes registration-ready drafts while registration is open and leaves invalid drafts unchanged', async () => {
+    const a = await createEvent(request('admin-a', { editionId: EDITION_ID, event: eventInput('valid-a') }))
+    const b = await createEvent(request('admin-a', { editionId: EDITION_ID, event: eventInput('invalid-b') }))
+    const c = await createEvent(request('admin-a', { editionId: EDITION_ID, event: eventInput('valid-c') }))
+    await database.doc(`editions/${EDITION_ID}/events/${b.eventId}`).update({ feeAmountPaise: -1 })
+    await database.doc(`editions/${EDITION_ID}`).update({ status: 'REGISTRATION_OPEN' })
+    const bulk = createBulkEventPublishHandler(database)
+    const target = { editionId: EDITION_ID, eventIds: [a.eventId, b.eventId, c.eventId] }
+    await expect(bulk(request('user-a', target, false))).rejects.toMatchObject({ code: 'permission-denied' })
+    const result = await bulk(request('admin-a', target))
+    expect(result.results).toMatchObject([
+      { eventId: a.eventId, status: 'PUBLISHED' },
+      { eventId: b.eventId, status: 'FAILED' },
+      { eventId: c.eventId, status: 'PUBLISHED' },
+    ])
+    expect((await database.doc(`editions/${EDITION_ID}/events/${b.eventId}`).get()).data()).toMatchObject({ status: 'DRAFT', publishedAt: null })
+  })
+
+  it.each(['DRAFT', 'REGISTRATION_CLOSED', 'LIVE', 'RESULT_FINALIZATION', 'COMPLETED', 'ARCHIVED'])('rejects new single and bulk publication during %s', async (status) => {
+    const created = await createEvent(request('admin-a', { editionId: EDITION_ID, event: eventInput() }))
+    await database.doc(`editions/${EDITION_ID}`).update({ status })
     await expect(publishEvent(request('admin-a', { editionId: EDITION_ID, eventId: created.eventId }))).rejects.toMatchObject({ code: 'failed-precondition' })
-    await expect(updateEvent(request('admin-a', { editionId: EDITION_ID, eventId: created.eventId, event: eventInput() }))).rejects.toMatchObject({ code: 'failed-precondition' })
+    const result = await createBulkEventPublishHandler(database)(request('admin-a', { editionId: EDITION_ID, eventIds: [created.eventId] }))
+    expect(result.results).toMatchObject([{ eventId: created.eventId, status: 'FAILED' }])
+    expect((await database.doc(`editions/${EDITION_ID}/events/${created.eventId}`).get()).data()).toMatchObject({ status: 'DRAFT', publishedAt: null })
   })
 
   it('allows published operational edits but preserves registration fields and locks edits at LIVE', async () => {

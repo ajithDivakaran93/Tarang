@@ -79,8 +79,8 @@ function requireConfigurableEdition(snapshot: DocumentSnapshot, editionId: strin
   if (!snapshot.exists) throw new HttpsError('not-found', 'Edition was not found.')
   const data = snapshot.data() as DocumentData
   if (data.id !== editionId || typeof data.status !== 'string') throw new HttpsError('failed-precondition', 'Edition configuration is invalid.')
-  if (publishing ? data.status !== 'CONFIGURATION' : !['DRAFT', 'CONFIGURATION'].includes(data.status)) {
-    throw new HttpsError('failed-precondition', publishing ? 'Events may be published only while the edition is in configuration.' : 'Event configuration is locked for this edition lifecycle stage.')
+  if (publishing ? !['CONFIGURATION', 'REGISTRATION_OPEN'].includes(data.status) : !['DRAFT', 'CONFIGURATION'].includes(data.status)) {
+    throw new HttpsError('failed-precondition', publishing ? 'Events may be published only during configuration or while registration is open.' : 'Event configuration is locked for this edition lifecycle stage.')
   }
 }
 
