@@ -154,3 +154,6 @@ The previous emulator expectation rejected drafts without judging criteria, cont
 
 ### Participant portal refinement (2026-12-21)
 Feature branch `feature/participant-portal-refinement`: compact itemized Registration Fees, fixed IST deadlines, named confirmation dialog, withdrawal refresh/toasts, edition-scoped mobile navigation, compact welcome/edition cards and account menu. UC-10/11/20/21/22. Source audit confirms coordinator-only group entries do not require advance roster acceptance for fee review; legacy invitation and HR consent rules remain. No payment order, rules, Functions implementation, or role changes. Profile details are read-only; editing an already completed profile remains a separate workflow pending review. Hosted responsive and emulator acceptance remain pending; keep real payment off.
+
+### Public homepage event showcase (2026-12-21)
+Feature branch `feature/public-home-event-showcase`: anonymous homepage visitors can explore published events from public editions, with search, discipline and entry-type filters, progressive display and event-detail links. Read-only; private test editions and unpublished events excluded. Implementation pending PR review, automated results and hosted visual acceptance.

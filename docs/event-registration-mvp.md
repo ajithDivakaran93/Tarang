@@ -146,3 +146,6 @@ Participants must complete the global profile after mobile OTP (legacy users kee
 
 ### Participant fee review clarification (2026-12-21)
 The direct coordinator-led group callable creates a single payable or free-confirmed registration with coordinator as the only account participant and no pending participant IDs; private member details can be empty or partial. Checkout preparation uses registration state, ownership, authoritative fee, expiry and pending participant IDs, not group roster completeness/verification. Existing legacy invitation-based records and HR consent flows retain their separate requirements. The Registration Fees UI lists eligible self-paid pending entries and offers withdrawal confirmation; it cannot create, settle or mark payment. The five-solo limit, 48-hour hold and existing cancellation/expiry transactions are unchanged.
+
+### Homepage anonymous programme
+The homepage reuses public edition discovery and the existing edition-scoped published-event reader. The showcase excludes private/test editions even for a signed-in tester and defensively removes draft or cross-edition records from rendering. The selected public edition is the only event query scope. Filters and progressive display operate on its read-only catalogue. Existing event-detail and protected registration routes are unchanged.

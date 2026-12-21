@@ -239,3 +239,6 @@ Deploy updated `manageTestEditionAccess`, `listCompanyAccountsForAdmin`, `listAd
 
 ### Participant portal refinement
 Hosting-only after frontend lint, typecheck, unit tests and build pass, and checkout regression tests are reviewed. No callable implementation, rules, indexes or migrations changed. Before production, verify 375/768/1024/1440 layouts and native dialog keyboard/focus on testing Hosting, login and account menu, long event names, successful/failed withdrawal, updated fees/solo quota, coordinator-only paid group quote, public versus granted/revoked test editions, HR isolation. Payment remains disabled. Full emulator/security acceptance remains a release prerequisite.
+
+### Homepage public programme
+Hosting-only rollout after frontend lint, typecheck, tests and build. Existing public edition and published-event rules must already be deployed. Verify signed-out homepage, multiple public editions, draft/private/test exclusion, filters and details at 375/768/1024/1440px. Confirm registration still requires login. No Functions, rules, indexes, data or visibility flags are changed by this feature.
