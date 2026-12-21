@@ -47,7 +47,7 @@ export function AppRoutes() {
       <Route element={<AppLayout />}>
         <Route index element={<PublicHomePage />} />
         <Route path="events" element={<PublicEventDirectoryPage />} />
-        <Route path="events/:editionId/:eventId" element={<PublicEventDetailPage browseOnly />} />
+        <Route path="events/:editionId/:eventId" element={<PublicEventDetailPage sharedExplorer />} />
         <Route path="editions" element={<EditionDiscoveryPage />} />
         <Route path="editions/:editionId" element={<EditionDetailPage />} />
         <Route path="editions/:editionId/events" element={<PublicEventListPage />} />

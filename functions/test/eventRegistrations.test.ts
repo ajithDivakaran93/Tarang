@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   cancelEventRegistrationHandler,
   createGroupEventRegistrationHandler,
+  createCoordinatorGroupRegistrationHandler,
   createIndividualEventRegistrationHandler,
   listMyEventRegistrationsHandler,
   respondToGroupEventRegistrationHandler,
@@ -32,6 +33,22 @@ describe('participant event registration transactions', () => {
   it('requires authentication and strict input', async () => {
     await expect(createIndividual(request(null, { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-1234567890' }))).rejects.toMatchObject({ code: 'unauthenticated' })
     await expect(createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-1234567890', fee: 0 }))).rejects.toMatchObject({ code: 'invalid-argument' })
+  })
+
+  it.each(['INDIVIDUAL', 'GROUP'] as const)('requires an active test grant for %s registration even with existing membership', async type => {
+    await seed(type)
+    await database.doc(`editions/${EDITION}`).update({ isTest: true, isPublic: false })
+    const grant = database.doc(`editions/${EDITION}/testAccess/user-a`)
+    const payload = { editionId: EDITION, eventId: EVENT, idempotencyKey: 'request-test-grant-0001' }
+    const register = () => type === 'INDIVIDUAL'
+      ? createIndividual(request('user-a', payload))
+      : createCoordinatorGroupRegistrationHandler(database)(request('user-a', { ...payload, members: [] }))
+    await expect(register()).rejects.toMatchObject({ code: 'permission-denied' })
+    await grant.set({ editionId: EDITION, uid: 'user-a', active: true })
+    expect((await register()).registration).toMatchObject({ status: 'CONFIRMED', type })
+    await grant.update({ active: false })
+    await expect(register()).rejects.toMatchObject({ code: 'permission-denied' })
+    expect((await database.collection(`editions/${EDITION}/eventRegistrations`).get()).size).toBe(1)
   })
 
   it('confirms a free individual entry with server-derived snapshots and counters', async () => {

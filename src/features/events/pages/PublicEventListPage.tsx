@@ -7,7 +7,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 import { isBrowsableProgramme } from '@/features/editions/services/PublicEditionService'
 import { publicEditionService } from '@/features/editions/services/publicEditionServiceInstance'
 import type { Edition } from '@/features/editions/types/edition'
-import { membershipService } from '@/features/membership/services/membershipServiceInstance'
+import { getExplorerMembership } from '../services/explorerMembership'
 import { eventRegistrationService } from '@/features/registrations/services/eventRegistrationServiceInstance'
 import type { EventRegistration } from '@/features/registrations/types/eventRegistration'
 import { buildRegistrationCart } from '@/features/registrations/services/registrationCart'
@@ -24,26 +24,27 @@ import type { FestivalEvent } from '../types/event'
 
 interface PublicEventListPageProps {
   editionIdOverride?: string
-  browseOnly?: boolean
+  sharedExplorer?: boolean
   editionReader?: { getById(id: string): Promise<Edition | null> }
   eventReader?: { listPublished(editionId: string): Promise<FestivalEvent[]> }
 }
 
-export function PublicEventListPage({ editionReader = publicEditionService, eventReader = eventService, editionIdOverride, browseOnly = false }: PublicEventListPageProps = {}) {
+export function PublicEventListPage({ editionReader = publicEditionService, eventReader = eventService, editionIdOverride, sharedExplorer = false }: PublicEventListPageProps = {}) {
   const route = useParams()
   const editionId = editionIdOverride ?? route.editionId ?? ''
   const { session } = useAuth()
-  const uid = !browseOnly && session.status === 'AUTHENTICATED' ? session.firebaseUser.uid : null
+  const uid = session.status === 'AUTHENTICATED' ? session.firebaseUser.uid : null
   const [edition, setEdition] = useState<Edition | null>(null)
   const [events, setEvents] = useState<FestivalEvent[]>([])
   const [params, setParams] = useSearchParams()
   const search = params.get('q') ?? ''
   const category = params.get('category') ?? 'ALL'
   const type = params.get('type') ?? 'ALL'
-  const discipline = browseOnly ? publicHighlightDiscipline(params.get('discipline')) : null
+  const discipline = sharedExplorer ? publicHighlightDiscipline(params.get('discipline')) : null
   const hasFilters = Boolean(search || category !== 'ALL' || type !== 'ALL' || discipline)
   const [state, setState] = useState<'LOADING' | 'READY' | 'NOT_FOUND' | 'ERROR'>('LOADING')
-  const [summary, setSummary] = useState<{ scope: string; joined: boolean; entries: EventRegistration[] } | null>(null)
+  const [summary, setSummary] = useState<{ scope: string; allowed: boolean; joined: boolean; entries: EventRegistration[] } | null>(null)
+  const [accessErrorScope, setAccessErrorScope] = useState<string | null>(null)
   const [pendingEvent, setPendingEvent] = useState<string | null>(null)
   const [notice, setNotice] = useState<{ scope: string; error: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -66,21 +67,23 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
     setState('LOADING')
     void editionReader.getById(editionId).then(async (item) => {
       if (!active) return
-      if (!item || (browseOnly && !isBrowsableProgramme(item))) { setState('NOT_FOUND'); return }
+      if (!item || (sharedExplorer && !isBrowsableProgramme(item))) { setState('NOT_FOUND'); return }
       const list = await eventReader.listPublished(editionId)
       if (active) { setEdition(item); setEvents(list.filter(event => event.editionId === editionId && event.status === 'PUBLISHED').sort((a,b) => a.name.localeCompare(b.name))); setState('READY') }
     }).catch(() => { if (active) setState('ERROR') })
     return () => { active = false }
-  }, [editionId, editionReader, eventReader, uid, browseOnly])
+  }, [editionId, editionReader, eventReader, uid, sharedExplorer])
   useEffect(() => {
-    if (!uid || state !== 'READY') return
+    setSummary(null)
+    setAccessErrorScope(null)
+    if (!uid || state !== 'READY' || !edition || edition.id !== editionId) return
     let active = true
-    void membershipService.getOwnMembership(editionId, uid).then(async (member) => {
-      const entries = member ? await eventRegistrationService.listMine(editionId) : []
-      if (active) setSummary({ scope, joined: Boolean(member), entries })
-    }).catch(() => { if (active) setSummary(null) })
+    void getExplorerMembership(edition, uid).then(async (access) => {
+      const entries = access.joined ? await eventRegistrationService.listMine(editionId) : []
+      if (active) setSummary({ scope, ...access, entries })
+    }).catch(() => { if (active) { setSummary(null); setAccessErrorScope(scope) } })
     return () => { active = false }
-  }, [editionId, uid, scope, state])
+  }, [editionId, edition, uid, scope, state])
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 15000); return () => window.clearInterval(timer) }, [])
   const categories = useMemo(() => [...new Set(events.map((item) => item.category))].sort(), [events])
   const visible = filterExplorerEvents(events, search, category, type).filter(item => !discipline || disciplineMotif(item.category) === discipline)
@@ -102,16 +105,18 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
     } catch (error) { setNotice({ scope, error: true, text: eventRegistrationErrorMessage(error) }) }
     finally { inFlight.current = false; setBusy(false) }
   }
-  const returnState = { explorerSearch: params.toString() }
+  const returnState = { explorerSearch: params.toString(), explorerOrigin: sharedExplorer ? 'shared' : 'edition' }
   const activeEntries = own?.entries.filter(isActiveExplorerEntry) ?? []
   const viewOnly = !own?.joined
   return <div className="space-y-4 sm:space-y-6">
     <ParticipantHero title="Explore events" eyebrow={edition.name} image="/media/tarang-ensemble.webp">
-      {own?.joined ? <div className="max-w-sm rounded-xl border border-white/20 bg-public-deep/60 p-3 sm:w-56"><div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-white/90">Solo registrations</span><span className="text-lg font-bold tabular-nums">{explorerSoloCount(own.entries)} / 5</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Solo registrations used" aria-valuemin={0} aria-valuemax={5} aria-valuenow={Math.min(5, explorerSoloCount(own.entries))}><div className="h-full rounded-full bg-festival-cyan" style={{width: Math.min(100, explorerSoloCount(own.entries) * 20) + '%'}} /></div><p className="mt-2 text-xs text-white/90">{Math.max(0, 5 - explorerSoloCount(own.entries))} remaining · Group events separate</p></div> : browseOnly ? null : <Link to={base} className="inline-flex min-h-11 items-center rounded-lg border border-white/30 bg-public-deep/50 px-3 text-sm font-bold text-white">Edition details</Link>}
+      {own?.joined ? <div className="max-w-sm rounded-xl border border-white/20 bg-public-deep/60 p-3 sm:w-56"><div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-white/90">Solo registrations</span><span className="text-lg font-bold tabular-nums">{explorerSoloCount(own.entries)} / 5</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Solo registrations used" aria-valuemin={0} aria-valuemax={5} aria-valuenow={Math.min(5, explorerSoloCount(own.entries))}><div className="h-full rounded-full bg-festival-cyan" style={{width: Math.min(100, explorerSoloCount(own.entries) * 20) + '%'}} /></div><p className="mt-2 text-xs text-white/90">{Math.max(0, 5 - explorerSoloCount(own.entries))} remaining · Group events separate</p></div> : sharedExplorer ? null : <Link to={base} className="inline-flex min-h-11 items-center rounded-lg border border-white/30 bg-public-deep/50 px-3 text-sm font-bold text-white">Edition details</Link>}
     </ParticipantHero>
-    {edition.isTest && <Alert tone="info">Test edition only. Event browsing is open; registration requires organizer-approved access.</Alert>}
+    {edition.isTest && <Alert tone="info">Test edition only. {own?.allowed ? 'Your tester access is approved.' : 'Event browsing is open; registration requires organizer-approved access.'}</Alert>}
+    {uid && accessErrorScope === scope && <Alert tone="error">Registration access could not be checked. Refresh to try again. You can still browse events.</Alert>}
+    {uid && !own && accessErrorScope !== scope && <p role="status" className="text-sm text-text-secondary">Checking registration access…</p>}
     {own?.joined && <ParticipantEditionNav editionId={editionId} current="explore" registrationCount={own ? activeEntries.length : undefined} feeCount={own ? cart.entries.length : undefined}/>}
-    {own && !own.joined && <Link className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-action px-4 font-bold text-white sm:w-auto" to={base + '/register'}>Join edition</Link>}
+    {own?.allowed && !own.joined && edition.status === 'REGISTRATION_OPEN' && <Link className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-action px-4 font-bold text-white sm:w-auto" to={base + '/register'}>Join edition</Link>}
     {notice?.scope === scope && <ToastFeedback tone={notice.error ? 'error' : 'success'} message={notice.text} />}
     <section aria-label="Event filters" className="participant-section space-y-2 p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
@@ -132,7 +137,8 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
       {visible.map((item) => {
         const entry = activeEntries.find((registration) => registration.eventId === item.id)
         const available = canEnterEventRegistration(edition, item, now)
-        const path = browseOnly ? '/events/' + encodeURIComponent(editionId) + '/' + encodeURIComponent(item.id) : base + '/events/' + encodeURIComponent(item.id)
+        const registrationPath = base + '/events/' + encodeURIComponent(item.id) + '/register'
+        const path = sharedExplorer ? '/events/' + encodeURIComponent(editionId) + '/' + encodeURIComponent(item.id) : base + '/events/' + encodeURIComponent(item.id)
         const full = own && item.type === 'INDIVIDUAL' && explorerSoloCount(own.entries) >= 5
         return <article key={item.id} data-discipline={disciplineMotif(item.category)} className="participant-event-card flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-primary/40">
           <div className="flex min-h-[96px] items-start gap-3 p-4 pb-2">
@@ -152,7 +158,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
             {!viewOnly && <details className="group text-sm"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-primary [&::-webkit-details-marker]:hidden">Event guidelines <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m5 7 5 5 5-5"/></svg></summary><div className="space-y-2 whitespace-pre-line break-words pb-2 text-xs leading-5 text-text-secondary">{item.description?.trim() && <p>{item.description}</p>}{item.rules?.trim() && <p className="whitespace-pre-line">{item.rules}</p>}{item.eligibility?.trim() && <p>{item.eligibility}</p>}{item.venue?.trim() && <p>Venue: {item.venue}</p>}{(!item.description?.trim() || !item.rules?.trim() || !item.venue?.trim()) && <p>Further event details will be announced.</p>}<Link to={path} state={returnState} className="inline-flex min-h-11 items-center font-bold text-primary">Full event details</Link></div></details>}
           </div>
           <div className="participant-ticket-divider flex min-h-16 flex-wrap items-center justify-between gap-2 px-4 py-3">
-            {viewOnly ? <Link to={path} state={returnState} aria-label={`View details: ${item.name}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-bold text-primary hover:bg-background">View details</Link> : entry && item.maxEntriesPerParticipant === 1 ? <><span className={`text-xs font-semibold ${entry.status === 'CONFIRMED' ? 'text-success' : 'text-warning'}`}>{entry.status === 'CONFIRMED' ? 'Registered' : entry.status === 'PENDING_PAYMENT' ? 'Awaiting payment' : 'Awaiting consent'}</span><Link to={participant + '/registrations/' + entry.id} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-bold text-primary">View entry</Link></> : available && !full && own?.joined && item.type === 'INDIVIDUAL' && !item.modelRequired && item.maxEntriesPerParticipant === 1 ? (pendingEvent === scope + ':' + item.id ? <div className="w-full space-y-2"><p className="text-sm">Confirm your registration for {item.name}?</p>{item.rules && <p className="text-xs text-text-secondary">Review the rules above before confirming.</p>}<button type="button" disabled={busy} onClick={() => void quickRegister(item)} className="min-h-12 w-full rounded-lg bg-action px-3 font-bold text-white hover:bg-action-hover disabled:opacity-50">{busy ? 'Submitting…' : 'Confirm Registration'}</button><button type="button" disabled={busy} onClick={() => setPendingEvent(null)} className="min-h-11 w-full text-sm font-bold text-primary">Cancel</button></div> : <button type="button" disabled={busy} onClick={() => { setPendingEvent(scope + ':' + item.id); setNotice(null) }} className="min-h-12 w-full rounded-lg bg-action px-5 text-sm font-bold text-white hover:bg-action-hover sm:ml-auto sm:w-auto disabled:opacity-50">Register</button>) : available && !full ? <Link to={path + '/register'} state={returnState} className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-action px-5 text-sm font-bold text-white hover:bg-action-hover sm:ml-auto sm:w-auto">{item.type === 'GROUP' ? 'Register Group' : 'Register'}</Link> : <p className="text-sm font-semibold text-text-secondary">{full ? 'Solo registration limit reached' : eventRegistrationMessage(edition, item, now)}</p>}
+            {viewOnly ? <Link to={path} state={returnState} aria-label={`View details: ${item.name}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-bold text-primary hover:bg-background">View details</Link> : entry && item.maxEntriesPerParticipant === 1 ? <><span className={`text-xs font-semibold ${entry.status === 'CONFIRMED' ? 'text-success' : 'text-warning'}`}>{entry.status === 'CONFIRMED' ? 'Registered' : entry.status === 'PENDING_PAYMENT' ? 'Awaiting payment' : 'Awaiting consent'}</span><Link to={participant + '/registrations/' + entry.id} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-bold text-primary">View entry</Link></> : available && !full && own?.joined && item.type === 'INDIVIDUAL' && !item.modelRequired && item.maxEntriesPerParticipant === 1 ? (pendingEvent === scope + ':' + item.id ? <div className="w-full space-y-2"><p className="text-sm">Confirm your registration for {item.name}?</p>{item.rules && <p className="text-xs text-text-secondary">Review the rules above before confirming.</p>}<button type="button" disabled={busy} onClick={() => void quickRegister(item)} className="min-h-12 w-full rounded-lg bg-action px-3 font-bold text-white hover:bg-action-hover disabled:opacity-50">{busy ? 'Submitting…' : 'Confirm Registration'}</button><button type="button" disabled={busy} onClick={() => setPendingEvent(null)} className="min-h-11 w-full text-sm font-bold text-primary">Cancel</button></div> : <button type="button" disabled={busy} onClick={() => { setPendingEvent(scope + ':' + item.id); setNotice(null) }} className="min-h-12 w-full rounded-lg bg-action px-5 text-sm font-bold text-white hover:bg-action-hover sm:ml-auto sm:w-auto disabled:opacity-50">Register</button>) : available && !full ? <Link to={registrationPath} state={returnState} className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-action px-5 text-sm font-bold text-white hover:bg-action-hover sm:ml-auto sm:w-auto">{item.type === 'GROUP' ? 'Register Group' : 'Register'}</Link> : <p className="text-sm font-semibold text-text-secondary">{full ? 'Solo registration limit reached' : eventRegistrationMessage(edition, item, now)}</p>}
           </div>
         </article>
       })}
