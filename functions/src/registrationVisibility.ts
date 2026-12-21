@@ -8,7 +8,7 @@ export async function readVisibleRegistrationDocuments(query: Query, limit = 100
   while (visible.length < limit) {
     const page = await pageQuery.get()
     for (const doc of page.docs) {
-      if (doc.data().status !== 'EXPIRED') visible.push(doc)
+      if (doc.data().status !== 'EXPIRED' && doc.data().paymentStatus !== 'EXPIRED') visible.push(doc)
       if (visible.length === limit) break
     }
     if (page.size < limit || visible.length === limit) break

@@ -1,5 +1,6 @@
 import { AdminRegistrationsPage } from '@/features/admin/pages/AdminRegistrationsPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { LegacyAdminRegistrationsRedirect } from '@/features/admin/components/LegacyAdminRegistrationsRedirect'
 import { AdminLayout } from '@/features/admin/components/AdminLayout'
 import { AdminRoute } from '@/features/admin/components/AdminRoute'
 import { AdminHomePage } from '@/features/admin/pages/AdminHomePage'
@@ -66,10 +67,11 @@ export function AppRoutes() {
         <Route path="judge/*" element={<ProtectedRoute><JudgeHomePage /></ProtectedRoute>} />
         <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminLayout /></AdminRoute></ProtectedRoute>}>
           <Route index element={<AdminHomePage />} />
-          <Route path="registrations" element={<AdminRegistrationsPage />} />
+          <Route path="registrations" element={<LegacyAdminRegistrationsRedirect />} />
           <Route path="editions" element={<EditionListPage />} />
           <Route path="editions/new" element={<EditionCreatePage />} />
           <Route path="editions/:editionId" element={<EditionEditPage />} />
+          <Route path="editions/:editionId/registrations" element={<AdminRegistrationsPage />} />
           <Route path="editions/:editionId/events" element={<AdminEventListPage />} />
           <Route path="editions/:editionId/events/new" element={<AdminEventCreatePage />} />
           <Route path="editions/:editionId/events/:eventId" element={<AdminEventEditPage />} />

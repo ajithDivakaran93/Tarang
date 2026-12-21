@@ -22,6 +22,8 @@ export interface CompanyAccountSummary {
   companyName: string
   status: CompanyAccountStatus
   requestedByUid: string
+  /** Available in admin account directory only. */
+  requesterName?: string | null
   approvedByUid: string | null
   reviewedAt: string | null
   role: CompanyRole | null

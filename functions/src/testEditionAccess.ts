@@ -27,14 +27,22 @@ export function createManageTestAccessHandler(database: Firestore) {
   return async (request: CallableRequest<unknown>) => {
     const actor = requireAdminUid(request)
     const data = request.data
-    if (!isRecord(data) || !hasExactFields(data, ['editionId','uid','active']) || !validId(data.editionId) || !validId(data.uid) || typeof data.active !== 'boolean') throw new HttpsError('invalid-argument', 'Edition, tester UID and access decision required.')
-    const { editionId, uid, active } = data
+    if (!isRecord(data) || !validId(data.editionId) || typeof data.active !== 'boolean' || !(hasExactFields(data, ['editionId','uid','active']) && validId(data.uid) || hasExactFields(data, ['editionId','mobile','active']) && typeof data.mobile === 'string' && /^\+[1-9][0-9]{7,14}$/.test(data.mobile))) throw new HttpsError('invalid-argument', 'Edition, tester mobile or UID and access decision required.')
+    const { editionId, active } = data
     const ref = database.doc(`editions/${editionId}`)
-    await database.runTransaction(async (transaction) => {
+    const uid = await database.runTransaction(async transaction => {
+      let uid = data.uid
+      if (typeof data.mobile === 'string') {
+        const matches = await transaction.get(database.collection('users').where('mobileE164', '==', data.mobile).limit(2))
+        if (matches.size !== 1 || matches.docs[0].data().mobileVerified !== true || matches.docs[0].data().uid !== matches.docs[0].id) throw new HttpsError('failed-precondition', 'A unique verified account is required.')
+        uid = matches.docs[0].id
+      }
+      if (!validId(uid)) throw new HttpsError('invalid-argument', 'Tester identifier is invalid.')
       const [edition, user] = await Promise.all([transaction.get(ref), transaction.get(database.doc(`users/${uid}`))])
       if (!edition.exists || edition.data()?.isTest !== true || edition.data()?.isPublic !== false) throw new HttpsError('failed-precondition', 'Only private test editions support tester grants.')
       if (active && (!user.exists || user.data()?.uid !== uid || user.data()?.mobileVerified !== true || user.data()?.status !== 'ACTIVE')) throw new HttpsError('failed-precondition', 'Tester must have an active verified account.')
       transaction.set(ref.collection('testAccess').doc(uid), { editionId, uid, active, updatedByUid: actor, updatedAt: FieldValue.serverTimestamp() })
+      return uid
     })
     return { editionId, uid, active }
   }

@@ -297,3 +297,78 @@ input {
     font-size: 16px;
   }
 }
+
+/* The edition name already identifies the record; keep the action beside visibility
+   on compact cards rather than adding a separate full-width action row. */
+@container admin-content (max-width: 51rem) {
+  .admin-edition-table tbody > tr {
+    gap: 0.625rem 0.75rem;
+    padding: 0.875rem;
+  }
+  .admin-edition-table td[data-label="Edition"]::before {
+    display: none;
+  }
+  .admin-edition-table td[data-label="Action"] {
+    grid-column: auto;
+    border-top: 0;
+    padding-top: 0;
+    align-self: end;
+    text-align: right;
+  }
+}
+
+/* Compact mobile administration. Keep native input semantics and avoid iOS intrinsic date widths. */
+.admin-workspace :where(input[type="date"], input[type="datetime-local"], input[type="time"]) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.admin-workspace input[type="datetime-local"]::-webkit-date-and-time-value { text-align: start; min-height: 1.25em; }
+.admin-edition-form :where(input[readonly]) { background: rgb(var(--color-background)); color: rgb(var(--color-text-secondary)); }
+.admin-workspace input.admin-switch {
+  appearance: none;
+  width: 2.5rem;
+  height: 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid rgb(var(--color-text-secondary));
+  background: rgb(var(--color-border));
+  position: relative;
+  cursor: pointer;
+}
+.admin-workspace input.admin-switch::before {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: rgb(var(--color-surface-elevated));
+}
+.admin-workspace input.admin-switch:checked { background: rgb(var(--color-primary)); border-color: rgb(var(--color-primary)); }
+.admin-workspace input.admin-switch:checked::before { left: auto; right: 0.15rem; }
+@container admin-content (max-width: 51rem) {
+  .admin-event-table tbody > tr, .admin-registration-table tbody > tr, .admin-company-table tbody > tr { gap: 0.5rem 0.75rem; padding: 0.75rem; }
+  .admin-event-table td[data-label="Event"]::before,
+  .admin-registration-table td[data-label="Event / entry"]::before,
+  .admin-company-table td[data-label]::before { display: none; }
+  .admin-company-table td[data-label="Website"][data-empty="true"] { display: none; }
+  .admin-company-table td[data-label="Action"] { grid-column: auto; border: 0; padding: 0; text-align: right; }
+  .admin-company-table td[data-label="Website"] { grid-column: 1 / -1; }
+  .admin-event-table td[data-label="Action"], .admin-registration-table td[data-label="Action"] { border-top: 0; padding-top: 0; }
+}
+
+.admin-edition-form :where(.grid > *, section, label) { min-width: 0; }
+.admin-workspace :where(input[type="datetime-local"], input[type="date"], input[type="time"])::-webkit-datetime-edit { min-width: 0; padding: 0; }
+
+@container admin-content (max-width: 51rem) {
+  .admin-event-table tbody > tr { position: relative; }
+  .admin-event-table td[data-label="Select draft"]:not(:empty) { position: absolute; top: 0.625rem; right: 0.75rem; min-width: 2.75rem; min-height: 2.75rem; justify-content: center; }
+  .admin-event-table td[data-label="Select draft"]::before { display: none; }
+  .admin-event-table tr:has(td[data-label="Select draft"]:not(:empty)) td[data-label="Event"] { padding-right: 3rem; }
+  .admin-registration-table td[data-label="Company"] { grid-column: 1 / -1; }
+}

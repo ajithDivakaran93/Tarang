@@ -229,3 +229,10 @@ Frontend-only change. Before deploying Hosting, run `npm run lint`, `npm run typ
 ### Desktop and mobile responsive refinement
 
 Hosting-only rollout after `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass. Verify admin directory cards versus tables and both navigation levels, participant entries-before-fees order, company employee/registration and batch grids, forms and public pages at mobile and desktop widths. No Functions, rules, indexes or migrations changed.
+
+### Edition-first admin UX refinement
+
+Hosting-only after frontend lint, typecheck, test and build. Verify direct legacy registration links with and without edition/event, edition-level tabs, event-specific registration links and CSV scope; assess compact header and edition cards at 375, 768, 1024 and 1440px. No functions, indexes or rules changes.
+
+### Admin screenshot stabilization deployment
+Deploy updated `manageTestEditionAccess`, `listCompanyAccountsForAdmin`, `listAdminRegistrations`, `getAdminRegistrationRoster`, `listCompanyDirectory`, `listMyEventRegistrations`, and any other callable using `readVisibleRegistrationDocuments`, before deploying Hosting. Run Functions build and emulator tests, frontend lint/typecheck/build, check test-edition grant/revoke by mobile/UID, expired payment visibility, and visual acceptance at mobile/desktop widths. No rules changes or data migration.

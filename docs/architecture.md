@@ -104,3 +104,10 @@ Mobile OTP remains the identity mechanism. Profile completion requires name, ema
 
 ### Participant visual composition
 Presentation-only shared ParticipantHero and ParticipantEditionNav are composed in existing feature pages; the pure ParticipantDashboardContent receives buildParticipantDashboard results and approved image assets. No new domain data, Firestore access, routes, permissions, or payment APIs. The cart workspace owns its toast hook alongside the actions that invoke it.
+
+### Admin registration route
+
+The canonical client route is `/admin/editions/:editionId/registrations?event=...` (event optional). The former `/admin/registrations` route is a protected compatibility redirect only. The selected edition is read from the route and validated through the existing edition service; no global directory or backend authorization changes.
+
+### Admin stabilization
+Tester access accepts the original UID or an exact verified mobile lookup through the existing trusted callable; the grant still uses the UID. Admin company account list optionally returns requesterName. No new collections or indexes; mobile lookup uses the single-field mobileE164 index. Registration presentation excludes expired payment as well as expired registration status; stored state machine unchanged.
