@@ -209,3 +209,5 @@ Server-only `hrMobileClaims/{mobileDigest}/editions/{editionId}` holds company, 
 
 ### Profile enrichment and email notifications
 `users/{uid}` adds nullable `gender` on creation, required at profile completion (legacy documents may omit it until updated). Gender values: `MALE`, `FEMALE`, `OTHER`, `PREFER_NOT_TO_SAY`. Email is required on completion. `employeeRoster` records may add the same optional gender field. `emailNotifications/{deterministicId}` is backend-only: `kind`, `recipientUid`, `editionId` (nullable), `sourceId`, `status: AWAITING_EMAIL_VERIFICATION`, `createdAt`. No raw email or message content is copied into this queue.
+
+Test programme preview uses existing edition isTest/status and event status fields; registration-open test edition and published event metadata is publicly readable in the testing rollout, with no changes to grants, memberships, registration records or schemas.

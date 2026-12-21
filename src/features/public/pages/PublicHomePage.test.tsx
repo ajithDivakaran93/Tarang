@@ -107,21 +107,34 @@ describe('public homepage event programme', () => {
     expect(screen.getByText('No events match these filters.')).toBeInTheDocument()
   })
 
-  it('defaults to an open public edition and never queries private or test editions', async () => {
+  it('defaults to an open public edition and permits switching to an open test programme', async () => {
     const current = edition({ isFeatured: false })
     const past = edition({ id: 'past', name: 'Past edition', status: 'COMPLETED', isFeatured: false, branding: { title: 'Past edition', subtitle: null, logoUrl: null } })
     const privateEdition = edition({ id: 'private', isPublic: false, isFeatured: false })
-    const testEdition = edition({ id: 'test', isPublic: true, isTest: true, isFeatured: false })
+    const testEdition = edition({ id: 'test', isPublic: false, isTest: true, isFeatured: false })
     const reader = vi.fn(async (id: string) => [event({ editionId: id, name: id === 'past' ? 'Past Song' : 'Solo Song' })])
     renderProgramme([past, privateEdition, testEdition, current], null, reader)
     expect(await screen.findByRole('link', { name: 'View event: Solo Song' })).toBeInTheDocument()
     expect(reader).toHaveBeenCalledWith(current.id)
     const selector = screen.getByLabelText('Festival edition')
-    expect(within(selector).getAllByRole('option')).toHaveLength(2)
+    expect(within(selector).getAllByRole('option')).toHaveLength(3)
     await userEvent.setup().selectOptions(selector, 'past')
     expect(await screen.findByRole('link', { name: 'View event: Past Song' })).toHaveAttribute('href', '/editions/past/events/solo-song')
     expect(screen.queryByRole('link', { name: 'View event: Solo Song' })).not.toBeInTheDocument()
-    expect(reader.mock.calls.map(([id]) => id)).toEqual([current.id, 'past'])
+    await userEvent.setup().selectOptions(selector, 'test')
+    expect(await screen.findByRole('link', { name: 'View event: Solo Song' })).toHaveAttribute('href', '/editions/test/events/solo-song')
+    expect(screen.getByRole('note')).toHaveTextContent('Test edition.')
+    expect(reader.mock.calls.map(([id]) => id)).toEqual([current.id, 'past', 'test'])
+  })
+
+  it('shows the test programme by default to anonymous visitors when no public edition exists', async () => {
+    const test = edition({ id: 'test', isPublic: false, isTest: true, isFeatured: false })
+    renderProgramme([test], null, async () => [event({ editionId: 'test' }), event({ editionId: 'test', id: 'draft', name: 'Hidden draft', status: 'DRAFT' })])
+    expect(await screen.findByRole('link', { name: 'View event: Solo Song' })).toHaveAttribute('href', '/editions/test/events/solo-song')
+    expect(screen.getByRole('note')).toHaveTextContent('organizer-approved access')
+    expect(screen.getByRole('link', { name: 'Explore events' })).toHaveAttribute('href', '#festival-events')
+    expect(screen.queryByText('Hidden draft')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Start registration' })).not.toBeInTheDocument()
   })
 
   it('makes large programmes browsable without a long initial list', async () => {
@@ -142,9 +155,9 @@ describe('public homepage event programme', () => {
     expect(await screen.findByRole('link', { name: 'View event: Solo Song' })).toBeInTheDocument()
   })
 
-  it('does not fetch any events when no public edition exists', async () => {
+  it('does not fetch any events when no browsable edition exists', async () => {
     const reader = vi.fn(async () => [])
-    renderProgramme([edition({ isPublic: false, isTest: true, isFeatured: false })], null, reader)
+    renderProgramme([edition({ isPublic: false, isTest: true, isFeatured: false, status: 'DRAFT' })], null, reader)
     expect(await screen.findByText('Events will appear here when a public festival edition is announced.')).toBeInTheDocument()
     expect(reader).not.toHaveBeenCalled()
   })

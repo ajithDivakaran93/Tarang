@@ -293,6 +293,46 @@ describe('editions security rules', () => {
 })
 
 describe('edition event security rules', () => {
+  it('allows anonymous published browsing of registration-open test editions only, without exposing private records', async () => {
+    await environment.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore()
+      await setDoc(doc(db, 'editions', 'test-open'), editionDocument('test-open', { isTest: true, status: 'REGISTRATION_OPEN' }))
+      await setDoc(doc(db, 'editions', 'test-draft'), editionDocument('test-draft', { isTest: true }))
+      await setDoc(doc(db, 'editions', 'test-open', 'events', 'published'), eventDocument('test-open', 'published', { status: 'PUBLISHED' }))
+      await setDoc(doc(db, 'editions', 'test-open', 'events', 'draft'), eventDocument('test-open', 'draft', { status: 'DRAFT' }))
+      await setDoc(doc(db, 'editions', 'test-draft', 'events', 'published'), eventDocument('test-draft', 'published', { status: 'PUBLISHED' }))
+      await setDoc(doc(db, 'editions', 'test-open', 'testAccess', OWNER_UID), { active: true })
+      await setDoc(doc(db, 'editions', 'test-open', 'memberships', OWNER_UID), membershipDocument('test-open', OWNER_UID))
+      await setDoc(doc(db, 'editions', 'test-open', 'eventRegistrations', 'registration'), { id: 'registration', editionId: 'test-open', participantIds: [OWNER_UID] })
+    })
+    const db = environment.unauthenticatedContext().firestore()
+    const editions = await assertSucceeds(getDocs(query(collection(db, 'editions'), where('isTest', '==', true), where('status', '==', 'REGISTRATION_OPEN'))))
+    expect(editions.docs.map(item => item.id)).toEqual(['test-open'])
+    await assertFails(getDocs(query(collection(db, 'editions'), where('isTest', '==', true))))
+    await assertSucceeds(getDoc(doc(db, 'editions', 'test-open')))
+    await assertFails(getDoc(doc(db, 'editions', 'test-draft')))
+    await assertSucceeds(getDoc(doc(db, 'editions', 'test-open', 'events', 'published')))
+    await assertFails(getDoc(doc(db, 'editions', 'test-open', 'events', 'draft')))
+    await assertFails(getDoc(doc(db, 'editions', 'test-draft', 'events', 'published')))
+    const events = await assertSucceeds(getDocs(query(collection(db, 'editions', 'test-open', 'events'), where('editionId', '==', 'test-open'), where('status', '==', 'PUBLISHED'))))
+    expect(events.docs.map(item => item.id)).toEqual(['published'])
+    await assertFails(getDoc(doc(db, 'editions', 'test-open', 'testAccess', OWNER_UID)))
+    await assertFails(getDoc(doc(db, 'editions', 'test-open', 'memberships', OWNER_UID)))
+    await assertFails(getDoc(doc(db, 'editions', 'test-open', 'eventRegistrations', 'registration')))
+    await assertFails(setDoc(doc(db, 'editions', 'test-open', 'eventRegistrations', 'new'), { editionId: 'test-open' }))
+    await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    const owner = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    await assertSucceeds(getDoc(doc(owner, 'editions', 'test-open', 'memberships', OWNER_UID)))
+    await assertSucceeds(getDoc(doc(owner, 'editions', 'test-open', 'eventRegistrations', 'registration')))
+    await environment.withSecurityRulesDisabled(async context => {
+      await updateDoc(doc(context.firestore(), 'editions', 'test-open', 'testAccess', OWNER_UID), { active: false })
+    })
+    await assertFails(getDoc(doc(owner, 'editions', 'test-open', 'memberships', OWNER_UID)))
+    await assertFails(getDoc(doc(owner, 'editions', 'test-open', 'eventRegistrations', 'registration')))
+    await assertSucceeds(getDoc(doc(owner, 'editions', 'test-open', 'events', 'published')))
+
+  })
+
   it('allows only published events under public editions to public clients', async () => {
     await seedFoundationData()
     await seedEventData()

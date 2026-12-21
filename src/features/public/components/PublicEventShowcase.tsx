@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { isBrowsableProgramme } from '@/features/editions/services/PublicEditionService'
 import type { Edition } from '@/features/editions/types/edition'
 import type { FestivalEvent } from '@/features/events/types/event'
 import { eventService } from '@/features/events/services/eventServiceInstance'
@@ -17,15 +18,16 @@ export interface PublicEventReader {
 
 const PAGE_SIZE = 12
 
-/** Only explicitly public, non-test editions are eligible for the homepage programme. */
+/** Normal public programmes and registration-open test programmes are browsable. */
 export function PublicEventShowcase({ editions, featuredEdition, reader = eventService }: {
   editions: Edition[]
   featuredEdition: Edition | null
   reader?: PublicEventReader
 }) {
-  const publicEditions = editions.filter(edition => edition.isPublic && !edition.isTest)
+  const publicEditions = editions.filter(isBrowsableProgramme)
   const defaultEdition = publicEditions.find(edition => edition.id === featuredEdition?.id)
-    ?? publicEditions.find(edition => edition.status === 'REGISTRATION_OPEN')
+    ?? publicEditions.find(edition => !edition.isTest && edition.status === 'REGISTRATION_OPEN')
+    ?? publicEditions.find(edition => edition.isTest)
     ?? publicEditions[0]
   const [selectedId, setSelectedId] = useState('')
   const selected = publicEditions.find(edition => edition.id === selectedId) ?? defaultEdition
@@ -43,11 +45,12 @@ export function PublicEventShowcase({ editions, featuredEdition, reader = eventS
             <label className="w-full text-sm font-semibold text-text-primary sm:w-auto">
               Festival edition
               <select value={selected?.id ?? ''} onChange={event => setSelectedId(event.target.value)} className="mt-1 block min-h-12 w-full max-w-full rounded-lg border border-border bg-surface px-3 text-sm text-text-primary sm:w-64">
-                {publicEditions.map(edition => <option key={edition.id} value={edition.id}>{edition.branding.title ?? edition.name}</option>)}
+                {publicEditions.map(edition => <option key={edition.id} value={edition.id}>{edition.branding.title ?? edition.name}{edition.isTest ? ' (Test edition)' : ''}</option>)}
               </select>
             </label>
           )}
         </div>
+        {selected?.isTest && <p role="note" className="mt-4 rounded-lg border border-border bg-surface p-4 text-sm text-text-secondary"><strong className="text-primary">Test edition.</strong> Browse freely; test registrations require organizer-approved access. These are not official festival registrations.</p>}
         {selected ? <EditionProgramme key={selected.id} edition={selected} reader={reader} /> : <p className="mt-6 rounded-xl border border-border bg-surface p-6 text-text-secondary">Events will appear here when a public festival edition is announced.</p>}
       </PageContainer>
     </section>

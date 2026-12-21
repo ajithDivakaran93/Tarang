@@ -28,6 +28,17 @@ describe('public event pages', () => {
     expect(screen.queryByRole('heading', { name: 'Solo Music' })).not.toBeInTheDocument()
   })
 
+  it('labels the anonymous test event catalogue and details as testing only', async () => {
+    const testEdition = { ...edition, isPublic: false, isTest: true }
+    const catalog = render(publicSession(<MemoryRouter initialEntries={['/editions/edition-a/events']}><Routes><Route path="/editions/:editionId/events" element={<PublicEventListPage editionReader={{ getById: async () => testEdition }} eventReader={{ listPublished: async () => [festivalEvent()] }} />} /></Routes></MemoryRouter>))
+    expect(await screen.findByText(/Test edition only/)).toHaveTextContent('organizer-approved access')
+    expect(screen.getByRole('heading', { name: 'Classical Group Dance' })).toBeInTheDocument()
+    catalog.unmount()
+    render(publicSession(<MemoryRouter initialEntries={['/editions/edition-a/events/event-a']}><Routes><Route path="/editions/:editionId/events/:eventId" element={<PublicEventDetailPage editionReader={{ getById: async () => testEdition }} eventReader={{ getPublished: async () => festivalEvent() }} />} /></Routes></MemoryRouter>))
+    expect(await screen.findByText(/Test edition only/)).toHaveTextContent('organizer-approved access')
+    expect(screen.getByRole('heading', { name: 'Classical Group Dance' })).toBeInTheDocument()
+  })
+
   it('renders an honest empty catalog', async () => {
     render(publicSession(<MemoryRouter initialEntries={['/editions/edition-a/events']}><Routes><Route path="/editions/:editionId/events" element={<PublicEventListPage editionReader={{ getById: async () => edition }} eventReader={{ listPublished: async () => [] }} />} /></Routes></MemoryRouter>))
     expect(await screen.findByText('Events will be announced soon.')).toBeInTheDocument()

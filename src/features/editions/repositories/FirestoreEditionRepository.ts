@@ -74,6 +74,11 @@ export class FirestoreEditionRepository implements EditionRepository, PublicEdit
     return snapshot.docs.map((item) => mapEdition(item.data(), item.id))
   }
 
+  async listTestProgrammes() {
+    const snapshot = await getDocs(query(this.collection, where('isTest', '==', true), where('status', '==', 'REGISTRATION_OPEN')))
+    return snapshot.docs.map((item) => mapEdition(item.data(), item.id))
+  }
+
   async getPublicById(id: string) {
     try {
       const snapshot = await getDoc(doc(this.collection, id))

@@ -127,9 +127,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/editions/$(editionId)/testAccess/$(request.auth.uid)).data.active == true;
     }
 
+    function isPublicTestProgramme(edition) {
+      return edition.get('isTest', false) == true && edition.status == 'REGISTRATION_OPEN';
+    }
+
     function canReadEdition(editionId) {
       let edition = get(/databases/$(database)/documents/editions/$(editionId)).data;
-      return edition.isPublic == true || (edition.get('isTest', false) == true && hasTesterAccess(editionId));
+      return edition.isPublic == true || isPublicTestProgramme(edition) || (edition.get('isTest', false) == true && hasTesterAccess(editionId));
     }
 
     function hasOnlyEditionFields() {
@@ -196,8 +200,8 @@ service cloud.firestore {
     }
 
     match /editions/{editionId} {
-      allow list: if isAdmin() || resource.data.isPublic == true;
-      allow get: if isAdmin() || resource.data.isPublic == true || (resource.data.get('isTest', false) == true && hasTesterAccess(editionId));
+      allow list: if isAdmin() || resource.data.isPublic == true || isPublicTestProgramme(resource.data);
+      allow get: if isAdmin() || resource.data.isPublic == true || isPublicTestProgramme(resource.data) || (resource.data.get('isTest', false) == true && hasTesterAccess(editionId));
 
       allow create: if isAdmin()
         && validEdition(editionId)
