@@ -78,7 +78,7 @@ describe('edition event administration', () => {
     await expect(updateEvent(request('admin-a', { editionId: EDITION_ID, eventId: created.eventId, event: eventInput('changed-code') }))).rejects.toMatchObject({ code: 'failed-precondition' })
   })
 
-  it('publishes only complete events during CONFIGURATION and is idempotent', async () => {
+  it('publishes registration-ready events during CONFIGURATION and is idempotent', async () => {
     const created = await createEvent(request('admin-a', { editionId: EDITION_ID, event: eventInput() }))
     await publishEvent(request('admin-a', { editionId: EDITION_ID, eventId: created.eventId }))
     await publishEvent(request('admin-a', { editionId: EDITION_ID, eventId: created.eventId }))
@@ -87,11 +87,41 @@ describe('edition event administration', () => {
     expect(snapshot.data()?.publishedAt).toBeInstanceOf(Timestamp)
   })
 
-  it('rejects incomplete publication, locked lifecycle and published edits', async () => {
-    const created = await createEvent(request('admin-a', { editionId: EDITION_ID, event: { ...eventInput(), judgingCriteria: [] } }))
+  it('publishes registration-ready drafts even when operational details are missing', async () => {
+    const input = { ...eventInput(), description: '', rules: '', eligibility: '', startsAt: null, endsAt: null, venue: '', judgingCriteria: [], prizes: [] }
+    const created = await createEvent(request('admin-a', { editionId: EDITION_ID, event: input }))
+    await expect(publishEvent(request('admin-a', { editionId: EDITION_ID, eventId: created.eventId }))).resolves.toMatchObject({ editionId: EDITION_ID, eventId: created.eventId })
+    const snapshot = await database.doc(`editions/${EDITION_ID}/events/${created.eventId}`).get()
+    expect(snapshot.data()).toMatchObject({ status: 'PUBLISHED', startsAt: null, endsAt: null, venue: '', judgingCriteria: [], prizes: [], feeAmountPaise: input.feeAmountPaise })
+  })
+
+  it('rejects publication of a stored draft with invalid registration constraints', async () => {
+    const created = await createEvent(request('admin-a', { editionId: EDITION_ID, event: eventInput() }))
+    const ref = database.doc(`editions/${EDITION_ID}/events/${created.eventId}`)
+    await ref.update({ feeAmountPaise: -1 })
     await expect(publishEvent(request('admin-a', { editionId: EDITION_ID, eventId: created.eventId }))).rejects.toMatchObject({ code: 'failed-precondition' })
+    expect((await ref.get()).data()).toMatchObject({ status: 'DRAFT', publishedAt: null })
+  })
+
+  it('locks draft edits and publication after the edition leaves configuration', async () => {
+    const created = await createEvent(request('admin-a', { editionId: EDITION_ID, event: eventInput() }))
     await database.doc(`editions/${EDITION_ID}`).update({ status: 'REGISTRATION_OPEN' })
+    await expect(publishEvent(request('admin-a', { editionId: EDITION_ID, eventId: created.eventId }))).rejects.toMatchObject({ code: 'failed-precondition' })
     await expect(updateEvent(request('admin-a', { editionId: EDITION_ID, eventId: created.eventId, event: eventInput() }))).rejects.toMatchObject({ code: 'failed-precondition' })
+  })
+
+  it('allows published operational edits but preserves registration fields and locks edits at LIVE', async () => {
+    const original = eventInput()
+    const created = await createEvent(request('admin-a', { editionId: EDITION_ID, event: { ...original, judgingCriteria: [] } }))
+    const target = { editionId: EDITION_ID, eventId: created.eventId }
+    await publishEvent(request('admin-a', target))
+    await database.doc(`editions/${EDITION_ID}`).update({ status: 'REGISTRATION_OPEN' })
+    await updateEvent(request('admin-a', { ...target, event: { ...original, venue: 'Updated stage', feeAmountPaise: 100, maxEntriesPerCompany: 3 } }))
+    const ref = database.doc(`editions/${EDITION_ID}/events/${created.eventId}`)
+    expect((await ref.get()).data()).toMatchObject({ status: 'PUBLISHED', venue: 'Updated stage', judgingCriteria: original.judgingCriteria, feeAmountPaise: original.feeAmountPaise, maxEntriesPerCompany: original.maxEntriesPerCompany })
+    await database.doc(`editions/${EDITION_ID}`).update({ status: 'LIVE' })
+    await expect(updateEvent(request('admin-a', { ...target, event: { ...original, venue: 'Blocked stage' } }))).rejects.toMatchObject({ code: 'failed-precondition' })
+    expect((await ref.get()).data()?.venue).toBe('Updated stage')
   })
 
   it('fails closed for a legacy event without its code reservation', async () => {
