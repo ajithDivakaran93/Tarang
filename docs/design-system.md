@@ -116,3 +116,5 @@ Use compact itemized rows with stable right-aligned amounts, single total below 
 Place the event showcase immediately after the hero, linked from its Explore events CTA. Use the existing semantic discipline marks, subtle category colour, clear event titles, entry type and fee, and responsive grid with compact filters. Display only published data; never fabricate competition photos or event descriptions. Keep existing organizer-approved photographs in the surrounding festival story.
 
 For the internal preview, the programme selector labels test editions, and Home/catalogue/detail show a clear testing-only notice; do not promote them as official featured editions.
+
+Public event discovery now uses a compact homepage introduction and direct Explore Events CTA in hero/navigation. Avoid duplicate event cards on Home. Reuse the existing event grid, search and filters within a dedicated responsive public explorer; show one View details action per guest card and omit registration controls. Preserve test labels and member-only navigation.

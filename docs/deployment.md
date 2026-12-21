@@ -248,3 +248,6 @@ Testing project only: deploy reviewed Firestore rules first (`npx firebase deplo
 
 ### Additional event publication during registration
 After validation and merge, deploy both existing single/bulk publication callables to testing: `npx firebase deploy --only "functions:publishEditionEvent,functions:publishBulkEvents" --project tarang-website`. No Hosting, rules, index or migration changes are required. In an open test edition publish reviewed drafts, refresh guest catalogue, verify existing entries unchanged and invalid/closed publication rejected.
+
+### Shared public event explorer rollout
+Hosting-only after PR validation and merge: npm run hosting:deploy:testing. Existing public test-programme Firestore rules from PR #47 must already be deployed. No new rules, Functions or schema changes. Verify logged-out Home and navigation, public explorer and details (no register CTA), open test edition, search/return and member explorer registration at mobile and desktop widths.

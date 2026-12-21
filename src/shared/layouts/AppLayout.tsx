@@ -13,7 +13,8 @@ export function AppLayout() {
   const isParticipantJourney = /^\/participant(?:\/|$)/.test(location.pathname) || /^\/editions\/[^/]+\/(?:events|register)(?:\/|$)/.test(location.pathname)
 
   const isCompanyWorkspace = /^\/company(?:\/|$)/.test(location.pathname)
-  const isWorkspace = isParticipantJourney || isCompanyWorkspace
+  const isPublicExplorer = /^\/events(?:\/|$)/.test(location.pathname)
+  const isWorkspace = isParticipantJourney || isCompanyWorkspace || isPublicExplorer
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
