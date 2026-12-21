@@ -148,3 +148,6 @@ Registration management lives at `/admin/editions/:editionId/registrations` with
 
 ### Admin screenshot stabilization (PR #43 follow-up)
 Compact edition settings, locked ID summary, date input sizing, event tools/status filters, company directory status filter/pagination, account decisions and registration summary. Tester access supports exact verified mobile or existing UID; admin account listing returns requester display name. Both expired registration and expired payment states are excluded from registration presentation; stored historical records remain unchanged. Full build, emulator and real iPhone/desktop acceptance pending.
+
+### UC-18 publication test correction
+The previous emulator expectation rejected drafts without judging criteria, contrary to the registration-ready publication policy. Replaced it with positive publication coverage, invalid stored registration constraints, locked draft lifecycle, and published operational edit/protected-field regression tests. No runtime behavior or deployment configuration changes. Full emulator rerun pending.
