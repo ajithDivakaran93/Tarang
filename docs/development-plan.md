@@ -151,3 +151,6 @@ Compact edition settings, locked ID summary, date input sizing, event tools/stat
 
 ### UC-18 publication test correction
 The previous emulator expectation rejected drafts without judging criteria, contrary to the registration-ready publication policy. Replaced it with positive publication coverage, invalid stored registration constraints, locked draft lifecycle, and published operational edit/protected-field regression tests. No runtime behavior or deployment configuration changes. Full emulator rerun pending.
+
+### Participant portal refinement (2026-12-21)
+Feature branch `feature/participant-portal-refinement`: compact itemized Registration Fees, fixed IST deadlines, named confirmation dialog, withdrawal refresh/toasts, edition-scoped mobile navigation, compact welcome/edition cards and account menu. UC-10/11/20/21/22. Source audit confirms coordinator-only group entries do not require advance roster acceptance for fee review; legacy invitation and HR consent rules remain. No payment order, rules, Functions implementation, or role changes. Profile details are read-only; editing an already completed profile remains a separate workflow pending review. Hosted responsive and emulator acceptance remain pending; keep real payment off.

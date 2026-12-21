@@ -236,3 +236,6 @@ Hosting-only after frontend lint, typecheck, test and build. Verify direct legac
 
 ### Admin screenshot stabilization deployment
 Deploy updated `manageTestEditionAccess`, `listCompanyAccountsForAdmin`, `listAdminRegistrations`, `getAdminRegistrationRoster`, `listCompanyDirectory`, `listMyEventRegistrations`, and any other callable using `readVisibleRegistrationDocuments`, before deploying Hosting. Run Functions build and emulator tests, frontend lint/typecheck/build, check test-edition grant/revoke by mobile/UID, expired payment visibility, and visual acceptance at mobile/desktop widths. No rules changes or data migration.
+
+### Participant portal refinement
+Hosting-only after frontend lint, typecheck, unit tests and build pass, and checkout regression tests are reviewed. No callable implementation, rules, indexes or migrations changed. Before production, verify 375/768/1024/1440 layouts and native dialog keyboard/focus on testing Hosting, login and account menu, long event names, successful/failed withdrawal, updated fees/solo quota, coordinator-only paid group quote, public versus granted/revoked test editions, HR isolation. Payment remains disabled. Full emulator/security acceptance remains a release prerequisite.

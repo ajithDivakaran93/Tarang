@@ -24,6 +24,13 @@ describe('participant checkout preparation', () => {
     expect(quote.paymentOrderId).toBeNull()
     expect(buildParticipantCheckoutQuote([b, a], 'edition-a', 'user-a', now).quoteId).toBe(quote.quoteId)
   })
+  it('quotes a coordinator-only group reservation with no advance member verification', () => {
+    const group = entry({ type: 'GROUP', amountPaise: 200, participantIds: ['user-a'], confirmedParticipantIds: ['user-a'], pendingParticipantIds: [] })
+    const quote = buildParticipantCheckoutQuote([group], 'edition-a', 'user-a', now)
+    expect(quote.amountPaise).toBe(200)
+    expect(quote.items).toHaveLength(1)
+    expect(quote.paymentEnabled).toBe(false)
+  })
   it('rejects unauthorized or company-funded entries', () => {
     for (const item of [entry({ editionId: 'edition-b' }), entry({ initiatorUserId: 'other' }), entry({ origin: 'COMPANY' }), entry({ paymentResponsibility: { type: 'PARTICIPANT', userId: 'other', companyId: null, batchId: null } })]) {
       expect(() => buildParticipantCheckoutQuote([item], 'edition-a', 'user-a', now)).toThrow()

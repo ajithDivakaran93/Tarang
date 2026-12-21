@@ -7,15 +7,16 @@ import { PageContainer } from '@/shared/ui/PageContainer'
 const navLinkClass = ({ isActive }: { isActive: boolean }) => `inline-flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-bold transition-colors ${isActive ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white'}`
 
 export function SiteHeader() {
-  const { session } = useAuth()
+  const { session, logout } = useAuth()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const canVisitWorkspace = session.status === 'AUTHENTICATED'
   const isParticipantJourney = /^\/participant(?:\/|$)/.test(location.pathname) || /^\/editions\/[^/]+\/(?:events|register)(?:\/|$)/.test(location.pathname)
 
   const isWorkspace = isParticipantJourney || /^\/company(?:\/|$)/.test(location.pathname)
 
-  useEffect(() => setMenuOpen(false), [location.pathname])
+  useEffect(() => { setMenuOpen(false); setAccountOpen(false) }, [location.pathname, location.search])
 
   return (
     <header className={`${isParticipantJourney ? 'relative md:sticky md:top-0' : 'sticky top-0'} z-50 border-b border-white/10 bg-public-deep/95 text-white backdrop-blur-xl`}>
@@ -35,12 +36,22 @@ export function SiteHeader() {
           )}
         </nav>
 
+        {session.status === 'AUTHENTICATED' && <div className="relative ml-auto">
+          <button type="button" aria-expanded={accountOpen} aria-controls="account-panel" onClick={() => { setAccountOpen(open => !open); setMenuOpen(false) }} className="min-h-11 rounded-xl border border-white/20 px-3 text-sm font-bold hover:bg-white/10">Account</button>
+          {accountOpen && <section id="account-panel" aria-label="My account" className="absolute right-0 top-full mt-2 w-64 max-w-[80vw] space-y-2 rounded-xl border border-border bg-surface p-4 text-text-primary shadow-panel">
+            <h2 className="font-bold text-primary">My profile</h2>
+            <p className="break-words text-sm">{session.globalUser.fullName}</p>
+            <p className="break-words text-sm">{session.globalUser.mobileE164}</p>
+            <p className="break-all text-sm">{session.globalUser.email ?? 'Email not provided'}</p>
+            <button type="button" className="min-h-11 w-full rounded-lg border border-border text-sm font-bold text-primary" onClick={() => void logout()}>Sign out</button>
+          </section>}
+        </div>}
         <button
           type="button"
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={() => { setMenuOpen((open) => !open); setAccountOpen(false) }}
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20 md:hidden"
         >
           <span aria-hidden="true" className="grid gap-1.5">

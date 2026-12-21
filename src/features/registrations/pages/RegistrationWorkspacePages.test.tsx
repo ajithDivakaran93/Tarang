@@ -4,11 +4,12 @@ import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/features/auth/context/AuthContext'
 import type { GlobalUser } from '@/features/auth/types/globalUser'
 import type { EventRegistration } from '../types/eventRegistration'
 import { EventRegistrationDetailPage } from './EventRegistrationDetailPage'
+import { RegistrationCartPage } from './RegistrationCartPage'
 import { MyEventRegistrationsPage } from './MyEventRegistrationsPage'
 
 const firebaseUser = { uid: 'user-a', phoneNumber: '+919876543210' } as User
@@ -17,6 +18,40 @@ function registration(overrides: Partial<EventRegistration> = {}): EventRegistra
 function context(children: ReactNode) { return <AuthContext.Provider value={{ session: { status: 'AUTHENTICATED', firebaseUser, globalUser }, logout: vi.fn(), completeProfile: vi.fn() }}>{children}</AuthContext.Provider> }
 
 describe('registration workspace pages', () => {
+  // jsdom lacks native modal methods; emulate only the open state for interaction assertions.
+  beforeEach(() => {
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.setAttribute('open', '') } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.removeAttribute('open') } },
+    })
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
+  })
+
+  it('shows compact fees and confirms the named withdrawal before refreshing totals', async () => {
+    const user = userEvent.setup()
+    const item = registration()
+    const group = registration({ id: 'group', type: 'GROUP', eventNameSnapshot: 'Group dance', amountPaise: 200 })
+    const cancelled = { ...item, status: 'CANCELLED' as const }
+    const gateway = { listMine: vi.fn().mockResolvedValueOnce([item, group]).mockResolvedValue([cancelled, group]), cancel: vi.fn(async () => cancelled) }
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/cart']}><Routes><Route path="/participant/editions/:editionId/cart" element={<RegistrationCartPage gateway={gateway} />} /></Routes></MemoryRouter>))
+    expect(await screen.findByRole('heading', { name: 'Registration Fees' })).toBeInTheDocument()
+    expect(await screen.findByText('₹252.00')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Withdraw Solo Song' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Solo Song')
+    expect(gateway.cancel).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Keep registration' }))
+    expect(gateway.cancel).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Withdraw Solo Song' }))
+    await user.click(screen.getByRole('button', { name: 'Confirm withdrawal' }))
+    expect(gateway.cancel).toHaveBeenCalledWith('edition-a', 'registration-a')
+    expect(await screen.findByRole('heading', { name: 'Pending entries (1)' })).toBeInTheDocument()
+    expect(screen.queryByText('Solo Song')).not.toBeInTheDocument()
+    expect(screen.getAllByText('₹2.00')).toHaveLength(2)
+  })
+
   it('transitions from loading to the empty My Events state', async () => {
     let resolve!: (value: EventRegistration[]) => void; const pending = new Promise<EventRegistration[]>((done) => { resolve = done })
     render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/events']}><Routes><Route path="/participant/editions/:editionId/events" element={<MyEventRegistrationsPage registrationReader={{ listMine: () => pending }} />} /></Routes></MemoryRouter>))

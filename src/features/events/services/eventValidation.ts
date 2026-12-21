@@ -13,6 +13,8 @@ function optionalPositiveInteger(value: number | null) {
 }
 
 export function validateEventInput(input: FestivalEventInput, _forPublication = false) {
+  // Publication deliberately uses the same registration-ready validation. Keep the legacy argument compatible.
+  void _forPublication
   const errors: EventValidationErrors = {}
   if (!['INDIVIDUAL', 'GROUP'].includes(input.type)) errors.type = 'Choose a valid entry type.'
   if (!['LIVE', 'SUBMISSION', 'HYBRID'].includes(input.mode)) errors.mode = 'Choose a valid event format.'

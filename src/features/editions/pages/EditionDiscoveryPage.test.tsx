@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_EDITION_FEATURE_FLAGS, type Edition } from '../types/edition'
 import { EditionDiscoveryPage } from './EditionDiscoveryPage'
+
+// Public-page tests represent an anonymous visitor.
+vi.mock('@/features/auth/hooks/useAuth', () => ({ useAuth: () => ({ session: { status: 'UNAUTHENTICATED' } }) }))
 
 function edition(overrides: Partial<Edition> = {}): Edition {
   return {

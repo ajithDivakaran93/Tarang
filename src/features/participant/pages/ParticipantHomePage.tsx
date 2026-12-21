@@ -7,7 +7,6 @@ import { membershipService } from '@/features/membership/services/membershipServ
 import { eventRegistrationService } from '@/features/registrations/services/eventRegistrationServiceInstance'
 import { eventService } from '@/features/events/services/eventServiceInstance'
 import { getGroupRoster } from '@/features/registrations/services/groupRosterService'
-import { ParticipantHero } from '../components/ParticipantHero'
 import { ParticipantDashboardContent } from '../components/ParticipantDashboardContent'
 import { buildParticipantDashboard } from '../services/participantDashboard'
 import type { Edition } from '@/features/editions/types/edition'
@@ -23,12 +22,12 @@ const primary = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-
 const secondary = 'inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline'
 
 export function ParticipantHomePage() {
-  const { session, logout } = useAuth()
+  const { session } = useAuth()
   if (session.status !== 'AUTHENTICATED') return null
-  return <Dashboard key={session.firebaseUser.uid} uid={session.firebaseUser.uid} name={session.globalUser.fullName ?? 'Participant'} mobile={session.globalUser.mobileE164} email={session.globalUser.email} onLogout={() => void logout()}/>
+  return <Dashboard key={session.firebaseUser.uid} uid={session.firebaseUser.uid} name={session.globalUser.fullName ?? 'Participant'}/>
 }
 
-function Dashboard({uid,name,mobile,email,onLogout}:{uid:string;name:string;mobile:string;email:string|null;onLogout:()=>void}) {
+function Dashboard({uid,name}:{uid:string;name:string}) {
   const [params,setParams] = useSearchParams()
   const selected = params.get('edition') ?? ''
   const [editions,setEditions] = useState<Edition[]>([])
@@ -49,9 +48,10 @@ function Dashboard({uid,name,mobile,email,onLogout}:{uid:string;name:string;mobi
   useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),15000);return ()=>window.clearInterval(timer)},[])
   const edition=editions.find(e=>e.id===selected) ?? (!selected ? editions.find(e=>e.status==='REGISTRATION_OPEN') ?? editions.find(e=>e.isFeatured) ?? editions[0] : undefined)
   return <div className="space-y-4 sm:space-y-6">
-    <ParticipantHero eyebrow="My dashboard" title={`Welcome, ${name}`} image="/media/tarang-stage.webp">
-      <details className="rounded-lg border border-white/30 bg-public-deep/80 px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-white">My profile</summary><div className="space-y-2 border-t border-white/20 py-3"><p className="break-words text-sm">{name} · {mobile}</p><p className="break-all text-sm text-white/90">{email ?? 'Email not provided'}</p><Button className="mt-2 w-full" variant="secondary" onClick={onLogout}>Sign out</Button></div></details>
-    </ParticipantHero>
+    <header className="rounded-xl bg-public-deep px-4 py-4 text-white sm:px-6">
+      {edition && <p className="text-sm font-semibold text-festival-cyan">{edition.name}</p>}
+      <h1 className="mt-1 break-words text-2xl font-bold sm:text-3xl">Welcome, {name}</h1>
+    </header>
     <div className="flex flex-wrap items-end gap-2 sm:gap-3 lg:max-w-2xl">
       <label className="min-w-0 flex-1 text-sm font-semibold text-primary">Festival edition
         <select className="mt-1 block min-h-12 w-full rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-text-primary" value={edition?.id ?? ''} onChange={e=>setParams({edition:e.target.value})}>

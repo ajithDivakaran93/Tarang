@@ -36,9 +36,9 @@ export function ManageGroupRoster({ editionId, registrationId }: { editionId: st
   if(loading) return <LoadingIndicator label="Loading group members"/>
   if(!roster && !error) return null
   return <Panel className="participant-accent-line space-y-4 p-4 sm:p-7">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Manage Members</h2>{roster && <span className="text-sm font-semibold text-text-secondary">{roster.complete ? 'Details complete · Verification pending' : 'Details incomplete'}</span>}</div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Manage Members</h2>{roster && <span className="text-sm font-semibold text-text-secondary">{roster.complete ? 'Details complete' : 'Details incomplete'}</span>}</div>
     {error && (roster ? <ToastFeedback tone="error" message={error} /> : <Alert tone="error">{error}</Alert>)}
-    {roster && <><GroupRosterEditor members={members} onChange={setMembers} minimum={roster.minParticipants} maximum={roster.maxParticipants} disabled={!roster.editable || saving}/>
+    {roster && <><p className="text-sm text-text-secondary">Member details do not block registration or fee review.</p><GroupRosterEditor members={members} onChange={setMembers} minimum={roster.minParticipants} maximum={roster.maxParticipants} disabled={!roster.editable || saving}/>
       {!roster.editable && <p className="text-sm text-text-secondary">Member details are read-only because the registration or editing window has closed.</p>}
       {roster.editable && <Button className="w-full sm:w-auto" disabled={saving || JSON.stringify(members) === JSON.stringify(roster.members)} isLoading={saving} onClick={() => void save()}>Save Group Details</Button>}
     </>}

@@ -27,7 +27,7 @@ describe('EditionDetailPage', () => {
     renderPage(edition())
     expect(await screen.findByRole('heading', { name: 'Configured Edition Title' })).toBeInTheDocument()
     expect(screen.getByText('Configured public edition subtitle.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Start registration' })).toHaveAttribute('href', '/editions/edition-a/register')
+    expect(screen.getByRole('link', { name: 'Explore & register' })).toHaveAttribute('href', '/editions/edition-a/events')
   })
 
   it('keeps unavailable editions non-sensitive', async () => {
@@ -38,7 +38,7 @@ describe('EditionDetailPage', () => {
   it('does not render a registration action for closed lifecycle states', async () => {
     renderPage(edition({ status: 'COMPLETED' }))
     expect(await screen.findByText('This edition has concluded')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Start registration' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Explore & register' })).not.toBeInTheDocument()
   })
 
   it('shows missing-date fallbacks and no registration action for a public draft', async () => {
@@ -57,6 +57,6 @@ describe('EditionDetailPage', () => {
     expect(screen.getAllByText('Dates to be announced')).toHaveLength(2)
     expect(screen.getByText('Registration dates to be announced')).toBeInTheDocument()
     expect(screen.getByText('Registration is not open yet')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Start registration' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Explore & register' })).not.toBeInTheDocument()
   })
 })
