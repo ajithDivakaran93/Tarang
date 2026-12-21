@@ -251,3 +251,5 @@ After validation and merge, deploy both existing single/bulk publication callabl
 
 ### Shared public event explorer rollout
 Hosting-only after PR validation and merge: npm run hosting:deploy:testing. Existing public test-programme Firestore rules from PR #47 must already be deployed. No new rules, Functions or schema changes. Verify logged-out Home and navigation, public explorer and details (no register CTA), open test edition, search/return and member explorer registration at mobile and desktop widths.
+
+Homepage category highlights are Hosting-only. After merge, verify three category links, empty/filter clear and details return, all-events CTA, and mobile/desktop sizing on the testing site. Existing test catalogue rules remain unchanged.

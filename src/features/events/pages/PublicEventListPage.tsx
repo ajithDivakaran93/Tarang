@@ -18,7 +18,7 @@ import { Panel } from '@/shared/ui/Panel'
 import { eventService } from '../services/eventServiceInstance'
 import { canEnterEventRegistration, eventRegistrationMessage, formatEventDateRange } from '../services/eventPresentation'
 import { DisciplineMark } from '../components/DisciplineMark'
-import { disciplineMotif, eventDiscipline, participationLabel } from '../services/eventCardPresentation'
+import { disciplineMotif, eventDiscipline, participationLabel, publicHighlightDiscipline, publicHighlightDisciplines } from '../services/eventCardPresentation'
 import { filterExplorerEvents, isActiveExplorerEntry, explorerSoloCount, eventFeeLabel } from '../services/eventExplorer'
 import type { FestivalEvent } from '../types/event'
 
@@ -40,7 +40,8 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
   const search = params.get('q') ?? ''
   const category = params.get('category') ?? 'ALL'
   const type = params.get('type') ?? 'ALL'
-  const hasFilters = Boolean(search || category !== 'ALL' || type !== 'ALL')
+  const discipline = browseOnly ? publicHighlightDiscipline(params.get('discipline')) : null
+  const hasFilters = Boolean(search || category !== 'ALL' || type !== 'ALL' || discipline)
   const [state, setState] = useState<'LOADING' | 'READY' | 'NOT_FOUND' | 'ERROR'>('LOADING')
   const [summary, setSummary] = useState<{ scope: string; joined: boolean; entries: EventRegistration[] } | null>(null)
   const [pendingEvent, setPendingEvent] = useState<string | null>(null)
@@ -56,6 +57,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
   function filter(key: string, value: string) {
     const next = new URLSearchParams(params)
     next.delete('view')
+    if (key === 'category') next.delete('discipline')
     if (!value || value === 'ALL') next.delete(key); else next.set(key, value)
     setParams(next, { replace: true })
   }
@@ -81,7 +83,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
   }, [editionId, uid, scope, state])
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 15000); return () => window.clearInterval(timer) }, [])
   const categories = useMemo(() => [...new Set(events.map((item) => item.category))].sort(), [events])
-  const visible = filterExplorerEvents(events, search, category, type)
+  const visible = filterExplorerEvents(events, search, category, type).filter(item => !discipline || disciplineMotif(item.category) === discipline)
   const cart = buildRegistrationCart(own?.entries ?? [], editionId, uid ?? '', now)
   if (state === 'LOADING') return <Panel className="p-10"><LoadingIndicator label="Loading events" /></Panel>
   if (state === 'NOT_FOUND') return <Alert tone="info">This edition is unavailable. <Link to="/auth" className="font-bold underline">Sign in</Link> if you have been invited.</Alert>
@@ -123,7 +125,8 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
           <label htmlFor="event-category" className="sr-only">Category</label><select id="event-category" value={category} onChange={(e) => filter('category', e.target.value)} className="min-h-11 w-full max-w-full rounded-lg border border-border bg-surface px-3 text-sm lg:w-44"><option value="ALL">All categories</option>{categories.map((item) => <option key={item}>{item}</option>)}</select>
         </div>
       </div>
-      <div className="flex min-h-11 items-center justify-between gap-2"><p aria-live="polite" className="text-sm text-text-secondary">{hasFilters ? visible.length + ' of ' + events.length : events.length} events</p>{hasFilters && <button type="button" onClick={() => { const next = new URLSearchParams(params); ['q','type','category','view'].forEach((key) => next.delete(key)); setParams(next, { replace: true }) }} className="min-h-11 text-sm font-semibold text-primary">Clear filters</button>}</div>
+      {discipline && <div className="flex flex-wrap items-center gap-2 text-sm"><span className="rounded-lg bg-primary/10 px-3 py-2 font-semibold text-primary">Category: {publicHighlightDisciplines[discipline]}</span><button type="button" className="min-h-11 font-semibold text-primary underline" onClick={() => filter('discipline', '')}>Show all categories</button></div>}
+      <div className="flex min-h-11 items-center justify-between gap-2"><p aria-live="polite" className="text-sm text-text-secondary">{hasFilters ? visible.length + ' of ' + events.length : events.length} events</p>{hasFilters && <button type="button" onClick={() => { const next = new URLSearchParams(params); ['q','type','category','view','discipline'].forEach((key) => next.delete(key)); setParams(next, { replace: true }) }} className="min-h-11 text-sm font-semibold text-primary">Clear filters</button>}</div>
     </section>
     {visible.length === 0 ? <Panel className="p-8 text-center">{events.length ? 'No matching events. Try another search or clear filters.' : 'Events will be announced soon.'}</Panel> : <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {visible.map((item) => {

@@ -15,6 +15,11 @@ export function disciplineMotif(category: string) {
   return 'festival'
 }
 
+export const publicHighlightDisciplines = { dance: 'Dance', music: 'Music', art: 'Fine Arts' } as const
+export function publicHighlightDiscipline(value: string | null): keyof typeof publicHighlightDisciplines | null {
+  return value === 'dance' || value === 'music' || value === 'art' ? value : null
+}
+
 export function participationLabel(event: Pick<FestivalEvent, 'type' | 'minParticipants' | 'maxParticipants'>) {
   if (event.type === 'INDIVIDUAL') return 'Solo'
   if (event.maxParticipants === null) return `Group · ${event.minParticipants}+ participants`

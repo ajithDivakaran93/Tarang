@@ -128,3 +128,25 @@ describe('shared public directory', () => {
     expect(await screen.findByRole('link', { name: 'Register for this event' })).toHaveAttribute('href', '/editions/edition-a/events/event-a/register')
   })
 })
+
+
+it('opens the chosen homepage discipline, preserves it through details and clears it to browse all events', async () => {
+  const user = userEvent.setup()
+  const items = [festivalEvent(), festivalEvent({ id: 'music', name: 'Solo Music', category: 'Music - Solo' }), festivalEvent({ id: 'art', name: 'Pencil Drawing', category: 'Fine Arts - Solo' })]
+  const reader = { discover: async () => ({ featuredEdition: edition, editions: [edition] }), getById: async () => edition }
+  render(publicSession(<MemoryRouter initialEntries={['/events?discipline=art']}><Routes>
+    <Route path="/events" element={<PublicEventDirectoryPage editionReader={reader} eventReader={{ listPublished: async () => items }} />} />
+    <Route path="/events/:editionId/:eventId" element={<PublicEventDetailPage browseOnly editionReader={reader} eventReader={{ getPublished: async (_edition, id) => items.find(item => item.id === id) ?? null }} />} />
+  </Routes></MemoryRouter>))
+  expect(await screen.findByRole('link', { name: 'View details: Pencil Drawing' })).toBeInTheDocument()
+  expect(screen.getByText('Category: Fine Arts')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'View details: Solo Music' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('link', { name: 'View details: Pencil Drawing' }))
+  expect(await screen.findByRole('heading', { name: 'Pencil Drawing' })).toBeInTheDocument()
+  await user.click(screen.getByRole('link', { name: 'Explore events' }))
+  expect(await screen.findByText('Category: Fine Arts')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Show all categories' }))
+  expect(screen.getByRole('link', { name: 'View details: Solo Music' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'View details: Classical Group Dance' })).toBeInTheDocument()
+  expect(screen.queryByText('Category: Fine Arts')).not.toBeInTheDocument()
+})
