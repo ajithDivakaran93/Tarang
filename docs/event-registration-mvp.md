@@ -152,3 +152,5 @@ The homepage reuses public edition discovery and the existing edition-scoped pub
 
 ### Read-only test programme preview
 For internal acceptance, the homepage additionally queries registration-open test editions and reads only their published events; direct list/detail use matching rules. Test banners distinguish preview data from official registration. isPublic and isFeatured stay false on test editions; existing grants are still mandatory for joining, registering and privileged access. Closing test registration removes the guest catalogue exception.
+
+The public directory replaces the separate homepage event showcase. /events reuses the existing list/card/filter component and /events/:editionId/:eventId reuses detail presentation in browse-only mode. Existing edition-specific list/detail and protected registration URLs remain intact. No registration actions for guests; membership read must succeed before member-specific actions appear.

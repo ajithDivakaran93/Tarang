@@ -14,7 +14,7 @@ export function SiteHeader() {
   const canVisitWorkspace = session.status === 'AUTHENTICATED'
   const isParticipantJourney = /^\/participant(?:\/|$)/.test(location.pathname) || /^\/editions\/[^/]+\/(?:events|register)(?:\/|$)/.test(location.pathname)
 
-  const isWorkspace = isParticipantJourney || /^\/company(?:\/|$)/.test(location.pathname)
+  const isWorkspace = isParticipantJourney || /^\/(?:company|events)(?:\/|$)/.test(location.pathname)
 
   useEffect(() => { setMenuOpen(false); setAccountOpen(false) }, [location.pathname, location.search])
 
@@ -26,8 +26,9 @@ export function SiteHeader() {
           <TarangLogo surface="dark" className="w-28 sm:w-40" imageClassName="max-h-12" />
         </Link>
 
-        <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
           <NavLink to="/" end className={navLinkClass}>Home</NavLink>
+          <NavLink to="/events" className={navLinkClass}>Explore Events</NavLink>
           <NavLink to="/editions" className={navLinkClass}>Editions</NavLink>
           {canVisitWorkspace ? (
             <><NavLink to="/participant" className={navLinkClass}>My Dashboard</NavLink><NavLink to="/company" className={navLinkClass}>Company Portal</NavLink></>
@@ -52,7 +53,7 @@ export function SiteHeader() {
           aria-controls="mobile-navigation"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           onClick={() => { setMenuOpen((open) => !open); setAccountOpen(false) }}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20 md:hidden"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20 lg:hidden"
         >
           <span aria-hidden="true" className="grid gap-1.5">
             <span className={`block h-0.5 w-5 bg-current transition-transform ${menuOpen ? 'translate-y-2 rotate-45' : ''}`} />
@@ -62,9 +63,10 @@ export function SiteHeader() {
         </button>
       </PageContainer>
 
-      <nav id="mobile-navigation" aria-label="Mobile navigation" hidden={!menuOpen} className="border-t border-white/10 px-4 py-4 md:hidden">
+      <nav id="mobile-navigation" aria-label="Mobile navigation" hidden={!menuOpen} className="border-t border-white/10 px-4 py-4 lg:hidden">
         <div className="mx-auto grid max-w-7xl gap-2">
           <NavLink to="/" end className={navLinkClass}>Home</NavLink>
+          <NavLink to="/events" className={navLinkClass}>Explore Events</NavLink>
           <NavLink to="/editions" className={navLinkClass}>Editions</NavLink>
           {canVisitWorkspace && <NavLink to="/company" className={navLinkClass}>Company Portal</NavLink>}
           <NavLink to={canVisitWorkspace ? '/participant' : '/auth'} className={({ isActive }) => `${navLinkClass({ isActive })} bg-action text-white hover:bg-action-hover`}>

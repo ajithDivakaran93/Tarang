@@ -27,6 +27,7 @@ import { AdminEventCreatePage } from '@/features/events/pages/AdminEventCreatePa
 import { AdminEventEditPage } from '@/features/events/pages/AdminEventEditPage'
 import { AdminEventListPage } from '@/features/events/pages/AdminEventListPage'
 import { PublicEventDetailPage } from '@/features/events/pages/PublicEventDetailPage'
+import { PublicEventDirectoryPage } from '@/features/events/pages/PublicEventDirectoryPage'
 import { PublicEventListPage } from '@/features/events/pages/PublicEventListPage'
 import { EventRegistrationPage } from '@/features/registrations/pages/EventRegistrationPage'
 import { EventRegistrationDetailPage } from '@/features/registrations/pages/EventRegistrationDetailPage'
@@ -45,6 +46,8 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<PublicHomePage />} />
+        <Route path="events" element={<PublicEventDirectoryPage />} />
+        <Route path="events/:editionId/:eventId" element={<PublicEventDetailPage browseOnly />} />
         <Route path="editions" element={<EditionDiscoveryPage />} />
         <Route path="editions/:editionId" element={<EditionDetailPage />} />
         <Route path="editions/:editionId/events" element={<PublicEventListPage />} />

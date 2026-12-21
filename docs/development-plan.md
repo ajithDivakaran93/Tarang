@@ -167,3 +167,8 @@ Validation: frontend lint/typecheck/build plus 262 tests passed; rules suite 50/
 UC-08/13/18: allow reviewed existing drafts to publish in REGISTRATION_OPEN, including bulk. Draft editing/import and published registration settings remain protected; no grant or registration changes. Branch fix/publish-events-during-registration; review and test-project deployment pending.
 
 Validation: 17/17 event administration emulator tests, focused direct-publication security test, frontend and Functions lint/typecheck/build passed. Full suites and hosted acceptance not rerun for this backend-only change.
+
+### Shared public event explorer
+UC-20/UC-19: replace the homepage event grid with an Explore Events link and compact introduction. The public /events directory selects a browsable edition (including open test editions) and reuses the existing card/filter explorer in view-only mode. Public detail routes preserve selection and filters. Joined participants continue using existing edition-specific routes. Hosted acceptance and deployment pending.
+
+Validation: 263/263 frontend tests; lint, repository typecheck and build passed. Two focused catalogue rules tests passed; no rules changes. Direct app-project typecheck has pre-existing errors reproduced on develop (one obsolete test error removed). Local visual verification attempted but Chromium executable missing; hosted acceptance at 375/768/1024/1440 pending.
