@@ -21,7 +21,7 @@ export function SiteHeader() {
   return (
     <header className={`${isParticipantJourney ? 'relative md:sticky md:top-0' : 'sticky top-0'} z-50 border-b border-white/10 bg-public-deep/95 text-white backdrop-blur-xl`}>
       <a href="#main-content" className="sr-only z-[60] rounded-lg bg-white px-4 py-3 font-bold text-public-purple focus:not-sr-only focus:absolute focus:left-4 focus:top-4">Skip to content</a>
-      <PageContainer width={isWorkspace ? 'workspace' : 'standard'} className={`flex items-center justify-between gap-4 ${isParticipantJourney ? 'min-h-16 py-2' : 'min-h-20 py-3'}`}>
+      <PageContainer width={isWorkspace ? 'workspace' : 'standard'} className={`flex items-center justify-between gap-4 ${(isParticipantJourney || location.pathname === '/') ? 'min-h-16 py-2' : 'min-h-20 py-3'}`}>
         <Link to="/" aria-label="Tarang home" className="shrink-0 rounded-lg focus-visible:outline-offset-4">
           <TarangLogo surface="dark" className="w-28 sm:w-40" imageClassName="max-h-12" />
         </Link>

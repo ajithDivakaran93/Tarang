@@ -8,7 +8,8 @@ import { FestivalImage } from '@/shared/ui/FestivalImage'
 import { LinkButton } from '@/shared/ui/LinkButton'
 import { PageContainer } from '@/shared/ui/PageContainer'
 import { HomeEventHighlights } from '../components/HomeEventHighlights'
-import { PublicSectionHeading } from '../components/PublicSectionHeading'
+import { useAuth } from '@/features/auth/hooks/useAuth'
+import { Link } from 'react-router-dom'
 
 interface FeaturedEditionReader {
   discover(): Promise<{ featuredEdition: Edition | null; editions: Edition[] }>
@@ -20,6 +21,7 @@ type FeaturedState =
   | { status: 'ERROR' }
 
 export function PublicHomePage({ service = publicEditionService }: { service?: FeaturedEditionReader }) {
+  const { session } = useAuth()
   const [featured, setFeatured] = useState<FeaturedState>({ status: 'LOADING' })
 
   useEffect(() => {
@@ -38,121 +40,78 @@ export function PublicHomePage({ service = publicEditionService }: { service?: F
     ? getRegistrationAvailability(featuredEdition.status) === 'OPEN'
     : false
 
+  const signedIn = session.status === 'AUTHENTICATED'
+
   return (
-    <div className="overflow-hidden bg-lavender">
-      <section className="relative isolate min-h-[43rem] overflow-hidden bg-public-deep text-white sm:min-h-[48rem] lg:min-h-[52rem]">
+    <div className="bg-public-deep text-white">
+      <section className="relative isolate overflow-hidden">
         <FestivalImage
           src="/media/tarang-hero.webp"
           alt="Classical dancer performing amid magenta and cyan festival lights"
           loading="eager"
           fetchPriority="high"
           frameClassName="absolute inset-0 h-full w-full"
-          className="h-full w-full object-cover object-[58%_center] sm:object-center"
+          className="object-[62%_center] sm:object-center"
         />
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(24,1,36,0.98)_0%,rgba(24,1,36,0.84)_42%,rgba(24,1,36,0.28)_72%,rgba(24,1,36,0.56)_100%)]" />
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-public-deep to-transparent" />
-        <div aria-hidden="true" className="festival-grid absolute inset-0 opacity-40 [mask-image:linear-gradient(to_right,black,transparent_65%)]" />
-
-        <PageContainer className="relative flex min-h-[43rem] flex-col justify-between py-14 sm:min-h-[48rem] sm:py-20 lg:min-h-[52rem] lg:py-24">
-          <div className="motion-enter max-w-4xl">
-            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.26em] text-festival-cyan"><span className="h-px w-10 bg-festival-cyan" />All-Kerala Techies Arts Festival</p>
-            <h1 className="mt-6 max-w-4xl text-5xl font-bold leading-[0.92] tracking-[-0.055em] sm:text-7xl lg:text-[6.7rem]">Where Kerala's tech community takes the <span className="text-accent">stage.</span></h1>
-            <p className="mt-7 max-w-2xl text-base leading-7 text-white/75 sm:text-lg">A recurring cultural festival where technology professionals meet through performance, creativity and community—one edition at a time.</p>
-            <div className="mt-9 flex flex-wrap gap-3">
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-public-deep/95 via-public-deep/70 to-public-deep/20" />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-public-deep to-transparent" />
+        <PageContainer className="relative flex min-h-[24rem] items-center py-14 sm:min-h-[29rem] sm:py-20 lg:min-h-[34rem]">
+          <div className="max-w-3xl">
+            <p className="text-xs font-bold uppercase tracking-[0.17em] text-festival-cyan">All-Kerala Techies Arts Festival</p>
+            <h1 className="mt-4 max-w-[12ch] text-[clamp(2.5rem,8vw,5.75rem)] font-bold leading-[1.02] tracking-[-0.05em]">Where talent takes the <span className="text-accent">stage.</span></h1>
+            <p className="mt-4 max-w-md text-base leading-7 text-white/85 sm:text-lg">Celebrating creativity, culture and the spirit of Kerala's tech community.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
               <LinkButton to="/events">Explore events</LinkButton>
-              <LinkButton to="/editions" variant={featuredEdition ? "inverse" : "primary"}>Explore public editions</LinkButton>
-              {featuredEdition && <LinkButton to={`/editions/${encodeURIComponent(featuredEdition.id)}`} variant="inverse">View featured edition</LinkButton>}
+              <LinkButton to={signedIn ? '/participant' : '/auth'} variant="inverse">{signedIn ? 'My dashboard' : 'Sign in'}</LinkButton>
             </div>
-          </div>
-
-          <div className="motion-enter-delay mt-16 grid gap-4 border-t border-white/20 pt-6 md:grid-cols-[1fr_auto] md:items-end">
-            <div aria-live="polite">
-              {featured.status === 'LOADING' && <p className="text-sm font-semibold text-white/60">Finding the featured public edition…</p>}
-              {featured.status === 'ERROR' && <p className="text-sm font-semibold text-white/60">Featured edition details are temporarily unavailable.</p>}
-              {featured.status === 'READY' && !featuredEdition && <p className="text-sm font-semibold text-white/60">No public edition is featured yet.</p>}
-              {featuredEdition && (
-                <div>
-                  <div className="flex flex-wrap items-center gap-3"><EditionStatusBadge status={featuredEdition.status} inverse /><span className="text-xs font-bold uppercase tracking-[0.2em] text-white/50">Featured public edition</span></div>
-                  <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{featuredEdition.branding.title ?? featuredEdition.name}</h2>
-                  <p className="mt-2 text-sm text-white/70">{formatDateRange(featuredEdition.startDate, featuredEdition.endDate)} · {registrationStatusMessage(featuredEdition)}</p>
-                </div>
-              )}
-            </div>
-            {featuredEdition && registrationOpen && (
-              <LinkButton to={`/editions/${encodeURIComponent(featuredEdition.id)}/register`} className="md:min-w-48">Start registration</LinkButton>
-            )}
           </div>
         </PageContainer>
       </section>
+
+      {featuredEdition && <PageContainer className="pb-5">
+        <section aria-label="Featured public edition" className="flex flex-wrap items-center justify-between gap-4 rounded-panel border border-white/15 bg-public-purple/70 p-4 sm:p-6">
+          <div className="min-w-0">
+            <EditionStatusBadge status={featuredEdition.status} inverse />
+            <h2 className="mt-2 break-words text-xl font-bold sm:text-2xl">{featuredEdition.branding.title ?? featuredEdition.name}</h2>
+            <p className="mt-1 text-sm leading-6 text-white/75">{formatDateRange(featuredEdition.startDate, featuredEdition.endDate)} · {registrationStatusMessage(featuredEdition)}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <LinkButton to={`/editions/${encodeURIComponent(featuredEdition.id)}`} variant="inverse">View featured edition</LinkButton>
+            {registrationOpen && <LinkButton to={`/editions/${encodeURIComponent(featuredEdition.id)}/register`}>Start registration</LinkButton>}
+          </div>
+        </section>
+      </PageContainer>}
 
       <HomeEventHighlights />
+      <PageContainer className="empty:hidden pb-8"><AuthorizedTestEditions surface="dark" /></PageContainer>
 
-      <PageContainer className="empty:hidden py-6"><AuthorizedTestEditions /></PageContainer>
-
-      <section className="bg-public-deep pb-20 text-white sm:pb-28">
+      <section className="py-8 sm:py-12" aria-labelledby="festival-gallery-title">
         <PageContainer>
-          <PublicSectionHeading eyebrow="A festival in motion" title="Rooted in culture. Alive with new energy." description="Tarang brings classical forms, contemporary performance and the technology community onto one shared stage." inverse />
-          <div className="mt-10 grid gap-4 lg:grid-cols-12 lg:grid-rows-2">
-            <article className="group relative min-h-80 overflow-hidden rounded-[1.75rem] lg:col-span-7 lg:row-span-2 lg:min-h-[38rem]">
-              <FestivalImage src="/media/tarang-stage.webp" alt="Tarang dancers performing with handheld drums on stage" loading="lazy" frameClassName="absolute inset-0 h-full" className="transition-transform duration-700 group-hover:scale-[1.02]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-public-deep via-public-deep/10 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8"><p className="text-xs font-bold uppercase tracking-[0.22em] text-festival-cyan">Main stage</p><h3 className="mt-2 text-3xl font-bold tracking-tight">Tradition, amplified.</h3></div>
-            </article>
-            <article className="group relative min-h-72 overflow-hidden rounded-[1.75rem] lg:col-span-5">
-              <FestivalImage src="/media/tarang-kathakali.webp" alt="Kathakali artist performing on a lamp-lit stage" loading="lazy" frameClassName="absolute inset-0 h-full" className="object-[center_35%] transition-transform duration-700 group-hover:scale-[1.02]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-public-deep/90 via-transparent to-transparent" />
-              <h3 className="absolute bottom-0 p-6 text-xl font-bold">Kerala's stories, centre stage.</h3>
-            </article>
-            <article className="group relative min-h-72 overflow-hidden rounded-[1.75rem] lg:col-span-5">
-              <FestivalImage src="/media/tarang-ensemble.webp" alt="Group performance by Tarang participants on a festival stage" loading="lazy" frameClassName="absolute inset-0 h-full" className="transition-transform duration-700 group-hover:scale-[1.02]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-public-deep/90 via-transparent to-transparent" />
-              <h3 className="absolute bottom-0 p-6 text-xl font-bold">A community that performs together.</h3>
-            </article>
+          <h2 id="festival-gallery-title" className="text-2xl font-bold tracking-tight sm:text-4xl">Rooted in culture. Alive with energy.</h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-white/75 sm:text-base">Kerala's traditions and today's talent, on one shared stage.</p>
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
+            <FestivalImage src="/media/tarang-stage.webp" alt="Tarang dancers performing with handheld drums on stage" loading="lazy" frameClassName="col-span-2 aspect-[2/1] rounded-xl sm:col-span-1 sm:aspect-[4/3]" />
+            <FestivalImage src="/media/tarang-kathakali.webp" alt="Kathakali artist performing on a lamp-lit stage" loading="lazy" frameClassName="aspect-[4/3] rounded-xl" className="object-[center_35%]" />
+            <FestivalImage src="/media/tarang-ensemble.webp" alt="Group performance by Tarang participants on a festival stage" loading="lazy" frameClassName="aspect-[4/3] rounded-xl" />
           </div>
         </PageContainer>
       </section>
 
-      <section className="py-20 sm:py-28">
+      <section aria-labelledby="festival-editions-title" className="py-8 sm:py-12">
         <PageContainer>
-          <PublicSectionHeading
-            eyebrow="Every edition is its own chapter"
-            title="Discover what is live, what is next, and what came before."
-            description="Edition dates, public visibility and registration availability always come from the configured Tarang edition—not from hardcoded campaign assumptions."
-            action={<LinkButton to="/editions" variant="secondary">Browse all editions</LinkButton>}
-          />
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {otherEditions.length > 0 ? otherEditions.map((edition, index) => (
-              <article key={edition.id} className="border-t border-primary/20 pt-5">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-bold text-action">{String(index + 1).padStart(2, '0')}</span>
-                  <EditionStatusBadge status={edition.status} />
-                </div>
-                <h3 className="mt-8 text-2xl font-bold tracking-tight text-text-primary">{edition.branding.title ?? edition.name}</h3>
-                <p className="mt-3 text-sm leading-6 text-text-secondary">{formatDateRange(edition.startDate, edition.endDate)}</p>
-                <LinkButton to={`/editions/${encodeURIComponent(edition.id)}`} variant="secondary" className="mt-6 w-full">View edition</LinkButton>
-              </article>
-            )) : (
-              <div className="md:col-span-3 rounded-[1.5rem] border border-primary/10 bg-surface px-6 py-8 text-center shadow-panel">
-                <h3 className="text-xl font-bold text-text-primary">The public edition archive is growing.</h3>
-                <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-text-secondary">Only editions explicitly published by Tarang organizers appear here. Browse the edition directory for the latest available chapter.</p>
-              </div>
-            )}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-6">
+            <h2 id="festival-editions-title" className="text-2xl font-bold tracking-tight sm:text-3xl">Festival editions</h2>
+            <Link to="/editions" className="inline-flex min-h-11 items-center text-sm font-bold text-festival-cyan hover:underline">Explore public editions</Link>
           </div>
-        </PageContainer>
-      </section>
-
-      <section className="pb-20 sm:pb-28">
-        <PageContainer>
-          <div className="relative overflow-hidden rounded-[2rem] bg-public-purple px-6 py-10 text-white shadow-festival sm:px-10 sm:py-14 lg:px-16">
-            <div aria-hidden="true" className="festival-noise absolute inset-0" />
-            <div className="relative grid gap-10 lg:grid-cols-[1fr_0.72fr] lg:items-end">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-festival-cyan">Partnerships</p>
-                <h2 className="mt-4 max-w-3xl text-4xl font-bold leading-[1.02] tracking-[-0.04em] sm:text-5xl">Help culture and community take the stage.</h2>
-              </div>
-              <p className="text-sm leading-7 text-white/70">Tarang's official sponsorship programme is managed by its organizers. Partner identities, packages and endorsements will appear only when approved and configured—never as fabricated placeholder content.</p>
-            </div>
-          </div>
+          {featured.status === 'ERROR' && <p role="status" className="mt-2 text-sm text-white/75">Edition details are temporarily unavailable.</p>}
+          {otherEditions.length > 0 && <div className="mt-4 grid gap-3 md:grid-cols-3">{otherEditions.map(edition => (
+            <article key={edition.id} className="rounded-xl border border-white/15 bg-public-purple/60 p-4">
+              <EditionStatusBadge status={edition.status} inverse />
+              <h3 className="mt-3 break-words text-xl font-bold">{edition.branding.title ?? edition.name}</h3>
+              <p className="mt-2 text-sm text-white/75">{formatDateRange(edition.startDate, edition.endDate)}</p>
+              <LinkButton to={`/editions/${encodeURIComponent(edition.id)}`} variant="inverse" className="mt-4">View edition</LinkButton>
+            </article>
+          ))}</div>}
         </PageContainer>
       </section>
     </div>

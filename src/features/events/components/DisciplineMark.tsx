@@ -1,9 +1,9 @@
 import { disciplineMotif } from '../services/eventCardPresentation'
 
 /** Abstract discipline marks, not event photography or the Tarang logo. */
-export function DisciplineMark({ category }: { category: string }) {
+export function DisciplineMark({ category, className = 'bg-primary/5 text-primary' }: { category: string; className?: string }) {
   const motif = disciplineMotif(category)
-  return <span aria-hidden="true" className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/5 text-primary">
+  return <span aria-hidden="true" className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl ${className}`}>
     <svg viewBox="0 0 48 48" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
       {motif === 'music' ? <><path d="M18 34V13l19-4v21M18 18l19-4"/><ellipse cx="12.5" cy="34" rx="5.5" ry="4"/><ellipse cx="31.5" cy="30" rx="5.5" ry="4"/></> :
        motif === 'dance' ? <><circle cx="25" cy="9" r="3"/><path d="M25 14c-7 5-12 7-17 3m17-3c5 6 9 6 15 1M24 15l-4 12 11 4 6 9M20 27l-9 12M15 29c-4-1-6-4-7-8M30 22c5 2 7 5 7 8"/></> :

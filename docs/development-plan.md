@@ -177,3 +177,8 @@ Validation: 263/263 frontend tests; lint, repository typecheck and build passed.
 UC-20: visual Dance, Music and Fine Arts links use approved existing festival imagery and navigate to the view-only shared explorer with mapped category filters. No homepage event list and no backend changes. Review/deployment/hosted acceptance pending.
 
 Validation: 264/264 frontend tests, lint, configured typecheck and build passed; two focused public catalogue rules tests passed. Local Chromium executable unavailable; visual acceptance at target widths remains pending. Existing photos are reused as ambience, not category-specific event photos.
+
+### Compact dark festival homepage
+Branch `feature/compact-dark-festival-home`, UC-20: retain approved hero photo, shorten the hero and homepage header, simplify category navigation with existing discipline marks, present authorized test editions on a dark surface and compact the gallery, edition discovery and footer. Remove unconfigured partnership and archive placeholders. Existing catalogue, edition discovery, authorization and registration behavior are preserved. No Firebase changes; Hosting-only rollout after review. Approved season-neutral logo and category-specific photography remain asset follow-ups. Hosted visual acceptance at 375/768/1024/1440 pending.
+
+Validation: 268/268 frontend tests plus 2 focused footer tests, lint, configured typecheck and build passed. No security-rule or Functions changes; those suites were not rerun. Existing bundle-size warning remains. Local Chromium binary is unavailable, so target-width visual acceptance is pending.
