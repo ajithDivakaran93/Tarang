@@ -8,10 +8,11 @@ import { FestivalImage } from '@/shared/ui/FestivalImage'
 import { LinkButton } from '@/shared/ui/LinkButton'
 import { PageContainer } from '@/shared/ui/PageContainer'
 import { PublicSectionHeading } from '../components/PublicSectionHeading'
+import { isBrowsableProgramme } from '@/features/editions/services/PublicEditionService'
 import { PublicEventShowcase, type PublicEventReader } from '../components/PublicEventShowcase'
 
 interface FeaturedEditionReader {
-  discover(): Promise<{ featuredEdition: Edition | null; editions: Edition[] }>
+  discover(includeTestProgrammes?: boolean): Promise<{ featuredEdition: Edition | null; editions: Edition[] }>
 }
 
 type FeaturedState =
@@ -24,7 +25,7 @@ export function PublicHomePage({ service = publicEditionService, eventReader }: 
 
   useEffect(() => {
     let active = true
-    void service.discover()
+    void service.discover(true)
       .then((discovery) => active && setFeatured({ status: 'READY', ...discovery }))
       .catch(() => active && setFeatured({ status: 'ERROR' }))
     return () => { active = false }
@@ -59,7 +60,7 @@ export function PublicHomePage({ service = publicEditionService, eventReader }: 
             <h1 className="mt-6 max-w-4xl text-5xl font-bold leading-[0.92] tracking-[-0.055em] sm:text-7xl lg:text-[6.7rem]">Where Kerala's tech community takes the <span className="text-accent">stage.</span></h1>
             <p className="mt-7 max-w-2xl text-base leading-7 text-white/75 sm:text-lg">A recurring cultural festival where technology professionals meet through performance, creativity and community—one edition at a time.</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              {featured.status === 'READY' && featured.editions.some(edition => edition.isPublic && !edition.isTest) && <a href="#festival-events" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action px-5 py-3 text-sm font-bold text-white hover:bg-action-hover">Explore events</a>}
+              {featured.status === 'READY' && featured.editions.some(isBrowsableProgramme) && <a href="#festival-events" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action px-5 py-3 text-sm font-bold text-white hover:bg-action-hover">Explore events</a>}
               <LinkButton to="/editions" variant={featuredEdition ? "inverse" : "primary"}>Explore public editions</LinkButton>
               {featuredEdition && <LinkButton to={`/editions/${encodeURIComponent(featuredEdition.id)}`} variant="inverse">View featured edition</LinkButton>}
             </div>

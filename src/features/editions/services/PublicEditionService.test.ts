@@ -28,6 +28,7 @@ function edition(overrides: Partial<Edition> = {}): Edition {
 function repository(items: Edition[]): PublicEditionRepository {
   return {
     listPublic: async () => items,
+    listTestProgrammes: async () => items,
     getPublicById: async (id) => items.find((item) => item.id === id) ?? null,
   }
 }
@@ -39,6 +40,16 @@ describe('PublicEditionService', () => {
       edition({ id: 'private-edition', isPublic: false }),
     ]))
     await expect(service.discover()).resolves.toMatchObject({ editions: [{ id: 'edition-a' }] })
+  })
+
+  it('includes open test programmes only when explicitly requested, never featuring them', async () => {
+    const openTest = edition({ id: 'open-test', isPublic: false, isTest: true })
+    const draftTest = edition({ id: 'draft-test', isPublic: false, isTest: true, status: 'DRAFT' })
+    const service = new PublicEditionService(repository([edition(), openTest, draftTest]))
+    expect((await service.discover()).editions.map(item => item.id)).toEqual(['edition-a'])
+    const result = await service.discover(true)
+    expect(result.editions.map(item => item.id)).toEqual(['edition-a', 'open-test'])
+    expect(result.featuredEdition).toBeNull()
   })
 
   it('selects the first explicitly featured public edition', async () => {
@@ -71,7 +82,7 @@ describe('PublicEditionService', () => {
 
   it('rejects invalid document IDs without reading Firestore', async () => {
     const getPublicById = vi.fn<PublicEditionRepository['getPublicById']>()
-    const service = new PublicEditionService({ listPublic: async () => [], getPublicById })
+    const service = new PublicEditionService({ listPublic: async () => [], listTestProgrammes: async () => [], getPublicById })
     await expect(service.getById('../private')).resolves.toBeNull()
     await expect(service.getById(' invalid ')).resolves.toBeNull()
     expect(getPublicById).not.toHaveBeenCalled()

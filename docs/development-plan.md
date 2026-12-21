@@ -157,3 +157,8 @@ Feature branch `feature/participant-portal-refinement`: compact itemized Registr
 
 ### Public homepage event showcase (2026-12-21)
 Feature branch `feature/public-home-event-showcase`: anonymous homepage visitors can explore published events from public editions, with search, discipline and entry-type filters, progressive display and event-detail links. Read-only; private test editions and unpublished events excluded. Implementation pending PR review, automated results and hosted visual acceptance.
+
+### Public test programme browsing (internal acceptance)
+Branch `fix/public-test-event-showcase`: UC-19/UC-20 amended to allow anonymous read-only browsing of published events in registration-open test editions without changing tester grants, participant data or registration guards. Testing-project rules and Hosting rollout plus anonymous/revoked/authorized browser checks pending.
+
+Validation: frontend lint/typecheck/build plus 262 tests passed; rules suite 50/55 (same five existing missing-parent-edition fixture failures); expanded test programme and grant-revocation regression passed independently. Hosted responsive and callable acceptance not run.

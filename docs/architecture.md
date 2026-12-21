@@ -111,3 +111,5 @@ The canonical client route is `/admin/editions/:editionId/registrations?event=..
 
 ### Admin stabilization
 Tester access accepts the original UID or an exact verified mobile lookup through the existing trusted callable; the grant still uses the UID. Admin company account list optionally returns requesterName. No new collections or indexes; mobile lookup uses the single-field mobileE164 index. Registration presentation excludes expired payment as well as expired registration status; stored state machine unchanged.
+
+For internal acceptance, Home alone opts into a separate edition query constrained by isTest == true and status == REGISTRATION_OPEN. The ordinary public discovery and authorized tester dashboard services remain unchanged. Published event reads reuse the edition-scoped repository; no new collection or mutation path.

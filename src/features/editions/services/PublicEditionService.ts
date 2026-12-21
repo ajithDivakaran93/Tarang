@@ -26,14 +26,25 @@ export function isValidEditionDocumentId(id: string) {
     && !/[/\s]/.test(id)
 }
 
+export function isPublicTestProgramme(edition: Edition) {
+  return edition.isTest === true && edition.status === 'REGISTRATION_OPEN'
+}
+
+export function isBrowsableProgramme(edition: Edition) {
+  return (edition.isPublic && !edition.isTest) || isPublicTestProgramme(edition)
+}
+
 export class PublicEditionService {
   constructor(private readonly repository: PublicEditionRepository) {}
 
-  async discover(): Promise<PublicEditionDiscovery> {
+  async discover(includeTestProgrammes = false): Promise<PublicEditionDiscovery> {
     const editions = (await this.repository.listPublic())
-      .filter((edition) => edition.isPublic)
+      .filter((edition) => edition.isPublic && !edition.isTest)
       .sort(publicEditionSort)
-    return { featuredEdition: selectFeaturedEdition(editions), editions }
+    const tests = includeTestProgrammes
+      ? (await this.repository.listTestProgrammes()).filter(isPublicTestProgramme).sort(publicEditionSort)
+      : []
+    return { featuredEdition: selectFeaturedEdition(editions), editions: [...editions, ...tests] }
   }
 
   async getById(id: string) {

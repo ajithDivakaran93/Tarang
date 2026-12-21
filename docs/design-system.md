@@ -114,3 +114,5 @@ Use compact itemized rows with stable right-aligned amounts, single total below 
 
 ### Public homepage programme
 Place the event showcase immediately after the hero, linked from its Explore events CTA. Use the existing semantic discipline marks, subtle category colour, clear event titles, entry type and fee, and responsive grid with compact filters. Display only published data; never fabricate competition photos or event descriptions. Keep existing organizer-approved photographs in the surrounding festival story.
+
+For the internal preview, the programme selector labels test editions, and Home/catalogue/detail show a clear testing-only notice; do not promote them as official featured editions.

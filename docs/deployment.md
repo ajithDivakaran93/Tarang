@@ -242,3 +242,6 @@ Hosting-only after frontend lint, typecheck, unit tests and build pass, and chec
 
 ### Homepage public programme
 Hosting-only rollout after frontend lint, typecheck, tests and build. Existing public edition and published-event rules must already be deployed. Verify signed-out homepage, multiple public editions, draft/private/test exclusion, filters and details at 375/768/1024/1440px. Confirm registration still requires login. No Functions, rules, indexes, data or visibility flags are changed by this feature.
+
+### Public test programme preview rollout
+Testing project only: deploy reviewed Firestore rules first (`npx firebase deploy --only firestore:rules --project tarang-website`), then `npm run hosting:deploy:testing`. No Functions, index or data migration required. Confirm registration-open test editions are appropriate to expose (full published event and edition metadata, including test fees), then verify logged-out Home, catalogue and detail; drafts/private records denied, non-granted/revoked participants cannot join, granted testers can join. Close test registration to remove anonymous visibility. Do not deploy this rules exception to production without a separate review.
