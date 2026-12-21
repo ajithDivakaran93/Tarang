@@ -372,3 +372,9 @@ input {
   .admin-event-table tr:has(td[data-label="Select draft"]:not(:empty)) td[data-label="Event"] { padding-right: 3rem; }
   .admin-registration-table td[data-label="Company"] { grid-column: 1 / -1; }
 }
+
+/* Reserve space for the participant-only mobile navigation. */
+@media (max-width: 767px) {
+  #main-content:has(.participant-nav) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  #main-content:has(.participant-nav) + footer { display: none; }
+}

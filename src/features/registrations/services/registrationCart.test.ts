@@ -22,6 +22,12 @@ describe('participant registration cart', () => {
     const items = [entry(), entry({ id: 'entry-b', type: 'GROUP', amountPaise: 50000 })]
     expect(buildRegistrationCart(items, 'edition-a', 'user-a', now)).toEqual({ entries: items, totalAmountPaise: 75000 })
   })
+  it('removes withdrawn fees and counts without requiring group roster verification', () => {
+    const group = entry({ id: 'group', type: 'GROUP', amountPaise: 200 })
+    const solo = entry()
+    expect(buildRegistrationCart([group, solo], 'edition-a', 'user-a', now).totalAmountPaise).toBe(25200)
+    expect(buildRegistrationCart([group, { ...solo, status: 'CANCELLED' }], 'edition-a', 'user-a', now)).toEqual({ entries: [group], totalAmountPaise: 200 })
+  })
   it('excludes expired, terminal, free, assigned-order and consent-pending entries', () => {
     const items = [
       entry({ expiresAt: now }), entry({ expiresAt: null }), entry({ status: 'CONFIRMED' }),

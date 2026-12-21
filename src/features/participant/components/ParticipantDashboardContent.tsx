@@ -1,3 +1,4 @@
+import { formatRegistrationDeadline } from '@/features/registrations/services/registrationDeadline'
 import { Link } from 'react-router-dom'
 import type { Edition } from '@/features/editions/types/edition'
 import type { EditionMembership } from '@/features/membership/types/membership'
@@ -63,7 +64,7 @@ export function ParticipantDashboardContent({ edition, membership, data, events,
         {data.active.map(entry => <li key={entry.id} className="xl:border-b xl:border-border">
           <Link to={participant + '/registrations/' + encodeURIComponent(entry.id)} className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-lg py-3 hover:bg-primary/5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
             <DisciplineMark category={eventById.get(entry.eventId)?.category ?? ''} />
-            <div className="min-w-0 flex-1"><p className="break-words font-bold leading-snug text-primary">{entry.eventNameSnapshot}</p><p className="mt-1 text-xs leading-relaxed text-text-secondary">{entry.type === 'GROUP' ? 'Group' : 'Solo'}{entry.origin === 'COMPANY' ? ' · Company entry' : ''}{rosters[entry.id] === 'incomplete' ? ' · Member details incomplete' : rosters[entry.id] === 'complete' ? ' · Details complete, verification pending' : ''}</p></div>
+            <div className="min-w-0 flex-1"><p className="break-words font-bold leading-snug text-primary">{entry.eventNameSnapshot}</p><p className="mt-1 text-xs leading-relaxed text-text-secondary">{entry.type === 'GROUP' ? 'Group' : 'Solo'}{entry.origin === 'COMPANY' ? ' · Company entry' : ''}{rosters[entry.id] === 'incomplete' ? ' · Member details incomplete' : rosters[entry.id] === 'complete' ? ' · Member details complete' : ''}</p></div>
             <div className="col-start-2 min-w-0 sm:col-start-3"><RegistrationStatusBadge status={entry.status}/></div>
           </Link>
         </li>)}
@@ -73,7 +74,7 @@ export function ParticipantDashboardContent({ edition, membership, data, events,
 
     <div className="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
     {(incomplete.length > 0 || data.invitations.length > 0 || rosterUnknown) && <section aria-labelledby="dashboard-actions" className="participant-section p-4 sm:p-6">
-      <h2 id="dashboard-actions" className="text-xl font-bold text-primary">Action required</h2>
+      <h2 id="dashboard-actions" className="text-xl font-bold text-primary">Member details & invitations</h2>
       <div className="mt-2 divide-y divide-border">
         {incomplete.map(entry => <Link key={entry.id} className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-3 text-sm" to={participant + '/registrations/' + encodeURIComponent(entry.id)}><span className="font-semibold">{entry.eventNameSnapshot}</span><span className="font-bold text-action">Manage members</span></Link>)}
         {data.invitations.map(entry => <Link key={entry.id} className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-3 text-sm" to={participant + '/registrations/' + encodeURIComponent(entry.id)}><span className="font-semibold">{entry.eventNameSnapshot}</span><span className="font-bold text-action">Respond to invitation</span></Link>)}
@@ -92,8 +93,8 @@ export function ParticipantDashboardContent({ edition, membership, data, events,
 
     <section aria-labelledby="dashboard-fees" className="participant-section overflow-hidden">
       <div className="px-4 py-4 sm:px-6 sm:py-5"><h2 id="dashboard-fees" className="text-xl font-bold tracking-tight text-primary">Registration fees</h2><div className="mt-3 flex flex-wrap items-baseline justify-between gap-2"><p className="text-sm font-semibold text-text-secondary">Total pending payment</p><p className="text-3xl font-bold tabular-nums tracking-tight text-primary">{money.format(data.payable.totalAmountPaise / 100)}</p></div><p className="mt-1 text-sm text-text-secondary">{data.payable.entries.length} self-paid {data.payable.entries.length === 1 ? 'entry' : 'entries'} awaiting payment.</p>
-      {data.earliestDeadline && <p className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm font-semibold text-warning">Next deadline: {date.format(data.earliestDeadline)} IST</p>}<p className="mt-3 text-xs text-text-secondary">Online payment is not available yet.</p></div>
-      <div className="participant-ticket-divider px-4 py-4 sm:px-6"><Link className={quiet + ' w-full sm:w-auto'} to={participant + '/cart'}>Registration Summary</Link></div>
+      {data.earliestDeadline && <p className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm font-semibold text-warning">Next deadline: {formatRegistrationDeadline(data.earliestDeadline)}</p>}<p className="mt-3 text-xs text-text-secondary">Online payment is not available yet.</p></div>
+      <div className="participant-ticket-divider px-4 py-4 sm:px-6"><Link className={quiet + ' w-full sm:w-auto'} to={participant + '/cart'}>Registration Fees</Link></div>
     </section>
   </div>
 }

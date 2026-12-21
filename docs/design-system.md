@@ -108,3 +108,6 @@ Public editorial pages retain their standard reading measure. Admin, participant
 ### Compact edition-first admin navigation
 
 The three primary destinations are Overview, Editions and Companies (Company Master). Registrations appears only in edition context alongside Settings, Events, Company requests and Company accounts. Mobile primary navigation fits one three-column row; the compact branded header groups portal switching and sign-out in an Account disclosure. The edition list prioritizes its heading, Create edition action and records; mobile edition rows omit the redundant Edition label and place Open edition beside visibility. Preserve 44px touch targets and the supplied brand artwork.
+
+### Participant fee and account presentation
+Use compact itemized rows with stable right-aligned amounts, single total below entries, IST dates, and a secondary withdraw action opening a native modal with named event and safe cancel. Use a fixed mobile edition navigation with safe-area clearance and inline desktop navigation. The account menu owns profile display and sign out; do not expand the welcome banner or imply a new profile update capability. Keep current semantic festival tokens.

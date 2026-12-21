@@ -35,7 +35,7 @@ describe('participant festival dashboard', () => {
     expect(within(nav).getByRole('link',{name:'My Dashboard'})).toHaveAttribute('aria-current','page')
     expect(within(nav).getByRole('link',{name:'Explore events'})).toHaveAttribute('href','/editions/edition-a/events')
     expect(within(nav).getByRole('link',{name:'My Registrations (0)'})).toHaveAttribute('href','/participant/editions/edition-a/events')
-    expect(within(nav).getByRole('link',{name:'Registration Summary (0)'})).toHaveAttribute('href','/participant/editions/edition-a/cart')
+    expect(within(nav).getByRole('link',{name:'Registration Fees (0)'})).toHaveAttribute('href','/participant/editions/edition-a/cart')
     expect(screen.getByText('No active registrations yet.')).toBeInTheDocument()
     expect(screen.queryByText(/Action required/)).not.toBeInTheDocument()
     expect(nav).not.toHaveTextContent(/[←→]/)

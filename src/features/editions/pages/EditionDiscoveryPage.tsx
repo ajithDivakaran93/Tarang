@@ -29,15 +29,9 @@ export function EditionDiscoveryPage({ service = publicEditionService }: { servi
   }, [service])
 
   return (
-    <div className="space-y-10 sm:space-y-14">
-      <header className="relative overflow-hidden rounded-[2rem] bg-public-purple px-6 py-10 text-white shadow-festival sm:px-10 sm:py-14 lg:px-14 lg:py-16">
-        <div aria-hidden="true" className="festival-noise absolute inset-0" />
-        <div aria-hidden="true" className="festival-grid absolute inset-0 opacity-50 [mask-image:linear-gradient(to_right,black,transparent)]" />
-        <div className="relative max-w-4xl">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-festival-cyan">Festival editions</p>
-          <h1 className="mt-4 text-4xl font-bold leading-[0.98] tracking-[-0.045em] sm:text-5xl lg:text-6xl">Every edition opens a new stage.</h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-white/70 sm:text-lg">Explore public Tarang editions, actual festival dates and lifecycle-based registration availability across Kerala's technology community.</p>
-        </div>
+    <div className="space-y-5 sm:space-y-8">
+      <header className="rounded-xl bg-public-purple px-5 py-5 text-white sm:px-8">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Festival editions</h1>
       </header>
 
       <AuthorizedTestEditions />
