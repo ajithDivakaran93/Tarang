@@ -347,6 +347,17 @@ describe('edition event security rules', () => {
     await assertFails(getDocs(collection(database, 'editions', 'public-edition', 'events')))
   })
 
+  it('denies direct publication even to client admins during open registration', async () => {
+    await environment.withSecurityRulesDisabled(async context => {
+      const db = context.firestore()
+      await setDoc(doc(db, 'editions', 'open-edition'), editionDocument('open-edition', { isPublic: true, status: 'REGISTRATION_OPEN' }))
+      await setDoc(doc(db, 'editions', 'open-edition', 'events', 'draft-event'), eventDocument('open-edition', 'draft-event', { status: 'DRAFT', publishedAt: null }))
+    })
+    await assertFails(updateDoc(doc(adminDb(), 'editions', 'open-edition', 'events', 'draft-event'), { status: 'PUBLISHED', publishedAt: serverTimestamp(), updatedAt: serverTimestamp() }))
+    const guest = environment.unauthenticatedContext().firestore()
+    await assertFails(getDoc(doc(guest, 'editions', 'open-edition', 'events', 'draft-event')))
+  })
+
   it('allows admins to read event configuration but denies all direct writes', async () => {
     await seedFoundationData()
     await seedEventData()

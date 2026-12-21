@@ -162,3 +162,8 @@ Feature branch `feature/public-home-event-showcase`: anonymous homepage visitors
 Branch `fix/public-test-event-showcase`: UC-19/UC-20 amended to allow anonymous read-only browsing of published events in registration-open test editions without changing tester grants, participant data or registration guards. Testing-project rules and Hosting rollout plus anonymous/revoked/authorized browser checks pending.
 
 Validation: frontend lint/typecheck/build plus 262 tests passed; rules suite 50/55 (same five existing missing-parent-edition fixture failures); expanded test programme and grant-revocation regression passed independently. Hosted responsive and callable acceptance not run.
+
+### Open-registration event publication fix
+UC-08/13/18: allow reviewed existing drafts to publish in REGISTRATION_OPEN, including bulk. Draft editing/import and published registration settings remain protected; no grant or registration changes. Branch fix/publish-events-during-registration; review and test-project deployment pending.
+
+Validation: 17/17 event administration emulator tests, focused direct-publication security test, frontend and Functions lint/typecheck/build passed. Full suites and hosted acceptance not rerun for this backend-only change.

@@ -245,3 +245,6 @@ Hosting-only rollout after frontend lint, typecheck, tests and build. Existing p
 
 ### Public test programme preview rollout
 Testing project only: deploy reviewed Firestore rules first (`npx firebase deploy --only firestore:rules --project tarang-website`), then `npm run hosting:deploy:testing`. No Functions, index or data migration required. Confirm registration-open test editions are appropriate to expose (full published event and edition metadata, including test fees), then verify logged-out Home, catalogue and detail; drafts/private records denied, non-granted/revoked participants cannot join, granted testers can join. Close test registration to remove anonymous visibility. Do not deploy this rules exception to production without a separate review.
+
+### Additional event publication during registration
+After validation and merge, deploy both existing single/bulk publication callables to testing: `npx firebase deploy --only "functions:publishEditionEvent,functions:publishBulkEvents" --project tarang-website`. No Hosting, rules, index or migration changes are required. In an open test edition publish reviewed drafts, refresh guest catalogue, verify existing entries unchanged and invalid/closed publication rejected.
