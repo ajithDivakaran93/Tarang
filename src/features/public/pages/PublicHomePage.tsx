@@ -7,6 +7,7 @@ import { EditionStatusBadge } from '@/features/editions/components/EditionStatus
 import { FestivalImage } from '@/shared/ui/FestivalImage'
 import { LinkButton } from '@/shared/ui/LinkButton'
 import { PageContainer } from '@/shared/ui/PageContainer'
+import { HomeEventHighlights } from '../components/HomeEventHighlights'
 import { PublicSectionHeading } from '../components/PublicSectionHeading'
 
 interface FeaturedEditionReader {
@@ -84,15 +85,7 @@ export function PublicHomePage({ service = publicEditionService }: { service?: F
         </PageContainer>
       </section>
 
-      <section className="bg-lavender py-10 sm:py-14" aria-labelledby="explore-programme-heading">
-        <PageContainer className="grid items-center gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <div>
-            <h2 id="explore-programme-heading" className="text-3xl font-bold tracking-tight text-primary sm:text-4xl">Find your stage.</h2>
-            <p className="mt-2 max-w-xl text-text-secondary">Discover the festival programme, competition guidelines and entry fees.</p>
-          </div>
-          <LinkButton to="/events" className="w-full sm:w-auto">Explore all events</LinkButton>
-        </PageContainer>
-      </section>
+      <HomeEventHighlights />
 
       <PageContainer className="empty:hidden py-6"><AuthorizedTestEditions /></PageContainer>
 

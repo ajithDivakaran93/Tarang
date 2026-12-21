@@ -33,7 +33,7 @@ export function PublicEventDirectoryPage({ editionReader = publicEditionService,
   return <div className="space-y-4">
     {editions.length > 1 && <label className="flex flex-wrap items-center gap-3 text-sm font-semibold text-text-primary">
       Festival edition
-      <select value={selected.id} onChange={event => setParams({ edition: event.target.value })} className="min-h-11 min-w-0 max-w-full rounded-lg border border-border bg-surface px-3">
+      <select value={selected.id} onChange={event => { const next = new URLSearchParams(); next.set('edition', event.target.value); const discipline = params.get('discipline'); if (discipline) next.set('discipline', discipline); setParams(next) }} className="min-h-11 min-w-0 max-w-full rounded-lg border border-border bg-surface px-3">
         {editions.map(item => <option key={item.id} value={item.id}>{item.branding.title ?? item.name}{item.isTest ? ' (Test edition)' : ''}</option>)}
       </select>
     </label>}

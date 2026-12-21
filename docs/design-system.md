@@ -118,3 +118,6 @@ Place the event showcase immediately after the hero, linked from its Explore eve
 For the internal preview, the programme selector labels test editions, and Home/catalogue/detail show a clear testing-only notice; do not promote them as official featured editions.
 
 Public event discovery now uses a compact homepage introduction and direct Explore Events CTA in hero/navigation. Avoid duplicate event cards on Home. Reuse the existing event grid, search and filters within a dedicated responsive public explorer; show one View details action per guest card and omit registration controls. Preserve test labels and member-only navigation.
+
+### Homepage event highlights
+Use a compact dark festival panel with three photographic category links (Dance, Music, Fine Arts) and one Explore all events action. Reuse the approved ambient festival photographs; artwork is illustrative, not evidence of a particular competition. Keep category names visible at mobile widths, and avoid returning individual event cards to Home.
