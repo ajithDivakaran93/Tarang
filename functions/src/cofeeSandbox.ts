@@ -1,3 +1,5 @@
+import { warn } from 'firebase-functions/logger'
+
 // No credentials, live URL, webhook or public endpoint in this foundation.
 const BASE = 'https://partner-api.sandbox.cofee.life'
 
@@ -36,13 +38,38 @@ export function verifyCofeeOrder(payload: unknown, expected: CofeeOrderIdentity,
 
 export function createCofeeSandboxClient(config: { apiKey: string; branchId: string }, fetcher: typeof fetch = fetch) {
   if (!config.apiKey.trim() || !config.branchId.trim()) throw new Error('Cofee sandbox configuration required.')
-  async function request(path: string, body?: unknown) {
-    const response = await fetcher(BASE + path, {
-      method: body ? 'POST' : 'GET', headers: { 'x-api-key': config.apiKey, 'content-type': 'application/json' },
-      redirect: 'error', signal: AbortSignal.timeout(15000), ...(body ? { body: JSON.stringify(body) } : {}),
-    })
-    if (!response.ok) throw new Error('Cofee request failed.')
-    return response.json() as Promise<unknown>
+  type Operation = 'create' | 'lookup-by-id' | 'lookup-by-reference'
+  async function request(operation: Operation, path: string, body?: unknown) {
+    let response: Response
+    try {
+      response = await fetcher(BASE + path, {
+        method: body ? 'POST' : 'GET', headers: { 'x-api-key': config.apiKey, 'content-type': 'application/json' },
+        redirect: 'error', signal: AbortSignal.timeout(15000), ...(body ? { body: JSON.stringify(body) } : {}),
+      })
+    } catch {
+      warn('Cofee sandbox request failed', { operation, reason: 'transport' })
+      throw new Error('Cofee request failed.')
+    }
+    if (!response.ok) {
+      warn('Cofee sandbox request failed', { operation, reason: 'http', httpStatus: response.status })
+      throw new Error('Cofee request failed.')
+    }
+    try { return await response.json() as unknown }
+    catch {
+      warn('Cofee sandbox request failed', { operation, reason: 'invalid-json' })
+      throw new Error('Invalid Cofee response.')
+    }
+  }
+  function verify(operation: Operation, payload: unknown, order: CofeeOrderIdentity, providerOrderId?: string) {
+    try { return verifyCofeeOrder(payload, order, providerOrderId) }
+    catch (error) {
+      // Never log response bodies, customer details, API credentials, or provider references.
+      // Only the adapter's own fixed validation messages may appear in logs.
+      const known = ['Invalid Cofee response.', 'Cofee order correlation failed.', 'Partial payments are unsupported.', 'Unrecognized Cofee payment state.', 'Invalid Cofee payment timestamp.']
+      const reason = error instanceof Error && known.includes(error.message) ? error.message : 'Response validation failed.'
+      warn('Cofee sandbox response rejected', { operation, reason })
+      throw error
+    }
   }
   function check(order: CofeeOrderIdentity) {
     if (order.branchId !== config.branchId || !Number.isSafeInteger(order.amountPaise) || order.amountPaise <= 0) throw new Error('Invalid sandbox order configuration.')
@@ -50,7 +77,7 @@ export function createCofeeSandboxClient(config: { apiKey: string; branchId: str
   return {
     async create(order: CofeeOrderIdentity, customer: CofeeCustomer) {
       check(order)
-      return verifyCofeeOrder(await request('/v2/payment-order', {
+      return verify('create', await request('create', '/v2/payment-order', {
         amount: order.amountPaise / 100, currency: 'INR', branch_id: config.branchId,
         merchant_order_id: order.id, customer_details: customer, order_purpose: 'Tarang registration fees',
         notify_customer: false, send_receipt_to_customer: false,
@@ -59,7 +86,8 @@ export function createCofeeSandboxClient(config: { apiKey: string; branchId: str
     async lookup(order: CofeeOrderIdentity, providerOrderId?: string) {
       check(order)
       const path = providerOrderId ? '/v1/payment-order/' + encodeURIComponent(providerOrderId) : '/v1/payment-order/by-reference/' + encodeURIComponent(order.id)
-      return verifyCofeeOrder(await request(path), order, providerOrderId)
+      const operation = providerOrderId ? 'lookup-by-id' : 'lookup-by-reference'
+      return verify(operation, await request(operation, path), order, providerOrderId)
     },
   }
 }
