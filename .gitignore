@@ -34,3 +34,8 @@ functions/lib/
 *.njsproj
 *.sln
 *.sw?
+
+# Firebase Functions per-project runtime configuration and emulator secrets.
+/functions/.env.*
+!/functions/.env.*.example
+/functions/.secret.local
