@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { warn } from 'firebase-functions/logger'
 import { createCofeeSandboxClient, verifyCofeeOrder } from '../src/cofeeSandbox'
+vi.mock('firebase-functions/logger', () => ({ warn: vi.fn() }))
 const order = { id: 'reference', branchId: 'test-branch', amountPaise: 301 }
 const data = { order_id: 'gateway-id', merchant_order_id: order.id, branch_id: order.branchId, currency: 'INR', amount: '3.01', order_status: 'success', paid_at: '2026-12-23T10:00:00Z' }
 const payload = { status: 'SUCCESS', data }
@@ -22,4 +24,17 @@ describe('Cofee sandbox server adapter', () => {
     expect(fetcher.mock.calls[1][0]).toBe('https://partner-api.sandbox.cofee.life/v1/payment-order/by-reference/reference')
     await expect(client.lookup(order, 'wrong-id')).rejects.toThrow()
   })
+  it('logs only the operation and HTTP status, never sensitive response details', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue({ ok: false, status: 401, json: async () => ({ secret: 'sensitive' }) } as Response)
+    const client = createCofeeSandboxClient({ apiKey: 'fake-secret', branchId: order.branchId }, fetcher)
+    await expect(client.lookup(order)).rejects.toThrow('Cofee request failed.')
+    expect(warn).toHaveBeenLastCalledWith('Cofee sandbox request failed', { operation: 'lookup-by-reference', reason: 'http', httpStatus: 401 })
+  })
+  it('logs a fixed validation reason without logging the payload', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue({ ok: true, json: async () => ({ ...payload, data: { ...data, amount: '99.99' } }) } as Response)
+    const client = createCofeeSandboxClient({ apiKey: 'fake-key', branchId: order.branchId }, fetcher)
+    await expect(client.lookup(order, 'gateway-id')).rejects.toThrow()
+    expect(warn).toHaveBeenLastCalledWith('Cofee sandbox response rejected', { operation: 'lookup-by-id', reason: 'Cofee order correlation failed.' })
+  })
+
 })

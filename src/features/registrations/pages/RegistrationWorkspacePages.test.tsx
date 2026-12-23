@@ -57,6 +57,22 @@ describe('registration workspace pages', () => {
     expect(screen.getAllByText('₹2.00')).toHaveLength(2)
   })
 
+  it('explains why an unverified existing order cannot open checkout', async () => {
+    const user = userEvent.setup()
+    const orderId = 'a'.repeat(64)
+    const entry = registration({ paymentOrderId: orderId })
+    const order: SandboxOrderSummary = { id: orderId, registrationIds: [entry.id], amountPaise: entry.amountPaise, currency: 'INR', status: 'CREATE_UNCERTAIN', expiresAt: entry.expiresAt!.toISOString(), createdAt: new Date().toISOString() }
+    const action = vi.fn<ParticipantPaymentGateway['action']>().mockResolvedValue({ enabled: true, order, checkout: null, verificationPending: true })
+    const payment: ParticipantPaymentGateway = { list: async () => ({ enabled: true, orders: [order] }), action }
+    const openCheckout = vi.fn()
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/cart']}><Routes><Route path="/participant/editions/:editionId/cart" element={<RegistrationCartPage gateway={{ listMine: async () => [entry], cancel: vi.fn() }} payment={payment} openCheckout={openCheckout}/>} /></Routes></MemoryRouter>))
+    await user.click(await screen.findByRole('button', { name: 'Resume payment' }))
+    expect(await screen.findByText(/Cofee checkout is not available for this order yet/)).toBeInTheDocument()
+    expect(action).toHaveBeenCalledWith({ action: 'resume', editionId: 'edition-a', orderId })
+    expect(openCheckout).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Pay Now' })).toBeDisabled()
+  })
+
   it('opens sandbox checkout and checks backend status rather than trusting SDK success', async () => {
     const user = userEvent.setup()
     const entry = registration()

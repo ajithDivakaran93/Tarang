@@ -194,3 +194,5 @@ Feature branch `feature/cofee-payment-foundation`: internal sandbox adapter, ato
 Stage 2 participant checkout added to the same PR #53 at owner request: sandbox callable and SDK integration, order status/resume, fee state and configuration gates. No live activation or deployment; actual sandbox credentials and end-to-end verification, background settlement, provider disable/refund and HR remain pending. See [Cofee integration](cofee-payment-foundation.md).
 
 Cofee Stage 1–2 PR #53 merged; configuration handoff adds a disabled-by-default environment template and project-specific ignore rules. Actual local values and Secret Manager are separate from Git. Sandbox deployment and end-to-end transactions remain pending; production stays disabled.
+
+Sandbox acceptance: participant-linked orders observed in testing, but provider verification/checkout opening remains unresolved. Added redacted gateway diagnostics and explicit pending feedback; no payment policy changes, no live enablement, no automatic resubmission. Await actual sandbox response evidence before changing the provider contract.

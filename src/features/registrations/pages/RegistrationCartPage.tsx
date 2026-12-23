@@ -113,7 +113,13 @@ function CartWorkspace({ editionId, uid, gateway, payment, openCheckout }: { edi
       const result = await payment.action(orderId ? { editionId, action: 'resume', orderId } : { editionId, action: 'create', registrationIds: cart.entries.map(entry => entry.id) })
       if (!mounted.current) return
       recordOrder(result.order); setQuote(null)
-      if (!result.checkout) { reportOrder(result.order); refresh(); setBusy(false); return }
+      if (!result.checkout) {
+        reportOrder(result.order)
+        if (result.verificationPending && !['PAID', 'REFUND_PENDING'].includes(result.order.status)) {
+          setPaymentMessage('Cofee checkout is not available for this order yet. Gateway verification is pending. Check payment status again; do not create another payment for these entries.')
+        }
+        refresh(); setBusy(false); return
+      }
       const close = await openCheckout(result.checkout, (reason) => { if (mounted.current) { closeOverlay.current = null; void verifyOrder(result.order.id, reason) } })
       if (mounted.current) closeOverlay.current = close
       else close()
