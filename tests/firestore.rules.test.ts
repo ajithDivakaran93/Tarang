@@ -722,6 +722,14 @@ describe('company portal security rules', () => {
     }
   })
 
+  it('denies payment order creation, settlement and listing from participant clients', async () => {
+    const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    const ref = doc(database, 'editions', 'edition-a', 'paymentOrders', 'a'.repeat(64))
+    await assertFails(setDoc(ref, { status: 'PAID', amountPaise: 100, provider: 'COFEE_SANDBOX' }))
+    await assertFails(getDocs(collection(database, 'editions', 'edition-a', 'paymentOrders')))
+    await assertFails(getDocs(collection(adminDb(), 'editions', 'edition-a', 'paymentOrders')))
+  })
+
   it('denies unauthenticated portal access and protected collection listing', async () => {
     const database = environment.unauthenticatedContext().firestore()
     await assertFails(getDoc(doc(database, ...protectedPaths[0])))

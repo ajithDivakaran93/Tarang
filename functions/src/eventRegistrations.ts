@@ -418,6 +418,7 @@ export function cancelEventRegistrationHandler(database: Firestore) {
         if (registration.initiatorUserId !== uid) throw new HttpsError('permission-denied', 'Only the registration initiator may cancel this entry.')
         if (registration.status === 'CANCELLED') return sanitizedRegistration(registration, parsed.createdAt.toDate(), parsed.updatedAt.toDate())
         if (!['PENDING_MEMBER_CONFIRMATION', 'PENDING_PAYMENT'].includes(registration.status)) throw new HttpsError('failed-precondition', 'This registration can no longer be cancelled.')
+        if (registration.paymentOrderId !== null) throw new HttpsError('failed-precondition', 'An associated payment order must be resolved before withdrawal.')
         const userRef = database.doc(`users/${uid}`); const participantRefs = registration.confirmedParticipantIds.map((id) => participantCounterRef(database, editionId, registration.eventId, id)); const aggregateRef = eventCounterRef(database, editionId, registration.eventId); const companyRef = companyCounterRef(database, editionId, registration.eventId, registration.companyId)
         const [user, aggregateDoc, companyDoc, ...participantDocs] = await Promise.all([transaction.get(userRef), transaction.get(aggregateRef), transaction.get(companyRef), ...participantRefs.map((ref) => transaction.get(ref))])
         await requireTestAccess(database, editionId, [uid], transaction)

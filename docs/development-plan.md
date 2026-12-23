@@ -35,7 +35,7 @@ Every milestone must pass lint, TypeScript, build and relevant automated/emulato
 | Participant cart (PR #2) | Merged | Pending |
 | Consolidated checkout quote (PR #3) | Merged | Pending |
 | HR portal and bulk registration | Implemented | Pending |
-| Persistent payment orders, gateway, settlement | Pending | Disabled |
+| Persistent payment orders, gateway, settlement | Stage 1 internal sandbox foundation on feature branch; public checkout pending | Disabled |
 | Volunteer, judging, results, certificates, leaderboard, WhatsApp, QR | Later slices; verify each implementation independently | Pending |
 
 Hosted testing is performed against https://tarang-website.web.app. User-reported success is not equivalent to automated test or security approval. This documentation update does not run tests, deploy code, or verify Firebase records. Keep public registration closed until the relevant release prerequisites and negative tests pass.
@@ -187,3 +187,6 @@ Validation: 268/268 frontend tests plus 2 focused footer tests, lint, configured
 Branch `fix/signed-in-event-explorer-registration`, UC-20/19: shared list and details now offer existing registration actions for authenticated joined participants, with server-verified test grants. Eligible nonmembers see Join edition; missing/revoked grants, failed verification and guests stay view-only. Existing event registration paths retain shared explorer edition/filter return. Regression tests for guest, signed-in, granted/ungranted, close state and return; no rules or Functions runtime changes. Review, Hosting-only testing deployment and hosted acceptance pending.
 
 Validation: 279/279 frontend tests, repository lint/configured typecheck/build, Functions lint/typecheck, focused Firestore public/test membership rule test and two solo/coordinator-group grant/revocation callable emulator tests passed. Full emulator suites and hosted visual/OTP acceptance not rerun. Direct app-project typecheck retains unrelated baseline errors; generic bundle warning remains.
+
+### Cofee payment Stage 1
+Feature branch `feature/cofee-payment-foundation`: internal sandbox adapter, atomic participant order linkage, duplicate protection and verified settlement/reconciliation foundation. No externally reachable payment endpoint or SDK activation. See [Cofee foundation](cofee-payment-foundation.md); UC-12. HR and live gateway remain pending.

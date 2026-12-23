@@ -7,7 +7,7 @@ The event-registration MVP is intentionally split so each security boundary can 
 1. **Module A — event configuration and catalog:** edition-scoped event drafts, trusted admin mutations, publication validation and public published-event reads.
 2. **Module B — participant entries (implemented locally; deployment pending review):** membership-backed individual/group entries, server-enforced lifecycle and configured limits, consent-based invitations and checkout preparation.
 3. **Module C — Company Portal:** verified company access, authenticated associates, invitations, bulk entries and consolidated checkout preparation.
-4. **Module D — payments:** provider-independent orders, signed webhook verification, idempotent settlement, receipts and reconciliation. The gateway and merchant configuration remain TBD.
+4. **Module D — payments:** provider-independent orders, signed webhook verification, idempotent settlement, receipts and reconciliation. Cofee has been selected; merchant configuration and activation remain TBD. See [Cofee Stage 1](cofee-payment-foundation.md).
 5. **Module E — operations:** event-wise verification, volunteer workflows and chest-number allocation. Judge views continue to use anonymous identifiers where applicable.
 
 No module trusts client-calculated fees, client-declared payment success or direct writes to protected operational collections.

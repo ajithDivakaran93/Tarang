@@ -115,3 +115,5 @@ Tester access accepts the original UID or an exact verified mobile lookup throug
 For internal acceptance, Home alone opts into a separate edition query constrained by isTest == true and status == REGISTRATION_OPEN. The ordinary public discovery and authorized tester dashboard services remain unchanged. Published event reads reuse the edition-scoped repository; no new collection or mutation path.
 
 The public /events route owns edition discovery and URL selection, embedding the existing event explorer with browseOnly enabled; public details use the same detail component in browseOnly mode. Normal edition-specific participant routes retain membership/registration service calls. Home only discovers official featured/archive editions and does not read event records.
+
+Cofee Stage 1 adds internal Functions modules `cofeeSandbox` (sandbox-only HTTP adapter, strict provider correlation) and `cofeePaymentFoundation` (Firestore reservation/submission/settlement). Gateway I/O is outside transactions; only a server lookup can provide settlement evidence. Neither module is exported as a Firebase endpoint. See [design and limits](cofee-payment-foundation.md).

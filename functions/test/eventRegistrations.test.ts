@@ -1,3 +1,4 @@
+import { reserveSandboxParticipantOrder, submitSandboxParticipantOrder, reconcileSandboxParticipantOrder } from "../src/cofeePaymentFoundation"
 import { readVisibleRegistrationDocuments } from '../src/registrationVisibility'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { createHash } from 'node:crypto'
@@ -198,3 +199,50 @@ describe('participant event registration transactions', () => {
 function createHashKey(...parts: string[]) {
   return createHash('sha256').update(parts.join('\u0000')).digest('hex')
 }
+
+describe('internal Cofee consolidated payment foundation', () => {
+  const input = (ids: string[]) => ({ editionId: EDITION, registrationIds: ids })
+  const customer = { customer_reference_id: 'user-a', name: 'Tester', email: 'participant@example.com', mobile: '+919876543210' }
+  async function prepare() {
+    await seed('INDIVIDUAL', { feeAmountPaise: 100, maxEntriesPerParticipant: 3 })
+    await database.doc(`editions/${EDITION}`).update({ isTest: true, isPublic: false })
+    await database.doc(`editions/${EDITION}/testAccess/user-a`).set({ editionId: EDITION, uid: 'user-a', active: true })
+    const a = await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'payment-solo-000001' }))
+    const b = await createIndividual(request('user-a', { editionId: EDITION, eventId: EVENT, idempotencyKey: 'payment-solo-000002' }))
+    return [a.registration.id, b.registration.id]
+  }
+  it('reserves once, rejects overlap and withdrawal, confirms all entries and counters exactly once', async () => {
+    const ids = await prepare()
+    const order = await reserveSandboxParticipantOrder(database, 'user-a', input(ids), 'branch')
+    expect(order.amountPaise).toBe(200)
+    expect((await reserveSandboxParticipantOrder(database, 'user-a', input([...ids].reverse()), 'branch')).id).toBe(order.id)
+    await expect(reserveSandboxParticipantOrder(database, 'user-a', input([ids[0]]), 'branch')).rejects.toThrow()
+    await expect(cancel(request('user-a', { editionId: EDITION, registrationId: ids[0] }))).rejects.toThrow()
+    const verified = { providerOrderId: 'provider-id', paidAt: new Date() }
+    const client = { create: async () => verified, lookup: async () => verified }
+    expect(await submitSandboxParticipantOrder(database, EDITION, order.id, client, customer)).toBe('PAID')
+    expect(await reconcileSandboxParticipantOrder(database, EDITION, order.id, client)).toBe('PAID')
+    for (const id of ids) expect((await database.doc(`editions/${EDITION}/eventRegistrations/${id}`).get()).data()).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID', expiresAt: null, paymentOrderId: order.id })
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()).toMatchObject({ heldEntries: 2, confirmedEntries: 2 })
+  })
+  it('recovers an ambiguous creation without issuing a second POST, and never restores expired capacity', async () => {
+    const ids = await prepare()
+    const order = await reserveSandboxParticipantOrder(database, 'user-a', input(ids), 'branch')
+    let calls = 0
+    const client = { create: async () => { calls++; throw new Error('timeout') }, lookup: async () => ({ providerOrderId: 'provider-id', paidAt: new Date() }) }
+    await expect(submitSandboxParticipantOrder(database, EDITION, order.id, client, customer)).rejects.toThrow()
+    await expect(submitSandboxParticipantOrder(database, EDITION, order.id, client, customer)).rejects.toThrow()
+    expect(calls).toBe(1)
+    for (const id of ids) await database.doc(`editions/${EDITION}/eventRegistrations/${id}`).update({ expiresAt: Timestamp.fromMillis(Date.now() - 1000) })
+    await expire()
+    expect(await reconcileSandboxParticipantOrder(database, EDITION, order.id, client)).toBe('REFUND_PENDING')
+    expect((await database.doc(`editions/${EDITION}/eventRegistrationCounters/${EVENT}`).get()).data()).toMatchObject({ heldEntries: 0, confirmedEntries: 0 })
+  })
+  it('rejects public editions and revoked tester access', async () => {
+    const ids = await prepare()
+    await database.doc(`editions/${EDITION}/testAccess/user-a`).update({ active: false })
+    await expect(reserveSandboxParticipantOrder(database, 'user-a', input(ids), 'branch')).rejects.toMatchObject({ code: 'permission-denied' })
+    await database.doc(`editions/${EDITION}`).update({ isTest: false, isPublic: true })
+    await expect(reserveSandboxParticipantOrder(database, 'user-a', input(ids), 'branch')).rejects.toThrow()
+  })
+})

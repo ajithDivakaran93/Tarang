@@ -39,7 +39,7 @@ export function validateEventRegistrationContract(value: EventRegistrationContra
     || value.paymentResponsibility.companyId !== value.companyId
     || !value.paymentResponsibility.batchId
   )) errors.push('Payment responsibility is invalid for a company entry.')
-  if (value.paymentOrderId !== null) errors.push('A payment order cannot be client-declared in this phase.')
+  if (value.paymentOrderId !== null && (typeof value.paymentOrderId !== 'string' || !/^[a-f0-9]{64}$/.test(value.paymentOrderId) || value.origin !== 'PARTICIPANT' || value.amountPaise <= 0)) errors.push('Payment order reference is invalid.')
   if (!Number.isSafeInteger(value.amountPaise) || value.amountPaise < 0) errors.push('Registration amount is invalid.')
   if (value.currency !== 'INR') errors.push('Registration currency is invalid.')
   if (value.participantIds.length === 0 || new Set(value.participantIds).size !== value.participantIds.length) errors.push('Participant list is invalid.')
