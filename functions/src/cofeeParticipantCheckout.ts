@@ -1,3 +1,4 @@
+import { warn } from 'firebase-functions/logger'
 import type { Firestore } from 'firebase-admin/firestore'
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
 import { isRecord, requireAuthenticatedUid, requireEligibleGlobalUser, throwSanitizedCallableError } from './backendValidation'
@@ -46,9 +47,13 @@ export function cofeeParticipantCheckoutHandler(db: Firestore, readConfig: Confi
         : await getSandboxParticipantOrder(db, editionId, String(data.orderId), uid)
       if (order.branchId !== config.branchId) throw new HttpsError('failed-precondition', 'Order requires merchant reconciliation.')
       if (order.status === 'CREATED' && action !== 'check') {
-        try { await submitSandboxParticipantOrder(db, editionId, order.id, client, customer) } catch { /* A claim may be in flight. Never retry a POST here. */ }
+        try { await submitSandboxParticipantOrder(db, editionId, order.id, client, customer) } catch (error) {
+          // A claim may be in flight; never retry a POST here.
+          warn('Cofee sandbox submission not verified', { code: error instanceof HttpsError ? error.code : 'unknown' })
+        }
       } else if (order.status !== 'CREATED' && !['PAID', 'REFUND_PENDING'].includes(order.status)) {
-        try { await reconcileSandboxParticipantOrder(db, editionId, order.id, client) } catch {
+        try { await reconcileSandboxParticipantOrder(db, editionId, order.id, client) } catch (error) {
+          warn('Cofee sandbox reconciliation not verified', { code: error instanceof HttpsError ? error.code : 'unknown' })
           order = await getSandboxParticipantOrder(db, editionId, order.id, uid)
           return { enabled: true, order: summary(order), checkout: null, verificationPending: true }
         }
@@ -56,7 +61,7 @@ export function cofeeParticipantCheckoutHandler(db: Firestore, readConfig: Confi
       order = await getSandboxParticipantOrder(db, editionId, order.id, uid)
       const checkout = action !== 'check' && order.status === 'PENDING' && order.providerOrderId && order.expiresAt.toMillis() > Date.now()
         ? { providerOrderId: order.providerOrderId, publishableKey: config.publishableKey, environment: 'sandbox' as const } : null
-      return { enabled: true, order: summary(order), checkout, verificationPending: ['SUBMITTING', 'CREATE_UNCERTAIN'].includes(order.status) }
+      return { enabled: true, order: summary(order), checkout, verificationPending: ['CREATED', 'SUBMITTING', 'CREATE_UNCERTAIN'].includes(order.status) }
     } catch (error) { throwSanitizedCallableError(error, 'Unable to process sandbox checkout.') }
   }
 }
