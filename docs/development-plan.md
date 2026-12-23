@@ -192,3 +192,5 @@ Validation: 279/279 frontend tests, repository lint/configured typecheck/build, 
 Feature branch `feature/cofee-payment-foundation`: internal sandbox adapter, atomic participant order linkage, duplicate protection and verified settlement/reconciliation foundation. No externally reachable payment endpoint or SDK activation. See [Cofee foundation](cofee-payment-foundation.md); UC-12. HR and live gateway remain pending.
 
 Stage 2 participant checkout added to the same PR #53 at owner request: sandbox callable and SDK integration, order status/resume, fee state and configuration gates. No live activation or deployment; actual sandbox credentials and end-to-end verification, background settlement, provider disable/refund and HR remain pending. See [Cofee integration](cofee-payment-foundation.md).
+
+Cofee Stage 1–2 PR #53 merged; configuration handoff adds a disabled-by-default environment template and project-specific ignore rules. Actual local values and Secret Manager are separate from Git. Sandbox deployment and end-to-end transactions remain pending; production stays disabled.
