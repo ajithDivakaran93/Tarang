@@ -26,8 +26,9 @@ export function verifyCofeeOrder(payload: unknown, expected: CofeeOrderIdentity,
   if (data.merchant_order_id !== expected.id || data.branch_id !== expected.branchId || data.currency !== 'INR'
     || paise(data.amount) !== expected.amountPaise || typeof data.order_id !== 'string' || !data.order_id
     || (providerOrderId && data.order_id !== providerOrderId)) throw new Error('Cofee order correlation failed.')
+  if (data.is_partial_payment_enabled === true || data.payment_status === 'partially-paid') throw new Error('Partial payments are unsupported.')
   if (data.order_status === 'processing') return { providerOrderId: data.order_id, paidAt: null }
-  if (data.order_status !== 'success' || data.is_partial_payment_enabled === true || (data.payment_status !== undefined && data.payment_status !== 'success') || typeof data.paid_at !== 'string' || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(data.paid_at)) throw new Error('Unrecognized Cofee payment state.')
+  if (data.order_status !== 'success' || (data.payment_status !== undefined && data.payment_status !== 'success') || typeof data.paid_at !== 'string' || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(data.paid_at)) throw new Error('Unrecognized Cofee payment state.')
   const paidAt = new Date(data.paid_at)
   if (!Number.isFinite(paidAt.getTime())) throw new Error('Invalid Cofee payment timestamp.')
   return { providerOrderId: data.order_id, paidAt }

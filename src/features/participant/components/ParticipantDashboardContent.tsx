@@ -93,7 +93,7 @@ export function ParticipantDashboardContent({ edition, membership, data, events,
 
     <section aria-labelledby="dashboard-fees" className="participant-section overflow-hidden">
       <div className="px-4 py-4 sm:px-6 sm:py-5"><h2 id="dashboard-fees" className="text-xl font-bold tracking-tight text-primary">Registration fees</h2><div className="mt-3 flex flex-wrap items-baseline justify-between gap-2"><p className="text-sm font-semibold text-text-secondary">Total pending payment</p><p className="text-3xl font-bold tabular-nums tracking-tight text-primary">{money.format(data.payable.totalAmountPaise / 100)}</p></div><p className="mt-1 text-sm text-text-secondary">{data.payable.entries.length} self-paid {data.payable.entries.length === 1 ? 'entry' : 'entries'} awaiting payment.</p>
-      {data.earliestDeadline && <p className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm font-semibold text-warning">Next deadline: {formatRegistrationDeadline(data.earliestDeadline)}</p>}<p className="mt-3 text-xs text-text-secondary">Online payment is not available yet.</p></div>
+      {data.earliestDeadline && <p className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm font-semibold text-warning">Next deadline: {formatRegistrationDeadline(data.earliestDeadline)}</p>}<p className="mt-3 text-xs text-text-secondary">Review payment options on Registration Fees.</p></div>
       <div className="participant-ticket-divider px-4 py-4 sm:px-6"><Link className={quiet + ' w-full sm:w-auto'} to={participant + '/cart'}>Registration Fees</Link></div>
     </section>
   </div>

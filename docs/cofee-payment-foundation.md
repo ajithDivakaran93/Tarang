@@ -20,3 +20,19 @@ Internal flow:
 - Stage 2: authenticated callable and server profile derivation, safe order recovery/retry/withdrawal, SDK checkout, verified server polling/webhook handling, participant status feedback. No client callback may settle registration.
 - Stage 3: authorized HR consolidated flow and admin reconciliation, receipts and reporting.
 - No live funds, production gateway URL, or production secrets until separately approved and tested.
+
+## Stage 2 — participant sandbox checkout (PR #53)
+Implemented the `cofeeParticipantCheckout` callable with strict list/create/resume/check actions. It independently verifies eligible profile, edition membership, private test edition, current tester grant and exact configured edition; owner checks precede provider calls. Customer fields come from the verified profile. Server returns only sanitized order summaries and, for an unexpired verified pending order, the provider order ID, sandbox publishable key and environment. Browser callbacks (success, failure, close) all lead to server lookup; none is accepted as settlement evidence. A resumed order reuses the same provider order, and uncertain POSTs are recovered by reference, never repeated. Expired orders can be checked but not reopened. The order list is bounded to 100 per participant per edition for sandbox testing; more requires organizer assistance.
+
+Participant Registration Fees keeps itemized new fees, linked order amounts, status checks and resume action. Pay Now requires the server quote and availability response. SDK version 0.3.1 is pinned; its distributed classic script is loaded from the Vite-bundled local asset only when checkout opens. It uses v1 with explicit sandbox environment (no SDK v2 auto-resume); Tarang's own recovery is server-driven. Navigation closes the overlay. Linked withdrawals remain blocked; closing the overlay is not cancellation of a provider order. In-place provider disable/unlink/retry of a terminal order, authenticated background/webhook reconciliation, and refunds remain unimplemented pending provider contract confirmation. Current server reconciliation is on-demand via the authenticated status-check or resume call; if the participant does not return before expiration, late success is marked for refund/reconciliation rather than reacquiring capacity. Do not enable live payments or rely on this slice as production-ready.
+
+Backend configuration (all non-secret parameters, default disabled):
+- `COFEE_SANDBOX_ENABLED=false`
+- `COFEE_SANDBOX_EDITION_ID` exact private testing edition ID
+- `COFEE_SANDBOX_BRANCH_ID` actual sandbox branch ID
+- `COFEE_SANDBOX_PUBLISHABLE_KEY` sandbox browser key
+- `COFEE_SANDBOX_API_KEY` Firebase Functions managed secret, never VITE/config source.
+
+Provision secret in intended Firebase project interactively using `firebase functions:secrets:set COFEE_SANDBOX_API_KEY --project tarang-website` (do not paste secret in chat or commit). Use untracked Functions environment configuration for the nonsecret values, verify edition and merchant mapping, deploy callable then Hosting only after review and appropriate environment approval. Keep flag off until sandbox configuration and test scope approved. No credentials provisioned or deployments performed by this PR.
+
+Acceptance: mock gateway tests for disabled flag, non-owner, revoked tester, successful coordinator-only group, exact order reuse, rejection of browser status, processing vs server verified payment; UI tests for callback not sufficient for success; Firestore client payment-order access remains denied. Existing five read-rule regression failures came from missing parent edition fixture docs; fixtures corrected without weakening production rules. Actual gateway SDK overlay, actual sandbox transactions, refunds, mobile responsive and browser acceptance remain pending.

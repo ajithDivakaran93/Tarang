@@ -8,7 +8,7 @@ describe('Cofee sandbox server adapter', () => {
     expect(verifyCofeeOrder(payload, order).paidAt).toEqual(new Date(data.paid_at))
     expect(verifyCofeeOrder({ ...payload, data: { ...data, order_status: 'processing' } }, order).paidAt).toBeNull()
   })
-  it.each([{ amount: '3.011' }, { amount: 3.02 }, { currency: 'USD' }, { branch_id: 'other' }, { merchant_order_id: 'other' }, { order_status: 'partially-paid' }, { paid_at: 'invalid' }])('rejects mismatched/unsupported evidence %j', change => {
+  it.each([{ amount: '3.011' }, { amount: 3.02 }, { currency: 'USD' }, { branch_id: 'other' }, { merchant_order_id: 'other' }, { order_status: 'partially-paid' }, { paid_at: 'invalid' }, { order_status: 'processing', is_partial_payment_enabled: true }])('rejects mismatched/unsupported evidence %j', change => {
     expect(() => verifyCofeeOrder({ ...payload, data: { ...data, ...change } }, order)).toThrow()
   })
   it('uses sandbox only, exact rupees, server header and reference lookup', async () => {

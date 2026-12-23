@@ -117,3 +117,5 @@ For internal acceptance, Home alone opts into a separate edition query constrain
 The public /events route owns edition discovery and URL selection, embedding the existing event explorer with browseOnly enabled; public details use the same detail component in browseOnly mode. Normal edition-specific participant routes retain membership/registration service calls. Home only discovers official featured/archive editions and does not read event records.
 
 Cofee Stage 1 adds internal Functions modules `cofeeSandbox` (sandbox-only HTTP adapter, strict provider correlation) and `cofeePaymentFoundation` (Firestore reservation/submission/settlement). Gateway I/O is outside transactions; only a server lookup can provide settlement evidence. Neither module is exported as a Firebase endpoint. See [design and limits](cofee-payment-foundation.md).
+
+Stage 2 exposes `cofeeParticipantCheckout` authenticated callable, using an explicit sandbox edition and managed secret. The fee workspace calls it through a typed payment service; the pinned SDK opens only sandbox checkout and signals a status recheck. No callback-driven settlement or direct client order reads/writes.

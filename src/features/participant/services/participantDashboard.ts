@@ -6,7 +6,7 @@ import { buildRegistrationCart } from '@/features/registrations/services/registr
 export function buildParticipantDashboard(entries: EventRegistration[], events: FestivalEvent[], editionId: string, uid: string, now: Date) {
   const own = entries.filter(entry => isVisibleRegistration(entry) && entry.editionId === editionId && entry.participantIds.includes(uid))
   const active = own.filter(entry => ['PENDING_MEMBER_CONFIRMATION','PENDING_PAYMENT','CONFIRMED'].includes(entry.status))
-  const payable = buildRegistrationCart(own, editionId, uid, now)
+  const payable = buildRegistrationCart(own, editionId, uid, now, true)
   const invitations = active.filter(entry => entry.status === 'PENDING_MEMBER_CONFIRMATION' && entry.pendingParticipantIds.includes(uid) && (!entry.expiresAt || entry.expiresAt > now))
   const confirmed = active.filter(entry => entry.status === 'CONFIRMED')
   const registeredEvents = new Set(confirmed.map(entry => entry.eventId))

@@ -1,3 +1,4 @@
+import { cofeeParticipantCheckoutHandler } from "../src/cofeeParticipantCheckout"
 import { reserveSandboxParticipantOrder, submitSandboxParticipantOrder, reconcileSandboxParticipantOrder } from "../src/cofeePaymentFoundation"
 import { readVisibleRegistrationDocuments } from '../src/registrationVisibility'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
@@ -244,5 +245,55 @@ describe('internal Cofee consolidated payment foundation', () => {
     await expect(reserveSandboxParticipantOrder(database, 'user-a', input(ids), 'branch')).rejects.toMatchObject({ code: 'permission-denied' })
     await database.doc(`editions/${EDITION}`).update({ isTest: false, isPublic: true })
     await expect(reserveSandboxParticipantOrder(database, 'user-a', input(ids), 'branch')).rejects.toThrow()
+  })
+})
+
+describe('Cofee participant callable, private sandbox only', () => {
+  const config = { enabled: true, editionId: EDITION, branchId: 'test-branch', publishableKey: 'publishable-test', apiKey: 'server-secret-test' }
+  async function prepare() {
+    await seed('GROUP', { feeAmountPaise: 200 })
+    await database.doc(`editions/${EDITION}`).update({ isTest: true, isPublic: false })
+    await database.doc(`editions/${EDITION}/testAccess/user-a`).set({ editionId: EDITION, uid: 'user-a', active: true })
+    const group = await createCoordinatorGroupRegistrationHandler(database)(request('user-a', { editionId: EDITION, eventId: EVENT, members: [], idempotencyKey: 'test-checkout-group-001' }))
+    return group.registration.id
+  }
+  it('creates one order for coordinator-only group, resumes same order, and settles only via verified status', async () => {
+    const id = await prepare()
+    let calls = 0; let paid = false
+    const factory = () => ({
+      create: async (_order: unknown, customer: { email: string }) => { calls++; expect(customer.email).toBe('participant@example.com'); return { providerOrderId: 'cofee-order', paidAt: null } },
+      lookup: async () => ({ providerOrderId: 'cofee-order', paidAt: paid ? new Date() : null }),
+    })
+    const handler = cofeeParticipantCheckoutHandler(database, () => config, factory)
+    const list = await handler(request('user-a', { action: 'list', editionId: EDITION }))
+    expect(list).toEqual({ enabled: true, orders: [] })
+    const result = await handler(request('user-a', { action: 'create', editionId: EDITION, registrationIds: [id] }))
+    expect(result).toMatchObject({ enabled: true, order: { amountPaise: 200, status: 'PENDING' }, checkout: { publishableKey: 'publishable-test', providerOrderId: 'cofee-order', environment: 'sandbox' } })
+    expect(JSON.stringify(result)).not.toContain(config.apiKey)
+    if (!('order' in result) || !result.order) throw new Error('Expected order.')
+    const orderId = result.order.id
+    await handler(request('user-a', { action: 'resume', editionId: EDITION, orderId }))
+    expect(calls).toBe(1)
+    await expect(handler(request('user-a', { action: 'check', editionId: EDITION, orderId, status: 'PAID' }))).rejects.toMatchObject({ code: 'invalid-argument' })
+    expect(await handler(request('user-a', { action: 'check', editionId: EDITION, orderId }))).toMatchObject({ order: { status: 'PENDING' }, checkout: null })
+    paid = true
+    expect(await handler(request('user-a', { action: 'check', editionId: EDITION, orderId }))).toMatchObject({ order: { status: 'PAID' }, checkout: null })
+    expect((await database.doc(`editions/${EDITION}/eventRegistrations/${id}`).get()).data()).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
+  })
+  it('enforces disabled switch, tester grant, authenticated UID and order owner', async () => {
+    const id = await prepare()
+    const client = { create: async () => ({ providerOrderId: 'cofee-order', paidAt: null }), lookup: async () => ({ providerOrderId: 'cofee-order', paidAt: null }) }
+    const off = cofeeParticipantCheckoutHandler(database, () => ({ ...config, enabled: false }), () => client)
+    expect(await off(request('user-a', { action: 'list', editionId: EDITION }))).toEqual({ enabled: false, orders: [] })
+    await expect(off(request('user-a', { action: 'create', editionId: EDITION, registrationIds: [id] }))).rejects.toMatchObject({ code: 'failed-precondition' })
+    const handler = cofeeParticipantCheckoutHandler(database, () => config, () => client)
+    await expect(handler(request(null, { action: 'list', editionId: EDITION }))).rejects.toMatchObject({ code: 'unauthenticated' })
+    const result = await handler(request('user-a', { action: 'create', editionId: EDITION, registrationIds: [id] }))
+    if (!('order' in result) || !result.order) throw new Error('Expected order.')
+    await seedParticipant('user-b', 'TRG26-00002')
+    await database.doc(`editions/${EDITION}/testAccess/user-b`).set({ editionId: EDITION, uid: 'user-b', active: true })
+    await expect(handler(request('user-b', { action: 'resume', editionId: EDITION, orderId: result.order.id }))).rejects.toMatchObject({ code: 'permission-denied' })
+    await database.doc(`editions/${EDITION}/testAccess/user-a`).update({ active: false })
+    await expect(handler(request('user-a', { action: 'check', editionId: EDITION, orderId: result.order.id }))).rejects.toMatchObject({ code: 'permission-denied' })
   })
 })

@@ -157,3 +157,5 @@ The public directory replaces the separate homepage event showcase. /events reus
 
 ### Auth-aware shared event catalogue
 The shared /events directory and public detail route now use the same participant registration actions as the edition explorer once the signed-in caller's edition membership and (for test editions) active grant are verified. A granted account without membership must join first. Missing or failed grant checks and anonymous sessions remain read-only. Existing protected registration forms receive the originating explorer and filter state; they return to the selected edition's catalogue without losing the filters. All mutations continue using the same trusted callables and their transactional authorization and quotas.
+
+Payment Stage 2 adds configured private-test participant checkout via Cofee only; all public/live and HR checkout remains disabled. Linked fee orders stay visible for status/recovery but cannot be added to a new order. See [Cofee foundation](cofee-payment-foundation.md) for remaining cancellation, webhook and reconciliation activation gates.

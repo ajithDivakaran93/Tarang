@@ -87,7 +87,7 @@ export function PublicEventListPage({ editionReader = publicEditionService, even
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 15000); return () => window.clearInterval(timer) }, [])
   const categories = useMemo(() => [...new Set(events.map((item) => item.category))].sort(), [events])
   const visible = filterExplorerEvents(events, search, category, type).filter(item => !discipline || disciplineMotif(item.category) === discipline)
-  const cart = buildRegistrationCart(own?.entries ?? [], editionId, uid ?? '', now)
+  const cart = buildRegistrationCart(own?.entries ?? [], editionId, uid ?? '', now, true)
   if (state === 'LOADING') return <Panel className="p-10"><LoadingIndicator label="Loading events" /></Panel>
   if (state === 'NOT_FOUND') return <Alert tone="info">This edition is unavailable. <Link to="/auth" className="font-bold underline">Sign in</Link> if you have been invited.</Alert>
   if (state === 'ERROR' || !edition) return <Alert tone="error">Events could not be loaded. Refresh to try again.</Alert>

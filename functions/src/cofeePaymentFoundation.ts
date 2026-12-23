@@ -8,7 +8,7 @@ import type { EventRegistrationContract } from '../../src/features/registrations
 import type { CofeeCustomer, CofeeSandboxClient, CofeeVerifiedOrder } from './cofeeSandbox'
 
 type Status = 'CREATED' | 'SUBMITTING' | 'CREATE_UNCERTAIN' | 'PENDING' | 'PAID' | 'REFUND_PENDING'
-interface Order {
+export interface SandboxParticipantOrder {
   id: string; editionId: string; uid: string; registrationIds: string[]; amountPaise: number; currency: 'INR'
   branchId: string; provider: 'COFEE_SANDBOX'; status: Status; providerOrderId: string | null
   expiresAt: Timestamp; createdAt: Timestamp; updatedAt: Timestamp; paidAt: Timestamp | null
@@ -16,8 +16,8 @@ interface Order {
 const orderRef = (db: Firestore, editionId: string, id: string) => db.doc(`editions/${editionId}/paymentOrders/${id}`)
 const regRef = (db: Firestore, editionId: string, id: string) => db.doc(`editions/${editionId}/eventRegistrations/${id}`)
 const fail = (message: string) => new HttpsError('failed-precondition', message)
-function readOrder(data: unknown, editionId: string, id: string): Order {
-  const o = data as Order | undefined
+function readOrder(data: unknown, editionId: string, id: string): SandboxParticipantOrder {
+  const o = data as SandboxParticipantOrder | undefined
   if (!o || o.id !== id || o.editionId !== editionId || o.provider !== 'COFEE_SANDBOX' || o.currency !== 'INR'
     || !['CREATED','SUBMITTING','CREATE_UNCERTAIN','PENDING','PAID','REFUND_PENDING'].includes(o.status)
     || typeof o.uid !== 'string' || typeof o.branchId !== 'string' || !o.branchId || !Number.isSafeInteger(o.amountPaise) || o.amountPaise <= 0
@@ -67,7 +67,7 @@ export async function reserveSandboxParticipantOrder(db: Firestore, uid: string,
     const now = Timestamp.now()
     const quote = buildParticipantCheckoutQuote(entries, editionId, uid, now.toDate())
     counterChanges(db, entries)
-    const order: Order = { id, editionId, uid, registrationIds, amountPaise: quote.amountPaise, currency: 'INR', branchId,
+    const order: SandboxParticipantOrder = { id, editionId, uid, registrationIds, amountPaise: quote.amountPaise, currency: 'INR', branchId,
       provider: 'COFEE_SANDBOX', status: 'CREATED', providerOrderId: null, expiresAt: Timestamp.fromDate(new Date(quote.expiresAt)), createdAt: now, updatedAt: now, paidAt: null }
     tx.create(ref, order)
     for (const reg of regs) tx.update(reg.ref, { paymentOrderId: id, updatedAt: now })
@@ -75,7 +75,7 @@ export async function reserveSandboxParticipantOrder(db: Firestore, uid: string,
   })
 }
 
-async function applyLookup(db: Firestore, tx: Transaction, order: Order, verified: CofeeVerifiedOrder) {
+async function applyLookup(db: Firestore, tx: Transaction, order: SandboxParticipantOrder, verified: CofeeVerifiedOrder) {
   const ref = orderRef(db, order.editionId, order.id)
   if (order.providerOrderId && order.providerOrderId !== verified.providerOrderId) throw fail('Provider order mismatch.')
   if (order.status === 'PAID' || order.status === 'REFUND_PENDING') return order.status
@@ -151,4 +151,15 @@ export async function reconcileSandboxParticipantOrder(db: Firestore, editionId:
   if (order.status === 'PAID' || order.status === 'REFUND_PENDING') return order.status
   const verified = await client.lookup(order, order.providerOrderId ?? undefined)
   return db.runTransaction(async tx => applyLookup(db, tx, readOrder((await tx.get(ref)).data(), editionId, id), verified))
+}
+
+export async function getSandboxParticipantOrder(db: Firestore, editionId: string, id: string, uid: string) {
+  const order = readOrder((await orderRef(db, editionId, id).get()).data(), editionId, id)
+  if (order.uid !== uid) throw new HttpsError('permission-denied', 'Payment order is not owned by this participant.')
+  return order
+}
+export async function listSandboxParticipantOrders(db: Firestore, editionId: string, uid: string) {
+  const snapshots = await db.collection(`editions/${editionId}/paymentOrders`).where('uid', '==', uid).limit(101).get()
+  if (snapshots.size > 100) throw fail('Payment history requires organizer assistance.')
+  return snapshots.docs.map(s => readOrder(s.data(), editionId, s.id)).sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
 }
