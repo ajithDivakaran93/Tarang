@@ -1,6 +1,6 @@
 import type { EventRegistration } from '../types/eventRegistration'
 
-export function buildRegistrationCart(items: readonly EventRegistration[], editionId: string, userId: string, now: Date) {
+export function buildRegistrationCart(items: readonly EventRegistration[], editionId: string, userId: string, now: Date, includeLinkedOrders = false) {
   const entries = items.filter((item) =>
     item.editionId === editionId
     && item.origin === 'PARTICIPANT'
@@ -8,7 +8,7 @@ export function buildRegistrationCart(items: readonly EventRegistration[], editi
     && item.paymentResponsibility.userId === userId
     && item.status === 'PENDING_PAYMENT'
     && item.paymentStatus === 'PENDING'
-    && item.paymentOrderId === null
+    && (includeLinkedOrders || item.paymentOrderId === null)
     && Number.isSafeInteger(item.amountPaise)
     && item.amountPaise > 0
     && item.currency === 'INR'

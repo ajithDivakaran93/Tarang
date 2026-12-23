@@ -253,3 +253,7 @@ After validation and merge, deploy both existing single/bulk publication callabl
 Hosting-only after PR validation and merge: npm run hosting:deploy:testing. Existing public test-programme Firestore rules from PR #47 must already be deployed. No new rules, Functions or schema changes. Verify logged-out Home and navigation, public explorer and details (no register CTA), open test edition, search/return and member explorer registration at mobile and desktop widths.
 
 Homepage category highlights are Hosting-only. After merge, verify three category links, empty/filter clear and details return, all-events CTA, and mobile/desktop sizing on the testing site. Existing test catalogue rules remain unchanged.
+
+Cofee Stage 1 is an internal foundation only; no new deployable callable, gateway SDK, migration, rules change or secret provisioning. Do not enable checkout or configure live credentials. Before Stage 2, confirm documented provider behavior against the sandbox, use managed backend secrets, review recovery/cancellation and webhook verification, and run Functions/Rules tests. See [Cofee foundation](cofee-payment-foundation.md).
+
+Stage 2 configuration and staged rollout: [Cofee payment foundation](cofee-payment-foundation.md#stage-2--participant-sandbox-checkout-pr-53). A new callable binds the managed sandbox API key secret; provision it securely before deploying that function, leave checkout disabled until explicit test approval. SDK version is pinned in lockfile. No production checkout or background reconciliation enabled.

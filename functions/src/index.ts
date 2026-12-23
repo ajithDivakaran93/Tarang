@@ -1,3 +1,5 @@
+import { defineBoolean, defineSecret, defineString } from "firebase-functions/params"
+import { cofeeParticipantCheckoutHandler } from "./cofeeParticipantCheckout"
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore'
 import { enqueueEmailNotifications, signupIntents, editionJoinIntents, registrationIntents } from './emailNotifications'
 import { submitHrRosterBatchHandler, claimMyHrRegistrationsHandler } from './hrRosterRegistrations'
@@ -189,3 +191,15 @@ export const queueEditionJoinEmail = onDocumentCreated({ ...callableOptions, doc
 export const queueRegistrationEmail = onDocumentWritten({ ...callableOptions, document: 'editions/{editionId}/eventRegistrations/{registrationId}', retry: true }, async event => {
   await enqueueEmailNotifications(database, registrationIntents(event.params.editionId, event.params.registrationId, event.data?.before.data(), event.data?.after.data()))
 })
+
+// Explicitly disabled by default, constrained to one private test edition.
+const cofeeSandboxEnabled = defineBoolean('COFEE_SANDBOX_ENABLED', { default: false })
+const cofeeSandboxEdition = defineString('COFEE_SANDBOX_EDITION_ID', { default: '' })
+const cofeeSandboxBranch = defineString('COFEE_SANDBOX_BRANCH_ID', { default: '' })
+const cofeeSandboxPublishable = defineString('COFEE_SANDBOX_PUBLISHABLE_KEY', { default: '' })
+const cofeeSandboxApiKey = defineSecret('COFEE_SANDBOX_API_KEY')
+export const cofeeParticipantCheckout = onCall({ ...callableOptions, secrets: [cofeeSandboxApiKey], timeoutSeconds: 90 },
+  cofeeParticipantCheckoutHandler(database, () => ({
+    enabled: cofeeSandboxEnabled.value(), editionId: cofeeSandboxEdition.value(), branchId: cofeeSandboxBranch.value(),
+    publishableKey: cofeeSandboxPublishable.value(), apiKey: cofeeSandboxEnabled.value() ? cofeeSandboxApiKey.value() : '',
+  })))

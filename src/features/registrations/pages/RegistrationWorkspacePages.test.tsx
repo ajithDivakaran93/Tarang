@@ -10,7 +10,12 @@ import type { GlobalUser } from '@/features/auth/types/globalUser'
 import type { EventRegistration } from '../types/eventRegistration'
 import { EventRegistrationDetailPage } from './EventRegistrationDetailPage'
 import { RegistrationCartPage } from './RegistrationCartPage'
+import { prepareParticipantCheckout } from '@/features/payments/services/participantCheckoutService'
+import type { SandboxOrderSummary, ParticipantPaymentGateway } from '@/features/payments/services/cofeeParticipantPayment'
 import { MyEventRegistrationsPage } from './MyEventRegistrationsPage'
+
+vi.mock('@/features/payments/services/participantCheckoutService', () => ({ prepareParticipantCheckout: vi.fn() }))
+const disabledPayment: ParticipantPaymentGateway = { list: async () => ({ enabled: false, orders: [] }), action: vi.fn() }
 
 const firebaseUser = { uid: 'user-a', phoneNumber: '+919876543210' } as User
 const globalUser: GlobalUser = { uid: 'user-a', mobileE164: '+919876543210', mobileVerified: true, fullName: 'Participant One', email: null, status: 'ACTIVE', profileCompleted: true, createdAt: Timestamp.now(), updatedAt: Timestamp.now() }
@@ -36,7 +41,7 @@ describe('registration workspace pages', () => {
     const group = registration({ id: 'group', type: 'GROUP', eventNameSnapshot: 'Group dance', amountPaise: 200 })
     const cancelled = { ...item, status: 'CANCELLED' as const }
     const gateway = { listMine: vi.fn().mockResolvedValueOnce([item, group]).mockResolvedValue([cancelled, group]), cancel: vi.fn(async () => cancelled) }
-    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/cart']}><Routes><Route path="/participant/editions/:editionId/cart" element={<RegistrationCartPage gateway={gateway} />} /></Routes></MemoryRouter>))
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/cart']}><Routes><Route path="/participant/editions/:editionId/cart" element={<RegistrationCartPage gateway={gateway} payment={disabledPayment} />} /></Routes></MemoryRouter>))
     expect(await screen.findByRole('heading', { name: 'Registration Fees' })).toBeInTheDocument()
     expect(await screen.findByText('₹252.00')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Withdraw Solo Song' }))
@@ -50,6 +55,24 @@ describe('registration workspace pages', () => {
     expect(await screen.findByRole('heading', { name: 'Pending entries (1)' })).toBeInTheDocument()
     expect(screen.queryByText('Solo Song')).not.toBeInTheDocument()
     expect(screen.getAllByText('₹2.00')).toHaveLength(2)
+  })
+
+  it('opens sandbox checkout and checks backend status rather than trusting SDK success', async () => {
+    const user = userEvent.setup()
+    const entry = registration()
+    const order: SandboxOrderSummary = { id: 'a'.repeat(64), registrationIds: [entry.id], amountPaise: entry.amountPaise, currency: 'INR', status: 'PENDING', expiresAt: entry.expiresAt!.toISOString(), createdAt: new Date().toISOString() }
+    vi.mocked(prepareParticipantCheckout).mockResolvedValue({ editionId: entry.editionId, items: [{ registrationId: entry.id, eventId: entry.eventId, eventName: entry.eventNameSnapshot, amountPaise: entry.amountPaise }], amountPaise: entry.amountPaise, currency: 'INR', expiresAt: order.expiresAt, quoteId: 'quote', paymentEnabled: false, paymentOrderId: null })
+    const checkout = { providerOrderId: 'cofee-order', publishableKey: 'public-test', environment: 'sandbox' as const }
+    const action = vi.fn<ParticipantPaymentGateway['action']>().mockResolvedValueOnce({ enabled: true, order, checkout, verificationPending: false }).mockResolvedValueOnce({ enabled: true, order, checkout: null, verificationPending: true })
+    const payment: ParticipantPaymentGateway = { list: async () => ({ enabled: true, orders: [] }), action }
+    const openCheckout = vi.fn(async (_session: typeof checkout, onReturn: (reason: 'success' | 'failure' | 'dismiss') => void) => { onReturn('success'); return () => {} })
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/cart']}><Routes><Route path="/participant/editions/:editionId/cart" element={<RegistrationCartPage gateway={{ listMine: async () => [entry], cancel: vi.fn() }} payment={payment} openCheckout={openCheckout} />} /></Routes></MemoryRouter>))
+    await user.click(await screen.findByRole('button', { name: 'Review Registration Fees' }))
+    await user.click(await screen.findByRole('button', { name: 'Pay Now' }))
+    expect(openCheckout).toHaveBeenCalledWith(checkout, expect.any(Function))
+    expect(action).toHaveBeenCalledWith({ action: 'check', editionId: entry.editionId, orderId: order.id })
+    expect(await screen.findByText('Payment not confirmed yet. Check the status before trying again.')).toBeInTheDocument()
+    expect(screen.queryByText(/Payment verified/)).not.toBeInTheDocument()
   })
 
   it('transitions from loading to the empty My Events state', async () => {
@@ -81,7 +104,7 @@ describe('registration workspace pages', () => {
   it('shows paid entries as pending and never as paid success', async () => {
     const item = registration(); const gateway = { listMine: async () => [item], respond: vi.fn(async () => item), cancel: vi.fn(async () => item) }
     render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/registrations/registration-a']}><Routes><Route path="/participant/editions/:editionId/registrations/:registrationId" element={<EventRegistrationDetailPage registrationGateway={gateway} />} /></Routes></MemoryRouter>))
-    expect(await screen.findByText('Payment pending')).toBeInTheDocument(); expect(screen.getByText(/Online payment is not available yet/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
+    expect(await screen.findByText('Payment pending')).toBeInTheDocument(); expect(screen.getByText(/Review your payment options/)).toBeInTheDocument(); expect(screen.queryByText(/payment successful/i)).not.toBeInTheDocument()
   })
 
   it('lets only an invited participant explicitly accept a group entry', async () => {

@@ -37,6 +37,11 @@ describe('participant registration cart', () => {
     ]
     expect(buildRegistrationCart(items, 'edition-a', 'user-a', now)).toEqual({ entries: [], totalAmountPaise: 0 })
   })
+  it('includes linked orders in fee summaries but never in new checkout selections', () => {
+    const linked = entry({ paymentOrderId: 'a'.repeat(64) })
+    expect(buildRegistrationCart([linked], 'edition-a', 'user-a', now).entries).toEqual([])
+    expect(buildRegistrationCart([linked], 'edition-a', 'user-a', now, true).totalAmountPaise).toBe(25000)
+  })
   it('excludes other editions, other payers and HR-funded entries', () => {
     const items = [
       entry({ editionId: 'edition-b' }),

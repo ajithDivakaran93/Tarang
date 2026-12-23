@@ -181,6 +181,7 @@ function companyRequestDocument(editionId: string, userId: string, overrides: Re
 async function seedPhase1CData() {
   await environment.withSecurityRulesDisabled(async (context) => {
     const database = context.firestore()
+    await setDoc(doc(database, 'editions', 'edition-a'), editionDocument('edition-a', { isPublic: true }))
     await setDoc(doc(database, 'editions', 'edition-a', 'memberships', OWNER_UID), membershipDocument('edition-a', OWNER_UID))
     await setDoc(doc(database, 'editions', 'edition-a', 'memberships', OTHER_UID), membershipDocument('edition-a', OTHER_UID, { tarangId: 'TRG26-00002' }))
     await setDoc(doc(database, 'editions', 'edition-a', 'companyRequests', 'request-owner'), companyRequestDocument('edition-a', OWNER_UID))
@@ -389,6 +390,7 @@ describe('edition event security rules', () => {
 describe('edition memberships security rules', () => {
   it('allows an eligible owner to observe that their exact membership does not exist', async () => {
     await seedActiveUser(OWNER_UID, OWNER_PHONE)
+    await environment.withSecurityRulesDisabled(async context => setDoc(doc(context.firestore(), 'editions', 'edition-without-membership'), editionDocument('edition-without-membership', { isPublic: true })))
     const snapshot = await assertSucceeds(getDoc(doc(authenticatedDb(OWNER_UID, OWNER_PHONE), 'editions', 'edition-without-membership', 'memberships', OWNER_UID)))
     expect(snapshot.exists()).toBe(false)
   })
@@ -611,6 +613,7 @@ describe('event registration security rules', () => {
     await seedActiveUser(OWNER_UID, OWNER_PHONE)
     await seedActiveUser(OTHER_UID, '+919123456789')
     await environment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'editions', 'edition-a'), editionDocument('edition-a', { isPublic: true }))
       await setDoc(doc(context.firestore(), ...registrationPath), registration)
     })
   })
@@ -720,6 +723,14 @@ describe('company portal security rules', () => {
       await assertFails(getDoc(doc(adminDb(), ...path)))
       await assertFails(setDoc(doc(adminDb(), ...path), { unsafe: true }))
     }
+  })
+
+  it('denies payment order creation, settlement and listing from participant clients', async () => {
+    const database = authenticatedDb(OWNER_UID, OWNER_PHONE)
+    const ref = doc(database, 'editions', 'edition-a', 'paymentOrders', 'a'.repeat(64))
+    await assertFails(setDoc(ref, { status: 'PAID', amountPaise: 100, provider: 'COFEE_SANDBOX' }))
+    await assertFails(getDocs(collection(database, 'editions', 'edition-a', 'paymentOrders')))
+    await assertFails(getDocs(collection(adminDb(), 'editions', 'edition-a', 'paymentOrders')))
   })
 
   it('denies unauthenticated portal access and protected collection listing', async () => {
