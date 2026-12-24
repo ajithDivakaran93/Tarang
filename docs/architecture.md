@@ -119,3 +119,6 @@ The public /events route owns edition discovery and URL selection, embedding the
 Cofee Stage 1 adds internal Functions modules `cofeeSandbox` (sandbox-only HTTP adapter, strict provider correlation) and `cofeePaymentFoundation` (Firestore reservation/submission/settlement). Gateway I/O is outside transactions; only a server lookup can provide settlement evidence. Neither module is exported as a Firebase endpoint. See [design and limits](cofee-payment-foundation.md).
 
 Stage 2 exposes `cofeeParticipantCheckout` authenticated callable, using an explicit sandbox edition and managed secret. The fee workspace calls it through a typed payment service; the pinned SDK opens only sandbox checkout and signals a status recheck. No callback-driven settlement or direct client order reads/writes.
+
+
+The sandbox callable adds an admin-owner-only recover action: exact reference lookup precedes a one-time transactional submission claim; existing provider orders use normal reconciliation.
