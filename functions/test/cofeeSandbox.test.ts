@@ -27,7 +27,7 @@ describe('Cofee sandbox server adapter', () => {
   it('logs only the operation and HTTP status, never sensitive response details', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue({ ok: false, status: 401, json: async () => ({ secret: 'sensitive' }) } as Response)
     const client = createCofeeSandboxClient({ apiKey: 'fake-secret', branchId: order.branchId }, fetcher)
-    await expect(client.lookup(order)).rejects.toThrow('Cofee request failed.')
+    await expect(client.lookup(order)).rejects.toMatchObject({ message: 'Cofee request failed.', operation: 'lookup-by-reference', httpStatus: 401 })
     expect(warn).toHaveBeenLastCalledWith('Cofee sandbox request failed', { operation: 'lookup-by-reference', reason: 'http', httpStatus: 401 })
   })
   it('logs a fixed validation reason without logging the payload', async () => {

@@ -5,12 +5,13 @@ import { requireTestAccess } from './testEditionAccess'
 import { buildParticipantCheckoutQuote, parseParticipantCheckoutInput } from './participantCheckout'
 import { companyCounterRef, eventCounterRef, parseRegistration, participantCounterRef, readCounter, requireMembership, stableKey, writeCounter } from './eventRegistrationState'
 import type { EventRegistrationContract } from '../../src/features/registrations/types/eventRegistration'
-import type { CofeeCustomer, CofeeSandboxClient, CofeeVerifiedOrder } from './cofeeSandbox'
+import { CofeeSandboxHttpError, type CofeeCustomer, type CofeeSandboxClient, type CofeeVerifiedOrder } from './cofeeSandbox'
 
 type Status = 'CREATED' | 'SUBMITTING' | 'CREATE_UNCERTAIN' | 'PENDING' | 'PAID' | 'REFUND_PENDING'
 export interface SandboxParticipantOrder {
   id: string; editionId: string; uid: string; registrationIds: string[]; amountPaise: number; currency: 'INR'
   branchId: string; provider: 'COFEE_SANDBOX'; status: Status; providerOrderId: string | null
+  recoveryApprovedAt?: Timestamp; recoveryApprovedByUid?: string
   expiresAt: Timestamp; createdAt: Timestamp; updatedAt: Timestamp; paidAt: Timestamp | null
 }
 const orderRef = (db: Firestore, editionId: string, id: string) => db.doc(`editions/${editionId}/paymentOrders/${id}`)
@@ -23,6 +24,7 @@ function readOrder(data: unknown, editionId: string, id: string): SandboxPartici
     || typeof o.uid !== 'string' || typeof o.branchId !== 'string' || !o.branchId || !Number.isSafeInteger(o.amountPaise) || o.amountPaise <= 0
     || !(o.expiresAt instanceof Timestamp) || !(o.createdAt instanceof Timestamp) || !(o.updatedAt instanceof Timestamp)
     || (o.providerOrderId !== null && (typeof o.providerOrderId !== 'string' || !o.providerOrderId))
+    || ((o.recoveryApprovedAt !== undefined || o.recoveryApprovedByUid !== undefined) && (!(o.recoveryApprovedAt instanceof Timestamp) || o.recoveryApprovedByUid !== o.uid))
     || (o.paidAt !== null && !(o.paidAt instanceof Timestamp))) throw fail('Invalid payment order.')
   const input = parseParticipantCheckoutInput({ editionId, registrationIds: o.registrationIds })
   if (id !== stableKey('cofee-participant-v1', editionId, o.uid, JSON.stringify(input.registrationIds))) throw fail('Invalid payment order identity.')
@@ -109,13 +111,20 @@ async function applyLookup(db: Firestore, tx: Transaction, order: SandboxPartici
   return 'PAID'
 }
 
-// A single transactional submission claim. An ambiguous POST is never repeated;
-// reconciliation uses the merchant reference even when no provider ID was saved.
-export async function submitSandboxParticipantOrder(db: Firestore, editionId: string, id: string, client: CofeeSandboxClient, customer: CofeeCustomer) {
+export function canRecoverSandboxOrder(order: SandboxParticipantOrder) {
+  return order.status === 'CREATE_UNCERTAIN' && order.providerOrderId === null && order.paidAt === null
+    && order.recoveryApprovedAt === undefined && order.expiresAt.toMillis() > Date.now()
+}
+
+// Normal submission never retries an ambiguous POST. Explicit sandbox recovery uses a separate one-time claim.
+export async function submitSandboxParticipantOrder(db: Firestore, editionId: string, id: string, client: CofeeSandboxClient, customer: CofeeCustomer, recovery?: { uid: string; updatedAt: Timestamp }) {
   const ref = orderRef(db, editionId, id)
   const order = await db.runTransaction(async tx => {
     const current = readOrder((await tx.get(ref)).data(), editionId, id)
-    if (current.status !== 'CREATED' || current.expiresAt.toMillis() <= Date.now()) throw fail('Order cannot be submitted.')
+    const eligible = recovery
+      ? canRecoverSandboxOrder(current) && current.uid === recovery.uid && current.updatedAt.isEqual(recovery.updatedAt)
+      : current.status === 'CREATED'
+    if (!eligible || current.expiresAt.toMillis() <= Date.now()) throw fail('Order cannot be submitted.')
     const [edition, user, membership, ...regs] = await Promise.all([
       tx.get(db.doc(`editions/${editionId}`)), tx.get(db.doc(`users/${current.uid}`)),
       tx.get(db.doc(`editions/${editionId}/memberships/${current.uid}`)),
@@ -129,7 +138,7 @@ export async function submitSandboxParticipantOrder(db: Firestore, editionId: st
     const now = Timestamp.now()
     const quote = buildParticipantCheckoutQuote(entries.map(r => ({ ...r, paymentOrderId: null })), editionId, current.uid, now.toDate())
     if (quote.amountPaise !== current.amountPaise || quote.expiresAt !== current.expiresAt.toDate().toISOString()) throw fail('Order amount or deadline changed.')
-    tx.update(ref, { status: 'SUBMITTING', updatedAt: now })
+    tx.update(ref, { status: 'SUBMITTING', updatedAt: now, ...(recovery ? { recoveryApprovedAt: now, recoveryApprovedByUid: recovery.uid } : {}) })
     return current
   })
   try {
@@ -150,6 +159,21 @@ export async function reconcileSandboxParticipantOrder(db: Firestore, editionId:
   if (order.status === 'CREATED') throw fail('Order has not been submitted.')
   if (order.status === 'PAID' || order.status === 'REFUND_PENDING') return order.status
   const verified = await client.lookup(order, order.providerOrderId ?? undefined)
+  return db.runTransaction(async tx => applyLookup(db, tx, readOrder((await tx.get(ref)).data(), editionId, id), verified))
+}
+
+// Caller must authenticate organizer, require explicit dashboard confirmation, and enforce sandbox configuration.
+export async function recoverSandboxParticipantOrder(db: Firestore, editionId: string, id: string, uid: string, client: CofeeSandboxClient, customer: CofeeCustomer) {
+  const order = await getSandboxParticipantOrder(db, editionId, id, uid)
+  if (!canRecoverSandboxOrder(order)) throw fail('Order is not eligible for one-time sandbox recovery.')
+  let verified: CofeeVerifiedOrder
+  try { verified = await client.lookup(order) }
+  catch (error) {
+    if (!(error instanceof CofeeSandboxHttpError) || error.operation !== 'lookup-by-reference' || error.httpStatus !== 404) throw fail('Cofee absence could not be verified. No recovery submitted.')
+    return submitSandboxParticipantOrder(db, editionId, id, client, customer, { uid, updatedAt: order.updatedAt })
+  }
+  // A matching order already exists: reconcile instead of issuing another POST.
+  const ref = orderRef(db, editionId, id)
   return db.runTransaction(async tx => applyLookup(db, tx, readOrder((await tx.get(ref)).data(), editionId, id), verified))
 }
 

@@ -215,3 +215,6 @@ Test programme preview uses existing edition isTest/status and event status fiel
 Stage 1 internal Cofee documents at `editions/{editionId}/paymentOrders/{id}` store deterministic checkout ID, edition ID, payer UID, sorted registration IDs, integer paise, INR, sandbox branch/provider, provider order ID (nullable), earliest expiry, created/updated/paid timestamps and state CREATED/SUBMITTING/CREATE_UNCERTAIN/PENDING/PAID/REFUND_PENDING. This is a concrete sandbox-only schema separate from the previously reserved generic payment contract; no existing records are migrated. Linked participant registrations store the server-generated ID; free/HR entries stay unlinked. No raw gateway payloads, credentials or customer contacts are persisted in payment orders.
 
 Stage 2 reuses Stage 1 order schema unchanged; participant callable returns sanitized summaries only. SDK session details are not persisted in Firestore. Customer information is sourced from the existing verified user profile and not stored in order records.
+
+
+Sandbox payment orders optionally store recoveryApprovedAt (Timestamp) and recoveryApprovedByUid (owner/admin UID), set together on the one-time recovery claim. Old documents need no migration. Existing links, amount and deadline remain unchanged.

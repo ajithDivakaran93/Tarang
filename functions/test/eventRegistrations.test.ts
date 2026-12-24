@@ -1,3 +1,4 @@
+import { CofeeSandboxHttpError } from '../src/cofeeSandbox'
 import { cofeeParticipantCheckoutHandler } from "../src/cofeeParticipantCheckout"
 import { reserveSandboxParticipantOrder, submitSandboxParticipantOrder, reconcileSandboxParticipantOrder } from "../src/cofeePaymentFoundation"
 import { readVisibleRegistrationDocuments } from '../src/registrationVisibility'
@@ -279,6 +280,43 @@ describe('Cofee participant callable, private sandbox only', () => {
     paid = true
     expect(await handler(request('user-a', { action: 'check', editionId: EDITION, orderId }))).toMatchObject({ order: { status: 'PAID' }, checkout: null })
     expect((await database.doc(`editions/${EDITION}/eventRegistrations/${id}`).get()).data()).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
+  })
+  it.each([404, 401, 500, 200])('requires organizer confirmation and exact reference 404 before a one-time recovery (%s)', async status => {
+    const id = await prepare()
+    const references: string[] = []
+    let recovered = false
+    const handler = cofeeParticipantCheckoutHandler(database, () => config, () => ({
+      create: async order => {
+        references.push(order.id)
+        if (references.length === 1) throw new Error('Original create unavailable')
+        recovered = true
+        return { providerOrderId: 'recovered-order', paidAt: null }
+      },
+      lookup: async (_order, providerId) => {
+        if (recovered || status === 200) return { providerOrderId: 'recovered-order', paidAt: null }
+        throw new CofeeSandboxHttpError(providerId ? 'lookup-by-id' : 'lookup-by-reference', status)
+      },
+    }))
+    const result = await handler(request('user-a', { action: 'create', editionId: EDITION, registrationIds: [id] }))
+    if (!('order' in result) || !result.order) throw new Error('Expected order.')
+    const orderId = result.order.id
+    const admin = (data: unknown) => ({ ...request('user-a', data), auth: { uid: 'user-a', token: { admin: true } } } as unknown as CallableRequest<unknown>)
+    const recovery = { action: 'recover', editionId: EDITION, orderId, confirmedAbsent: true }
+    await expect(handler(request('user-a', recovery))).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(handler(admin({ ...recovery, confirmedAbsent: false }))).rejects.toMatchObject({ code: 'invalid-argument' })
+    if (status !== 200) {
+      await handler(request('user-a', { action: 'resume', editionId: EDITION, orderId }))
+      expect(references).toEqual([orderId])
+    }
+    if (status === 401 || status === 500) {
+      await expect(handler(admin(recovery))).rejects.toMatchObject({ code: 'failed-precondition' })
+      expect(references).toEqual([orderId])
+    } else {
+      expect(await handler(admin(recovery))).toMatchObject({ order: { id: orderId, status: 'PENDING', recoveryAvailable: false }, checkout: { providerOrderId: 'recovered-order' } })
+      await expect(handler(admin(recovery))).rejects.toMatchObject({ code: 'failed-precondition' })
+      expect(references).toEqual(status === 404 ? [orderId, orderId] : [orderId])
+      expect((await database.doc(`editions/${EDITION}/eventRegistrations/${id}`).get()).data()).toMatchObject({ paymentOrderId: orderId, status: 'PENDING_PAYMENT' })
+    }
   })
   it('enforces disabled switch, tester grant, authenticated UID and order owner', async () => {
     const id = await prepare()

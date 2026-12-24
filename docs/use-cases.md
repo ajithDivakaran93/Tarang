@@ -201,3 +201,6 @@ UC-12 Stage 1 internal implementation: [Cofee sandbox payment foundation](cofee-
 UC-12 Stage 2: authorized tester reviews consolidated fees and opens Cofee sandbox overlay; dismiss/failure/success all require backend verification; resume reuses order, expired success enters reconciliation. Checkout configuration defaults disabled; company batches and production not enabled. See [Cofee design and remaining gates](cofee-payment-foundation.md).
 
 UC-11/12/22 sandbox diagnostic regression: an authorized participant with an existing unverified payment order receives explicit verification-pending feedback, no checkout overlay and no second payment for linked entries. Organizer can use redacted server warnings to distinguish HTTP, transport, parsing and validation failure. Existing data and payment authorization remain unchanged; actual sandbox provider verification is pending.
+
+
+UC-12 recovery regression: eligible admin owner confirms exact reference absent in sandbox; backend lookup must return 404, then claims at most one recovery on same reference and deadline. Found provider order is reconciled; unauthorized, expired, already recovered or other lookup failures cannot resubmit. See Cofee foundation for remaining provider risks.

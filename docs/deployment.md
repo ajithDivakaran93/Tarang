@@ -263,3 +263,6 @@ After the Stage 1–2 merge, use the disabled-by-default template `functions/.en
 
 ### Cofee sandbox diagnostics and shared validator rollout
 Deploy all Functions when changing the shared registration validator (including registration list, checkout review, admin registration and expiry readers); deploying only the payment callable can leave older readers unable to recognize linked payment orders. For this diagnostics-only adapter/callable and fees UI change, deploy `npx firebase deploy --only functions:cofeeParticipantCheckout --project tarang-website`, then `npm run hosting:deploy:testing`. Resume the existing order and inspect `npx firebase functions:log --only cofeeParticipantCheckout --project tarang-website --lines 50` for fixed gateway-stage warnings. No migration or security-rule change. Do not expose keys or raw provider payloads.
+
+
+After review/merge, deploy cofeeParticipantCheckout and testing Hosting as above. For an unexpired admin-owned uncertain order, check the exact reference in Cofee sandbox, then use Recover missing sandbox order and confirm only if absent. Never use this for live payments or delete linked orders. If unsuccessful, check status and logs; do not repeat recovery.
