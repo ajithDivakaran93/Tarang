@@ -1,4 +1,4 @@
-import type { CofeeCheckout } from '@cofee/checkout-web-sdk'
+import type { CofeeCheckout, CheckoutFailurePayload } from '@cofee/checkout-web-sdk'
 import type { SandboxCheckoutSession } from './cofeeParticipantPayment'
 import sdkUrl from '@cofee/checkout-web-sdk/dist/cofee-checkout.js?url'
 
@@ -33,10 +33,22 @@ export async function openSandboxCheckout(session: SandboxCheckoutSession, onRet
     checkout.close()
     onReturn(reason)
   }
-  const failed = () => finish('failure')
+  // SDK 0.3.1 emits payment.failed *before* deciding whether to tear down
+  // its overlay. Its normalized failure event omits the internal stayOpen flag.
+  // Wait for that synchronous SDK decision; do not close a retryable checkout.
+  let failureSeen = false
+  const failed = (response: CheckoutFailurePayload) => {
+    failureSeen = true
+    if (response.error.code === 'CHECKOUT_OPEN_FAILED') { finish('failure'); return }
+    queueMicrotask(() => {
+      // This is the overlay ID of the pinned SDK distribution. If removed,
+      // terminal failure has already occurred; otherwise the SDK owns retry UI.
+      if (!closed && !document.getElementById('cofee-checkout-overlay')) finish('failure')
+    })
+  }
   const checkout = new Constructor({
     key: session.publishableKey, order_id: session.providerOrderId, environment: 'sandbox', currency: 'INR',
-    name: 'Tarang', description: 'Registration fees', handler: () => finish('success'), modal: { ondismiss: () => finish('dismiss') },
+    name: 'Tarang', description: 'Registration fees', handler: () => finish('success'), modal: { ondismiss: () => finish(failureSeen ? 'failure' : 'dismiss') },
   })
   checkout.on('payment.failed', failed)
   checkout.open()
