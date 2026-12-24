@@ -126,3 +126,6 @@ Stage 2 requires explicit sandbox enablement, exact configured test edition, pri
 
 
 Sandbox recovery is admin-owner-only, restricted to the configured private edition and current tester grant; explicit dashboard confirmation and exact-reference HTTP 404 are required for resubmission. A persisted single-use marker prevents repeating recovery; other lookup failures fail closed. No rules or live access changes.
+
+
+Cofee overlay lifecycle fix does not trust browser payment evidence, change authorization, or alter payment records; even after an in-overlay retry the backend must verify any returned status.
