@@ -204,3 +204,6 @@ UC-11/12/22 sandbox diagnostic regression: an authorized participant with an exi
 
 
 UC-12 recovery regression: eligible admin owner confirms exact reference absent in sandbox; backend lookup must return 404, then claims at most one recovery on same reference and deadline. Found provider order is reconciled; unauthorized, expired, already recovered or other lookup failures cannot resubmit. See Cofee foundation for remaining provider risks.
+
+
+UC-12 mobile SDK retry regression: an eligible sandbox participant resumes an existing pending order, retryable failure leaves the Cofee overlay open, terminal failure/dismiss returns to fees and checks server status once, success checks server status. No new payment or registration change from callback. Navigation releases overlay without marking paid.

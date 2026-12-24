@@ -122,3 +122,6 @@ Stage 2 exposes `cofeeParticipantCheckout` authenticated callable, using an expl
 
 
 The sandbox callable adds an admin-owner-only recover action: exact reference lookup precedes a one-time transactional submission claim; existing provider orders use normal reconciliation.
+
+
+The pinned Cofee SDK owns retryable overlay failures; Tarang waits until the SDK removes the overlay or a user dismisses it before terminal failure verification. SDK open failures and verified success/dismiss remain handled once; cleanup on route exit does not settle an order.

@@ -266,3 +266,6 @@ Deploy all Functions when changing the shared registration validator (including 
 
 
 After review/merge, deploy cofeeParticipantCheckout and testing Hosting as above. For an unexpired admin-owned uncertain order, check the exact reference in Cofee sandbox, then use Recover missing sandbox order and confirm only if absent. Never use this for live payments or delete linked orders. If unsuccessful, check status and logs; do not repeat recovery.
+
+
+Mobile Cofee overlay retry fix is Hosting-only after merge. No Functions configuration, secrets or Firestore rule changes. Retry the same pending order; check status before further attempts. Test QR/UPI on iOS and desktop; confirm retryable failure UI stays open and terminal failure returns to fees without duplicate payment.
