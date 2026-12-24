@@ -39,6 +39,7 @@ function CartWorkspace({ editionId, uid, gateway, payment, openCheckout }: { edi
   const [revision, setRevision] = useState(0)
   const [now, setNow] = useState(() => new Date())
   const [confirm, setConfirm] = useState('')
+  const [recoveryConfirm, setRecoveryConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [quote, setQuote] = useState<ParticipantCheckoutQuote | null>(null)
   const [checkoutError, setCheckoutError] = useState('')
@@ -76,7 +77,7 @@ function CartWorkspace({ editionId, uid, gateway, payment, openCheckout }: { edi
   const cart = buildRegistrationCart(items, editionId, uid, now)
   const selectedEntry = cart.entries.find(entry => entry.id === confirm)
   const activeQuote = quote && Date.parse(quote.expiresAt) > now.getTime() && quote.items.length === cart.entries.length && quote.items.every((item) => cart.entries.some((entry) => entry.id === item.registrationId && entry.amountPaise === item.amountPaise)) ? quote : null
-  function refresh() { setQuote(null); setCheckoutError(''); setLoading(true); setError(''); setConfirm(''); setRevision((value) => value + 1) }
+  function refresh() { setQuote(null); setCheckoutError(''); setLoading(true); setError(''); setConfirm(''); setRecoveryConfirm(''); setRevision((value) => value + 1) }
   async function reviewCheckout() {
     if (busy || !cart.entries.length || cart.entries.length > 50) return
     setBusy(true); setQuote(null); setCheckoutError('')
@@ -106,11 +107,11 @@ function CartWorkspace({ editionId, uid, gateway, payment, openCheckout }: { edi
     } catch { if (mounted.current) setPaymentMessage('Verification unavailable. Check payment status again; do not create another payment.') }
     finally { if (mounted.current) setBusy(false) }
   }
-  async function beginPayment(orderId?: string) {
+  async function beginPayment(orderId?: string, recover = false) {
     if (busy || !paymentEnabled || checkingPayments || (!orderId && !activeQuote)) return
     setBusy(true); setCheckoutError(''); setPaymentMessage('')
     try {
-      const result = await payment.action(orderId ? { editionId, action: 'resume', orderId } : { editionId, action: 'create', registrationIds: cart.entries.map(entry => entry.id) })
+      const result = await payment.action(orderId ? (recover ? { editionId, action: 'recover', orderId, confirmedAbsent: true } : { editionId, action: 'resume', orderId }) : { editionId, action: 'create', registrationIds: cart.entries.map(entry => entry.id) })
       if (!mounted.current) return
       recordOrder(result.order); setQuote(null)
       if (!result.checkout) {
@@ -124,7 +125,7 @@ function CartWorkspace({ editionId, uid, gateway, payment, openCheckout }: { edi
       if (mounted.current) closeOverlay.current = close
       else close()
     } catch {
-      if (mounted.current) { refresh(); setCheckoutError('Checkout could not open. Recover any existing order before retrying.'); setBusy(false) }
+      if (mounted.current) { refresh(); setCheckoutError(recover ? 'Recovery could not be verified. Check payment status; do not repeat payment.' : 'Checkout could not open. Recover any existing order before retrying.'); setBusy(false) }
     }
   }
   async function remove(id: string) {
@@ -159,6 +160,9 @@ function CartWorkspace({ editionId, uid, gateway, payment, openCheckout }: { edi
         <ul className="text-sm text-text-secondary">{order.registrationIds.map(id => items.find(entry => entry.id === id)).filter(entry => entry !== undefined).map(entry => <li key={entry.id}>{entry.eventNameSnapshot}</li>)}</ul>
         <p className="text-sm text-text-secondary">{order.status === 'REFUND_PENDING' ? 'Reconciliation needed. Contact the organizers.' : Date.parse(order.expiresAt) <= now.getTime() ? 'Payment deadline passed. Check status if you already paid.' : order.status === 'PENDING' ? 'Awaiting payment' : 'Order verification pending'}</p>
         {order.status !== 'REFUND_PENDING' && <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy || checkingPayments || !paymentEnabled} onClick={() => { setBusy(true); void verifyOrder(order.id) }}>Check payment status</Button>{Date.parse(order.expiresAt) > now.getTime() && <Button disabled={busy || checkingPayments || !paymentEnabled} onClick={() => void beginPayment(order.id)}>Resume payment</Button>}</div>}
+        {order.recoveryAvailable && Date.parse(order.expiresAt) > now.getTime() && (recoveryConfirm === order.id
+          ? <div className="space-y-2 rounded-lg border border-border p-3"><p className="break-all text-sm">Sandbox reference: {order.id}</p><p className="text-sm">Only continue if you checked the Cofee sandbox dashboard and confirmed that no order or payment exists for this exact reference. One recovery attempt is allowed.</p><div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy} onClick={() => setRecoveryConfirm('')}>Cancel</Button><Button disabled={busy || checkingPayments || !paymentEnabled} onClick={() => { setRecoveryConfirm(''); void beginPayment(order.id, true) }}>Confirm sandbox recovery</Button></div></div>
+          : <Button variant="secondary" disabled={busy || checkingPayments || !paymentEnabled} onClick={() => setRecoveryConfirm(order.id)}>Recover missing sandbox order</Button>)}
       </Panel>)}
       {linkedEntries.some(entry => !orders.some(order => order.id === entry.paymentOrderId)) && <Alert tone="info">Some registrations have an existing payment order. Refresh to recover it or contact the organizers. Do not pay again.</Alert>}
       </div>
