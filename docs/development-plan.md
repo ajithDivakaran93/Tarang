@@ -196,3 +196,6 @@ Stage 2 participant checkout added to the same PR #53 at owner request: sandbox 
 Cofee Stage 1–2 PR #53 merged; configuration handoff adds a disabled-by-default environment template and project-specific ignore rules. Actual local values and Secret Manager are separate from Git. Sandbox deployment and end-to-end transactions remain pending; production stays disabled.
 
 Sandbox acceptance: participant-linked orders observed in testing, but provider verification/checkout opening remains unresolved. Added redacted gateway diagnostics and explicit pending feedback; no payment policy changes, no live enablement, no automatic resubmission. Await actual sandbox response evidence before changing the provider contract.
+
+
+Sandbox-only one-time admin-owner recovery prepared on feature branch following missing provider order reports. Actual provider lookup, overlay and transaction verification remain pending; no live activation.
