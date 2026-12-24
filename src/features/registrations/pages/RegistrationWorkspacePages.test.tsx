@@ -70,7 +70,23 @@ describe('registration workspace pages', () => {
     expect(await screen.findByText(/Cofee checkout is not available for this order yet/)).toBeInTheDocument()
     expect(action).toHaveBeenCalledWith({ action: 'resume', editionId: 'edition-a', orderId })
     expect(openCheckout).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Recover missing sandbox order' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Pay Now' })).toBeDisabled()
+  })
+
+  it('requires explicit confirmation before organizer sandbox recovery', async () => {
+    const user = userEvent.setup()
+    const orderId = 'a'.repeat(64)
+    const entry = registration({ paymentOrderId: orderId })
+    const order: SandboxOrderSummary = { id: orderId, registrationIds: [entry.id], amountPaise: entry.amountPaise, currency: 'INR', status: 'CREATE_UNCERTAIN', expiresAt: entry.expiresAt!.toISOString(), createdAt: new Date().toISOString(), recoveryAvailable: true }
+    const action = vi.fn<ParticipantPaymentGateway['action']>().mockResolvedValue({ enabled: true, order: { ...order, recoveryAvailable: false }, checkout: null, verificationPending: true })
+    const payment: ParticipantPaymentGateway = { list: async () => ({ enabled: true, orders: [order] }), action }
+    render(context(<MemoryRouter initialEntries={['/participant/editions/edition-a/cart']}><Routes><Route path="/participant/editions/:editionId/cart" element={<RegistrationCartPage gateway={{ listMine: async () => [entry], cancel: vi.fn() }} payment={payment} />} /></Routes></MemoryRouter>))
+    await user.click(await screen.findByRole('button', { name: 'Recover missing sandbox order' }))
+    expect(action).not.toHaveBeenCalled()
+    expect(screen.getByText(/Sandbox reference:/)).toHaveTextContent(orderId)
+    await user.click(screen.getByRole('button', { name: 'Confirm sandbox recovery' }))
+    expect(action).toHaveBeenCalledWith({ action: 'recover', editionId: 'edition-a', orderId, confirmedAbsent: true })
   })
 
   it('opens sandbox checkout and checks backend status rather than trusting SDK success', async () => {
