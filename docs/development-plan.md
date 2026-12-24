@@ -199,3 +199,6 @@ Sandbox acceptance: participant-linked orders observed in testing, but provider 
 
 
 Sandbox-only one-time admin-owner recovery prepared on feature branch following missing provider order reports. Actual provider lookup, overlay and transaction verification remain pending; no live activation.
+
+
+Mobile sandbox recording confirms checkout and QR rendering; premature failure callback closure identified in integration. Frontend-only overlay lifecycle regression fix, actual provider test and payment settlement still pending.
