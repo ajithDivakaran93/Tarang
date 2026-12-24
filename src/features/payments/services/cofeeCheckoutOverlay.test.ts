@@ -3,8 +3,9 @@ import type { CheckoutFailureHandler, CofeeCheckoutOptions } from '@cofee/checko
 
 const session = { environment: 'sandbox' as const, providerOrderId: 'sandbox-order', publishableKey: 'test-publishable' }
 let sdk: FakeCheckout
+function captureSdk(instance: FakeCheckout) { sdk = instance }
 class FakeCheckout {
-  constructor(private options: CofeeCheckoutOptions) { sdk = this }
+  constructor(private options: CofeeCheckoutOptions) { captureSdk(this) }
   failure?: CheckoutFailureHandler
   overlay?: HTMLDivElement
   on(_event: string, handler: CheckoutFailureHandler) { this.failure = handler }
