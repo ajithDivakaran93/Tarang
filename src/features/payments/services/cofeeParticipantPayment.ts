@@ -3,16 +3,17 @@ import { functions } from '@/lib/firebase'
 
 export type SandboxOrderStatus = 'CREATED' | 'SUBMITTING' | 'CREATE_UNCERTAIN' | 'PENDING' | 'PAID' | 'REFUND_PENDING'
 export interface SandboxOrderSummary {
-  id: string; registrationIds: string[]; amountPaise: number; currency: 'INR'; status: SandboxOrderStatus; expiresAt: string; createdAt: string
+  id: string; registrationIds: string[]; amountPaise: number; currency: 'INR'; status: SandboxOrderStatus; expiresAt: string; createdAt: string; recoveryAvailable?: boolean
 }
 export interface SandboxCheckoutSession { providerOrderId: string; publishableKey: string; environment: 'sandbox' }
 type ListResult = { enabled: boolean; orders: SandboxOrderSummary[] }
 type ActionResult = { enabled: true; order: SandboxOrderSummary; checkout: SandboxCheckoutSession | null; verificationPending: boolean }
-type Request = { editionId: string } & ({ action: 'list' } | { action: 'create'; registrationIds: string[] } | { action: 'resume' | 'check'; orderId: string })
+type Request = { editionId: string } & ({ action: 'list' } | { action: 'create'; registrationIds: string[] } | { action: 'resume' | 'check'; orderId: string } | { action: 'recover'; orderId: string; confirmedAbsent: true })
 
 const statuses = ['CREATED', 'SUBMITTING', 'CREATE_UNCERTAIN', 'PENDING', 'PAID', 'REFUND_PENDING']
 function validOrder(order: SandboxOrderSummary) {
   return typeof order?.id === 'string' && /^[a-f0-9]{64}$/.test(order.id) && statuses.includes(order.status)
+    && (order.recoveryAvailable === undefined || typeof order.recoveryAvailable === 'boolean')
     && order.currency === 'INR' && Number.isSafeInteger(order.amountPaise) && order.amountPaise > 0
     && Array.isArray(order.registrationIds) && order.registrationIds.length > 0 && order.registrationIds.length <= 50
     && order.registrationIds.every(id => typeof id === 'string') && Number.isFinite(Date.parse(order.expiresAt)) && Number.isFinite(Date.parse(order.createdAt))
