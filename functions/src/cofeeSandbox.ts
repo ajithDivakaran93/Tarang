@@ -36,9 +36,15 @@ export function verifyCofeeOrder(payload: unknown, expected: CofeeOrderIdentity,
   return { providerOrderId: data.order_id, paidAt }
 }
 
+type Operation = 'create' | 'lookup-by-id' | 'lookup-by-reference'
+export class CofeeSandboxHttpError extends Error {
+  constructor(readonly operation: Operation, readonly httpStatus: number) {
+    super('Cofee request failed.')
+  }
+}
+
 export function createCofeeSandboxClient(config: { apiKey: string; branchId: string }, fetcher: typeof fetch = fetch) {
   if (!config.apiKey.trim() || !config.branchId.trim()) throw new Error('Cofee sandbox configuration required.')
-  type Operation = 'create' | 'lookup-by-id' | 'lookup-by-reference'
   async function request(operation: Operation, path: string, body?: unknown) {
     let response: Response
     try {
@@ -52,7 +58,7 @@ export function createCofeeSandboxClient(config: { apiKey: string; branchId: str
     }
     if (!response.ok) {
       warn('Cofee sandbox request failed', { operation, reason: 'http', httpStatus: response.status })
-      throw new Error('Cofee request failed.')
+      throw new CofeeSandboxHttpError(operation, response.status)
     }
     try { return await response.json() as unknown }
     catch {
