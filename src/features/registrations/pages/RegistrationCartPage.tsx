@@ -121,9 +121,13 @@ function CartWorkspace({ editionId, uid, gateway, payment, openCheckout }: { edi
         }
         refresh(); setBusy(false); return
       }
-      const close = await openCheckout(result.checkout, (reason) => { if (mounted.current) { closeOverlay.current = null; void verifyOrder(result.order.id, reason) } })
-      if (mounted.current) closeOverlay.current = close
-      else close()
+      let returned = false
+      const close = await openCheckout(result.checkout, (reason) => {
+        returned = true
+        if (mounted.current) { closeOverlay.current = null; void verifyOrder(result.order.id, reason) }
+      })
+      if (mounted.current && !returned) closeOverlay.current = close
+      else if (!mounted.current) close()
     } catch {
       if (mounted.current) { refresh(); setCheckoutError(recover ? 'Recovery could not be verified. Check payment status; do not repeat payment.' : 'Checkout could not open. Recover any existing order before retrying.'); setBusy(false) }
     }
